@@ -130,11 +130,11 @@ class PostbootTask(Loggable):
             if vnc is None or vnc.status != 200:
                 self._log_error(f"Configure vnc failed ({instid})")
                 return False
-            dhcp, _, _ = await nodeapi.node_vmconfigure_dhcp(objid, adr)
+            dhcp, _, _ = await nodeapi.assign_address(objid, adr)
             if dhcp != 0:
                 self._log_error(f"Configure dhcp failed ({instid})")
                 return False
-            ip, _, _ = await nodeapi.node_vmconfigure_iptables(adr)
+            ip, _, _ = await nodeapi.allow_forwarding(adr)
             if ip != 0:
                 self._log_error(f"Configure iptables failed ({instid})")
                 return False

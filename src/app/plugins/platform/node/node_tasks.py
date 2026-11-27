@@ -19,7 +19,7 @@ async def configure_dhcp(args: TaskArgs) -> QwebResult:
     """Configure dhcp"""
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     nodecon = get_backend_component(args.ctx, "node", NodeController)
-    code, str_out, str_err = await nodecon.node_vmconfigure_dhcp(
+    code, str_out, str_err = await nodecon.assign_address(
         entity.app.id_proxmox, entity.host
     )
     return _create_result(code, f"{str_out}{str_err}")
@@ -29,7 +29,7 @@ async def configure_iptables(args: TaskArgs) -> QwebResult:
     """Configure iptables"""
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     nodecon = get_backend_component(args.ctx, "node", NodeController)
-    code, str_out, str_err = await nodecon.node_vmconfigure_iptables(entity.host)
+    code, str_out, str_err = await nodecon.allow_forwarding(entity.host)
     return _create_result(code, f"{str_out}{str_err}")
 
 

@@ -13,6 +13,14 @@ Versioning](https://semver.org/).
   routes return is unchanged; a syntax-tree comparison of all 22 changed files and unit tests check this.
 - Added `CommandResult` (code, stdout, stderr) as the return type of `ssh_call`, `scp_upload_call` and the instance
   invoke methods. It is a named tuple, so existing `code, out, err = ...` code keeps working.
+- **Fixed:** the host network setup of a VM (dnsmasq and six iptables rules, nine ssh calls) ran its blocking `ssh` calls
+  directly on the event loop, which also serves the desktop streams, so every user's stream stalled while a VM started
+  (0.6 s with 0.1 s per call in a test; seconds with real ssh). The calls now run on worker threads. The same fix was
+  applied to the printer setup in `proxy_extensions.py`.
+- Added the first port, `HostNetwork` (`app/daas/ports/host_network.py`). `NodeController` is its ssh adapter and its methods
+  are now `assign_address` and `allow_forwarding` (were `node_vmconfigure_dhcp` and `node_vmconfigure_iptables`; the routes
+  `/node/vmconfigure_dhcp` and `/node/vmconfigure_iptables` are unchanged). Tests check the exact host commands and that the
+  event loop is not blocked.
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).
 

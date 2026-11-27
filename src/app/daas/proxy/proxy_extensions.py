@@ -6,6 +6,7 @@ from websockets.asyncio.client import ClientConnection
 from datetime import datetime
 from dataclasses import dataclass, replace
 from quart import Websocket
+from quart.utils import run_sync
 from app.daas.adapter.adapter_ssh import SshAdapter
 from app.daas.common.enums import BackendName
 from app.daas.container.docker.DockerRequest import DockerRequest
@@ -161,7 +162,7 @@ class ProxyExtensions(Loggable):
         adapter = await self._create_service_adapter()
 
         fullcmd = f"{cmd}{args}"
-        code, strout, strerr = adapter.ssh_call(fullcmd)
+        code, strout, strerr = await run_sync(adapter.ssh_call)(fullcmd)
         if code != 0:
             self._log_error(f"Error adding service: {strout}{strerr}")
             return False

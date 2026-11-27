@@ -2,7 +2,10 @@
 
 from dataclasses import dataclass
 
+from quart.utils import run_sync
+
 from app.daas.adapter.adapter_ssh import SshAdapter, SshAdapterConfig
+from app.daas.common.results import CommandResult
 from app.qweb.logging.logging import LogTarget, Loggable
 
 
@@ -15,7 +18,11 @@ class NodeControllerConfig:
 
 
 class NodeController(Loggable):
-    """Api to control a particular node"""
+    """Api to control a particular node (the HostNetwork port, over ssh).
+
+    Every ssh call goes through _ssh(), which runs it on a worker thread, so a
+    slow host never blocks the event loop of the desktop streams.
+    """
 
     def __init__(self, cfg_net: NodeControllerConfig, cfg_ssh: SshAdapterConfig):
         Loggable.__init__(self, LogTarget.NODE)
@@ -40,21 +47,25 @@ class NodeController(Loggable):
         self.connected = False
         return True
 
-    async def node_vmconfigure_dhcp(self, vmid: int, adr: str) -> tuple:
+    async def _ssh(self, cmd: str) -> CommandResult:
+        """Runs one command on the host without blocking the event loop"""
+        return await run_sync(self.adapter.ssh_call)(cmd)
+
+    async def assign_address(self, vmid: int, adr: str) -> CommandResult:
         """Configures dhcp for the vmid (dnsmasq)"""
         await self.__delete_dhcphost(vmid)
         result, out, err = await self.__add_dhcphost(vmid, adr)
         if result == 0:
             result, out, err = await self.__restart_dnsmasq()
         self.__log_result(f"dhcp for vm {vmid} -> {adr}", result, err)
-        return result, out, err
+        return CommandResult(result, out, err)
 
-    async def node_vmconfigure_iptables(self, adr: str):
+    async def allow_forwarding(self, adr: str) -> CommandResult:
         """Configures the iptables host forwarding for adr"""
         await self.__del_hostforward(adr)
         result, out, err = await self.__add_hostforward(adr)
         self.__log_result(f"iptables for {adr}", result, err)
-        return result, out, err
+        return CommandResult(result, out, err)
 
     def __log_result(self, what: str, result: int, err: str) -> None:
         if result == 0:
@@ -62,13 +73,13 @@ class NodeController(Loggable):
         else:
             self._log_error(f"Configuring {what} failed ({result}): {err}")
 
-    async def __restart_dnsmasq(self):
+    async def __restart_dnsmasq(self) -> CommandResult:
         """Restarts the dnsmasq service"""
         self._log_info("Restart dnsmasq")
         cmd = "systemctl restart dnsmasq.service"
-        return self.adapter.ssh_call(cmd)
+        return await self._ssh(cmd)
 
-    async def __del_hostforward(self, adr: str):
+    async def __del_hostforward(self, adr: str) -> CommandResult:
         """Deletes the desired host in the iptables rules"""
         # Deletes old rule
         in_rule = (
@@ -77,16 +88,16 @@ class NodeController(Loggable):
         )
         out_rule = f"iptables -D FORWARD -s {adr} -j ACCEPT"
         masq_rule = f"iptables -D POSTROUTING -t nat -s {adr} -j MASQUERADE"
-        in_code, in_out, in_err = self.adapter.ssh_call(in_rule)
-        out_code, out_out, out_err = self.adapter.ssh_call(out_rule)
-        masq_code, masq_out, masq_err = self.adapter.ssh_call(masq_rule)
-        return (
+        in_code, in_out, in_err = await self._ssh(in_rule)
+        out_code, out_out, out_err = await self._ssh(out_rule)
+        masq_code, masq_out, masq_err = await self._ssh(masq_rule)
+        return CommandResult(
             in_code + out_code + masq_code,
             f"{in_out}{out_out}{masq_out}",
             f"{in_err}{out_err}{masq_err}",
         )
 
-    async def __add_hostforward(self, adr: str):
+    async def __add_hostforward(self, adr: str) -> CommandResult:
         """Adds the desired host in the iptables rules"""
         # Deletes old rule
         in_rule = (
@@ -95,23 +106,23 @@ class NodeController(Loggable):
         )
         out_rule = f"iptables -A FORWARD -s {adr} -j ACCEPT"
         masq_rule = f"iptables -A POSTROUTING -t nat -s {adr} -j MASQUERADE"
-        in_code, in_out, in_err = self.adapter.ssh_call(in_rule)
-        out_code, out_out, out_err = self.adapter.ssh_call(out_rule)
-        masq_code, masq_out, masq_err = self.adapter.ssh_call(masq_rule)
-        return (
+        in_code, in_out, in_err = await self._ssh(in_rule)
+        out_code, out_out, out_err = await self._ssh(out_rule)
+        masq_code, masq_out, masq_err = await self._ssh(masq_rule)
+        return CommandResult(
             in_code + out_code + masq_code,
             f"{in_out}{out_out}{masq_out}",
             f"{in_err}{out_err}{masq_err}",
         )
 
-    async def __delete_dhcphost(self, vmid: int):
+    async def __delete_dhcphost(self, vmid: int) -> CommandResult:
         """Deletes the desired dns host in the dnsmasq config"""
         file = f"{self.config.dnsmasqhosts}"
         sed = f"sed /{self.config.prefixmac}:{vmid:x}/d -i"
         cmd = f"[[ -f {file} ]] && {sed} {file}"
-        return self.adapter.ssh_call(cmd)
+        return await self._ssh(cmd)
 
-    async def __add_dhcphost(self, vmid: int, adr: str):
+    async def __add_dhcphost(self, vmid: int, adr: str) -> CommandResult:
         """Adds the desired dns host in the dnsmasq config"""
         file = f"{self.config.dnsmasqhosts}"
         line = (
@@ -120,4 +131,4 @@ class NodeController(Loggable):
             f",daas-{vmid},{adr},1m"
         )
         cmd = f"echo {line} | tee -a {file} > /dev/null"
-        return self.adapter.ssh_call(cmd)
+        return await self._ssh(cmd)
