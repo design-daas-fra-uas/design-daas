@@ -376,15 +376,6 @@ Invokes (blocking) action command
 - Files: `file`
 - Response: `application/json`
 
-### `POST /inst/vminvoke_filesystem`
-
-Invokes (blocking) action command
-
-- Access: login
-- Required: `id`, `id_env`, `cmd`, `args`
-- Optional: `ceph_public`, `ceph_shared`, `ceph_user`
-- Response: `application/json`
-
 ### `POST /inst/list`
 
 Invokes (blocking) action command
@@ -406,14 +397,6 @@ Invokes (blocking) ssh test command
 
 - Access: login
 - Required: `id`, `id_env`
-- Response: `application/json`
-
-### `POST /inst/vminvoke_rtt`
-
-Invokes (blocking) roundtrip command
-
-- Access: login
-- Required: `id`, `id_env`, `iter`, `name`, `cmd`, `args`
 - Response: `application/json`
 
 ## phases
@@ -701,14 +684,6 @@ Configures iptables for specified instance
 
 - Access: login
 - Required: `id`, `id_env`
-- Response: `text/html`
-
-### `POST /node/vminvoke_upload`
-
-Uploads file to host
-
-- Access: login
-- Required: `file`
 - Response: `text/html`
 
 ## admin

@@ -23,11 +23,9 @@ class InstanceTask(Enum):
     INST_VMINVOKE_RESOLUTION = "INST_VMINVOKE_RESOLUTION"
     INST_VMINVOKE_OSPACKAGE = "INST_VMINVOKE_OSPACKAGE"
     INST_VMINVOKE_UPLOAD = "INST_VMINVOKE_UPLOAD"
-    INST_VMINVOKE_FILESYSTEM = "INST_VMINVOKE_FILESYSTEM"
     INST_VMINVOKE_LIST = "INST_VMINVOKE_LIST"
     INST_VMINVOKE_TEST_ICMP = "INST_VMINVOKE_TEST_ICMP"
     INST_VMINVOKE_TEST_SSH = "INST_VMINVOKE_TEST_SSH"
-    INST_VMINVOKE_RTT = "INST_VMINVOKE_RTT"
 
 
 async def vminvoke_app(args: TaskArgs) -> QwebResult:
@@ -88,12 +86,6 @@ async def vminvoke_upload(args: TaskArgs) -> QwebResult:
     return await entity.inst_vminvoke_upload(absfile, run)
 
 
-async def vminvoke_filesystem(args: TaskArgs) -> QwebResult:
-    """Invokes filesystem command (not implemented)"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
-    return QwebResult(501, {}, 1, "vminvoke_filesystem is not implemented")
-
-
 async def vminvoke_list(args: TaskArgs) -> QwebResult:
     """Invokes list command"""
     log_task_arguments(args.ctx, args.req, args.info, args.user)
@@ -113,12 +105,6 @@ async def vminvoke_test_ssh(args: TaskArgs) -> QwebResult:
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     return await entity.inst_vminvoke_test_ssh()
-
-
-async def vminvoke_rtt(args: TaskArgs) -> QwebResult:
-    """Measures the round trip time (not implemented)"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
-    return QwebResult(501, {}, 1, "vminvoke_rtt is not implemented")
 
 
 async def _upload_tmpfile(args: TaskArgs) -> str:

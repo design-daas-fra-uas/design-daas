@@ -53,24 +53,6 @@ infos = [
         backends=backends,
         objects=[LayerObject("entity", DBObject.INSTBYID.value, LayerName.DB.value)],
     ),
-    BlueprintInfo(
-        endpoint_id=50002,
-        name="node_vminvoke_upload",
-        description="Uploads file to host",
-        url="/node/vminvoke_upload",
-        methods=["POST"],
-        auth_params=AuthenticationMode.ALL,
-        conc_params=ConcurrencyMode.AUTH_AND_PROC,
-        processor=ProcessorType.API,
-        processor_action=ApiProcessorAction.JSON,
-        processor_task=NodeTask.NODE_INVOKE_UPLOAD.value,
-        content_type="text/html",
-        request_args_mandatory=["file"],
-        request_args_optional=[],
-        request_args_common=perf_args,
-        backends=backends,
-        objects=[LayerObject("entity", DBObject.INSTBYID.value, LayerName.DB.value)],
-    ),
 ]
 
 

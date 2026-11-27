@@ -13,7 +13,6 @@ class NodeTask(Enum):
 
     NODE_CONFIGURE_DHCP = "NODE_CONFIGURE_DHCP"
     NODE_CONFIGURE_IPTABLES = "NODE_CONFIGURE_IPTABLES"
-    NODE_INVOKE_UPLOAD = "NODE_INVOKE_UPLOAD"
 
 
 async def configure_dhcp(args: TaskArgs) -> QwebResult:
@@ -32,11 +31,6 @@ async def configure_iptables(args: TaskArgs) -> QwebResult:
     nodecon = get_backend_component(args.ctx, "node", NodeController)
     code, str_out, str_err = await nodecon.node_vmconfigure_iptables(entity.host)
     return _create_result(code, f"{str_out}{str_err}")
-
-
-async def invoke_upload(_args: TaskArgs) -> QwebResult:
-    """Upload a file to the host (not implemented)"""
-    return QwebResult(501, {}, 1, "invoke_upload is not implemented")
 
 
 def _create_result(code: int, syslog: str) -> QwebResult:

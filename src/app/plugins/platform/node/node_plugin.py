@@ -9,7 +9,6 @@ from app.plugins.platform.node.node_tasks import (
     NodeTask,
     configure_dhcp,
     configure_iptables,
-    invoke_upload,
 )
 from app.qweb.service.service_plugin import LoadOrder, PluginBase
 
@@ -34,7 +33,6 @@ class NodePlugin(PluginBase):
         self.apitasks = [
             (NodeTask.NODE_CONFIGURE_DHCP.value, configure_dhcp),
             (NodeTask.NODE_CONFIGURE_IPTABLES.value, configure_iptables),
-            (NodeTask.NODE_INVOKE_UPLOAD.value, invoke_upload),
         ]
         self.handlers = [handler]
         super().__init__(
