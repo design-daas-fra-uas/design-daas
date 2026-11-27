@@ -71,27 +71,6 @@ class ObjectApiMixin:
             return QwebResult(200, {})
         return QwebResult(400, {}, 1, "Error on target config")
 
-    async def cfg_installers_deploy(
-        self,
-        files: list[File],
-        installers: list[str],
-        userid: int,
-        env: Optional[Environment],
-        args: dict,
-    ) -> QwebResult:
-        """Copies the installer files into the instance"""
-        if await self.copy_installers(files, installers, userid, env, args):
-            return QwebResult(200, {})
-        return QwebResult(400, {}, 1, "error on installer_deploy")
-
-    async def cfg_installers_execute(
-        self, installers: list[str], env: Optional[Environment], args: dict
-    ) -> QwebResult:
-        """Runs the installer tasks in the instance"""
-        if await self.execute_tasks(installers, env, args):
-            return QwebResult(200, {})
-        return QwebResult(400, {}, 1, "error on installer_execute")
-
     async def cfg_install(
         self,
         files: list[File],
