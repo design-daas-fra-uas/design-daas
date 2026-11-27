@@ -3,6 +3,19 @@
 All notable changes to this project are documented in this file. The project uses [Semantic
 Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- Removed three routes that only answered `501 not implemented` and had no callers: `POST /inst/vminvoke_filesystem`,
+  `POST /inst/vminvoke_rtt` and `POST /node/vminvoke_upload`. `docs/api.md` now lists 126 routes.
+- Removed dead code: `cfg_installers_deploy`, `cfg_installers_execute` and `create_rpc_task`.
+- Added named constructors for the JSON response envelope (`ok`, `bad_request`, `forbidden`, `not_found`,
+  `server_error`, `failed` in `app/daas/common/results.py`) and used them for 224 `QwebResult(...)` calls. The JSON the
+  routes return is unchanged; a syntax-tree comparison of all 22 changed files and unit tests check this.
+- Added `CommandResult` (code, stdout, stderr) as the return type of `ssh_call`, `scp_upload_call` and the instance
+  invoke methods. It is a named tuple, so existing `code, out, err = ...` code keeps working.
+- Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
+  path against a running system, with a `--selftest` mode).
+
 ## [2.0.0]
 
 - **Breaking — database:** one PostgreSQL 18 (`daas-0-postgres`, `installer/postgres`, `127.0.0.1:5432`) replaces

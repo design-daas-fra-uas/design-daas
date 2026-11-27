@@ -13,6 +13,7 @@ from app.daas.messaging.qmsg.hub_backend import QHubBackend
 from app.plugins.platform.messaging.messaging_backend import MessagingBackend
 from app.qweb.common.qweb_tools import get_backend, get_backend_component, get_database
 from app.qweb.logging.logging import LogTarget, Loggable
+from app.daas.common.results import CommandResult
 
 
 @dataclass(kw_only=True)
@@ -76,7 +77,7 @@ class InstanceObjectBase(Instance):
         invocation_type: str,
         args: str,
         pstools: bool,
-    ) -> tuple[int, str, str]:
+    ) -> CommandResult:
         hub = await get_backend(BackendName.MESSAGING, MessagingBackend)
         if hub.cfg_main.enable_message_queue is False:
             return await self._invoke_instance_ssh(adr, invocation_type, args, pstools)
@@ -87,12 +88,12 @@ class InstanceObjectBase(Instance):
         adr: str,
         cmd: str,
         args: str,
-    ) -> tuple[int, str, str]:
+    ) -> CommandResult:
         return await self._invoke_ssh_cmd(adr, cmd, args.split(" "))
 
     async def _invoke_instance_ssh(
         self, adr: str, invocation_type: str, args: str, pstools: bool
-    ) -> tuple[int, str, str]:
+    ) -> CommandResult:
         """
         Invoke client api
         """
@@ -118,11 +119,11 @@ class InstanceObjectBase(Instance):
             ]
             client_args.extend(args.split())
         code, str_out, str_err = await self._invoke_ssh_cmd(adr, cmd, client_args)
-        return code, str_out, str_err
+        return CommandResult(code, str_out, str_err)
 
     async def _invoke_instance_queue(
         self, adr: str, invocation_type: str, args: str, pstools: bool
-    ) -> tuple[int, str, str]:
+    ) -> CommandResult:
         """
         Invoke client api
         """
@@ -131,7 +132,7 @@ class InstanceObjectBase(Instance):
         if pstools:
             is_online = hub.heartbeat_receiver.is_online(adr)
             if is_online is None:
-                return -1, "", f"Host is offline: {adr}"
+                return CommandResult(-1, "", f"Host is offline: {adr}")
             req = RpcRequest(
                 datetime.now().timestamp(),
                 "backend",
@@ -145,17 +146,17 @@ class InstanceObjectBase(Instance):
             ts_stop = datetime.now().timestamp()
             ts_diff = ts_stop - ts_start
             if response is None:
-                return -1, "", "msg request failed"
+                return CommandResult(-1, "", "msg request failed")
             code = response.processor_result["code"]
             str_out = response.processor_result["std_out"]
             str_err = response.processor_result["std_err"]
             await self.__log_request(cmd, client_args, code, str_out, str_err, ts_diff)
-            return (code, str_out, str_err)
+            return CommandResult(code, str_out, str_err)
 
         # Test if online
         is_online = hub.heartbeat_receiver.is_online(adr)
         if is_online is False:
-            return -1, "", "No heartbeat"
+            return CommandResult(-1, "", "No heartbeat")
 
         req = RpcRequest(
             datetime.now().timestamp(),
@@ -167,7 +168,7 @@ class InstanceObjectBase(Instance):
         )
         response: Optional[RpcResponse] = await run_sync(hub.call_rpc)(adr, req)
         if response is None:
-            return -1, "", "msg request failed"
+            return CommandResult(-1, "", "msg request failed")
 
         ts_start = response.timestamp
         ts_stop = datetime.now().timestamp()
@@ -175,7 +176,7 @@ class InstanceObjectBase(Instance):
         code = response.processor_result["code"]
         str_out = response.processor_result["std_out"]
         str_err = response.processor_result["std_err"]
-        return (code, str_out, str_err)
+        return CommandResult(code, str_out, str_err)
 
     async def _get_commandline_pstools(self, session: int, user: str, password: str):
         return (
@@ -186,7 +187,7 @@ class InstanceObjectBase(Instance):
 
     async def _invoke_ssh_cmd(
         self, adr: str, cmd: str, args: list[str]
-    ) -> tuple[int, str, str]:
+    ) -> CommandResult:
         """Invoke a command line via ssh"""
 
         if adr in ("", "unassigned"):
@@ -200,19 +201,15 @@ class InstanceObjectBase(Instance):
         ts_stop = datetime.now().timestamp()
         ts_diff = ts_stop - ts_start
         await self.__log_request(cmd, args, code, str_out, str_err, ts_diff)
-        return code, str_out, str_err
+        return CommandResult(code, str_out, str_err)
 
-    async def _invoke_scp_upload(
-        self, adr: str, src: str, dst: str
-    ) -> tuple[int, str, str]:
+    async def _invoke_scp_upload(self, adr: str, src: str, dst: str) -> CommandResult:
         """Invoke a command line via ssh"""
         adapter = await self.create_adapter(adr)
         code, str_out, str_err = await run_sync(adapter.scp_upload_call)(src, dst)
-        return code, str_out, str_err
+        return CommandResult(code, str_out, str_err)
 
-    async def _invoke_local_cmd(
-        self, cmd: str, args: list[str]
-    ) -> tuple[int, str, str]:
+    async def _invoke_local_cmd(self, cmd: str, args: list[str]) -> CommandResult:
         """Invoke a command line locally via ssh"""
         cmd = f"{cmd} " + " ".join(args)
         adapter = await self.create_adapter_local()
@@ -221,9 +218,9 @@ class InstanceObjectBase(Instance):
         ts_stop = datetime.now().timestamp()
         ts_diff = ts_stop - ts_start
         await self.__log_request(cmd, args, code, str_out, str_err, ts_diff)
-        return code, str_out, str_err
+        return CommandResult(code, str_out, str_err)
 
-    async def _run_test_icmp(self, adr: str, timeout: int = 0) -> tuple[int, str, str]:
+    async def _run_test_icmp(self, adr: str, timeout: int = 0) -> CommandResult:
         args = ["-c1", "-W1", f"{adr}"]
         code = 1
         std_out = ""
@@ -237,9 +234,9 @@ class InstanceObjectBase(Instance):
             else:
                 code = 1
             await asyncio.sleep(0)
-        return code, std_out, std_err
+        return CommandResult(code, std_out, std_err)
 
-    async def _run_test_ssh(self, adr: str, timeout: int = 0) -> tuple[int, str, str]:
+    async def _run_test_ssh(self, adr: str, timeout: int = 0) -> CommandResult:
         code = 1
         std_out = ""
         std_err = ""
@@ -249,7 +246,7 @@ class InstanceObjectBase(Instance):
             if code == 0:
                 break
             await asyncio.sleep(0)
-        return code, std_out, std_err
+        return CommandResult(code, std_out, std_err)
 
     async def _check_ping_response(self, code: int, stdout: str) -> bool:
         """Checks ping response for success"""

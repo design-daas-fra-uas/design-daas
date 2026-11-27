@@ -29,6 +29,7 @@ from app.qweb.common.common import TaskArgs
 from app.qweb.common.qweb_tools import get_backend_component, get_database
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
+from app.daas.common.results import bad_request, forbidden, not_found, ok
 
 
 class ProxyTask(Enum):
@@ -87,18 +88,18 @@ async def viewer_connect(args: TaskArgs) -> QwebResult:
         if await inst.connect(inst.app.viewer_contype) is not None:
             if inst is not None:
                 return await create_response_url_start(True, inst.id)
-            return QwebResult(400, {}, 1, "No instance")
-        return QwebResult(400, {}, 2, "Not connected")
-    return QwebResult(400, {}, 3, "Invalid object type")
+            return bad_request("No instance")
+        return bad_request("Not connected", 2)
+    return bad_request("Invalid object type", 3)
 
 
 async def viewer_disconnect(args: TaskArgs) -> QwebResult:
     inst = get_request_object(args.ctx, "entity", InstanceObject)
     if isinstance(inst.app, MachineObject | ContainerObject):
         if await inst.disconnect(True):
-            return QwebResult(200, {}, response_url="-")
-        return QwebResult(400, {}, 1, "Not disconnected")
-    return QwebResult(400, {}, 2, "Invalid object type")
+            return ok(response_url="-")
+        return bad_request("Not disconnected")
+    return bad_request("Invalid object type", 2)
 
 
 async def viewer_check(args: TaskArgs) -> dict:
@@ -144,7 +145,7 @@ async def viewer_info(args: TaskArgs) -> QwebResult:
 
         instance = await dbase.get_instance_by_id(reqargs["id_instance"])
         if instance is None:
-            return QwebResult(400, {}, 1, "No instance")
+            return bad_request("No instance")
 
         env = None
         appname = "none"
@@ -163,10 +164,10 @@ async def viewer_info(args: TaskArgs) -> QwebResult:
             conn = await dbase.get_guacamole_connection(instance.id_con)
             if conn is None:
                 msg = f"Connection not found={instance.id_con}"
-                return QwebResult(404, {}, 3, msg)
+                return not_found(msg, 3)
             if conn.viewer_token != reqargs["token"]:
                 msg = f"Token invalid={reqargs['token']}"
-                return QwebResult(403, {}, 3, msg)
+                return forbidden(msg, 3)
             pstools = instance.app.is_windows()
 
             if "resolutions" in reqargs and reqargs["resolutions"] is not None:
@@ -175,11 +176,14 @@ async def viewer_info(args: TaskArgs) -> QwebResult:
                     cmp = instance.created_at + timedelta(seconds=60)
                 if instance.booted_at > cmp:
                     adr = instance.host
-                    ret = await instance.inst_vminvoke_resolution("list", "")
+
+
+
+
+                  ret = await instance.inst_vminvoke_resolution("list", "")
                     if ret.response_code != 200:
                         msg = f"Requesting resolutions failed for {adr}"
-                        return QwebResult(
-                            200,
+                        return ok(
                             {
                                 "obj": instance.app.id,
                                 "env": envname,
@@ -188,13 +192,12 @@ async def viewer_info(args: TaskArgs) -> QwebResult:
                                 "stats": stats,
                                 "mode_extended": instance.app.object_mode_extended,
                                 "resolutions": "[]",
-                            },
+                            }
                         )
                     _, rout, _ = await store.read_inst_file_status(
                         instance.host, pstools, instance.app.os_username
                     )
-                    return QwebResult(
-                        200,
+                    return ok(
                         {
                             "obj": instance.app.id,
                             "env": envname,
@@ -203,10 +206,9 @@ async def viewer_info(args: TaskArgs) -> QwebResult:
                             "stats": stats,
                             "mode_extended": instance.app.object_mode_extended,
                             "resolutions": rout,
-                        },
+                        }
                     )
-            return QwebResult(
-                200,
+            return ok(
                 {
                     "obj": instance.app.id,
                     "env": envname,
@@ -215,9 +217,9 @@ async def viewer_info(args: TaskArgs) -> QwebResult:
                     "stats": stats,
                     "mode_extended": instance.app.object_mode_extended,
                     "resolutions": "[]",
-                },
+                }
             )
-    return QwebResult(404, {}, 4, "Unknown error")
+    return not_found("Unknown error", 4)
 
 
 async def viewer_set_screen(args: TaskArgs) -> QwebResult:
@@ -230,13 +232,13 @@ async def viewer_set_screen(args: TaskArgs) -> QwebResult:
     if entity is not None and entity.id_con is not None:
         instance = await dbase.get_instance_by_id(reqargs["id_instance"])
         if instance is None:
-            return QwebResult(400, {}, 1, "No instance")
+            return bad_request("No instance")
         conn = await dbase.get_guacamole_connection(entity.id_con)
         if conn is None:
-            return QwebResult(400, {}, 1, "No connection")
+            return bad_request("No connection")
         if await _update_connection_protocol(instance, conn, reqargs):
-            return QwebResult(200, {})
-    return QwebResult(400, {}, 1, "Unknown error on set_screen")
+            return ok()
+    return bad_request("Unknown error on set_screen")
 
 
 async def _update_connection_protocol(

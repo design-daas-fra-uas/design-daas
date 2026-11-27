@@ -13,6 +13,7 @@ from app.qweb.common.common import SystemTaskArgs
 from app.qweb.common.qweb_tools import get_backend, get_backend_component, get_database
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
+from app.daas.common.results import bad_request, ok
 
 
 @dataclass
@@ -60,9 +61,9 @@ class PostbootTask(Loggable):
         await self._add_printer(inst)
 
         if booted and configured:
-            result = QwebResult(200, {})
+            result = ok()
         else:
-            result = QwebResult(400, {}, 1, "Postboot task failed")
+            result = bad_request("Postboot task failed")
         self._log_info(f"Leaving postboot task (instance={inst.id})")
         self._log_info(f"Result was {result}")
         return result

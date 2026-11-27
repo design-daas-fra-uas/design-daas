@@ -19,6 +19,7 @@ from app.daas.common.ctx import (
     get_request_object_optional,
     log_task_arguments,
 )
+from app.daas.common.results import bad_request, ok
 
 
 class ContainerTask(Enum):
@@ -47,7 +48,7 @@ async def image_create(args: TaskArgs) -> QwebResult:
     if entity is None:
         entity = await get_empty_container_object(args.user.id_user, **reqargs)
         return await entity.baseimage_create(reqargs)
-    return QwebResult(400, {}, 1, "object already exists")
+    return bad_request("object already exists")
 
 
 async def image_create_root(args: TaskArgs) -> QwebResult:
@@ -59,7 +60,7 @@ async def image_create_root(args: TaskArgs) -> QwebResult:
     if entity is None:
         entity = await get_empty_container_object(args.user.id_user, **reqargs)
         return await entity.baseimage_create(reqargs)
-    return QwebResult(400, {}, 1, "object already exists")
+    return bad_request("object already exists")
 
 
 async def image_clone(args: TaskArgs) -> QwebResult:
@@ -76,8 +77,8 @@ async def image_clone(args: TaskArgs) -> QwebResult:
             reqargs["disksize"] = old.hw_disksize
             entity = await get_empty_container_object(args.user.id_user, **reqargs)
             return await entity.baseimage_clone(reqargs["id"], reqargs)
-        return QwebResult(400, {}, 1, "No object to clone from")
-    return QwebResult(400, {}, 1, "object already exists")
+        return bad_request("No object to clone from")
+    return bad_request("object already exists")
 
 
 async def image_build(args: TaskArgs) -> QwebResult:
@@ -103,7 +104,7 @@ async def image_list(args: TaskArgs) -> QwebResult:
     detailed = reqargs.get("detailed", "") != ""
     infolist = await api.docker_image_list(detailed)
     dictlist = [asdict(x) for x in infolist]
-    return QwebResult(200, dictlist)
+    return ok(dictlist)
 
 
 async def container_start(args: TaskArgs) -> QwebResult:
@@ -115,7 +116,7 @@ async def container_start(args: TaskArgs) -> QwebResult:
     inst = await entity.start(args.user.id_user, connect, "run-debug")
     if inst is not None:
         return await create_response_url_start(connect, inst.id)
-    return QwebResult(400, {}, 1, "No instance")
+    return bad_request("No instance")
 
 
 async def container_stop(args: TaskArgs) -> QwebResult:
@@ -125,7 +126,7 @@ async def container_stop(args: TaskArgs) -> QwebResult:
     if isinstance(entity.app, ContainerObject):
         stopped = await entity.app.stop(entity, True)
         return await create_response_url_stop(stopped)
-    return QwebResult(400, {}, 1, "Invalid instance type")
+    return bad_request("Invalid instance type")
 
 
 async def container_list(args: TaskArgs) -> QwebResult:
@@ -137,7 +138,7 @@ async def container_list(args: TaskArgs) -> QwebResult:
     detailed = reqargs.get("detailed", "") != ""
     infolist = await api.docker_container_list(detailed)
     dictlist = [asdict(x) for x in infolist]
-    return QwebResult(200, dictlist)
+    return ok(dictlist)
 
 
 async def container_logs(args: TaskArgs) -> QwebResult:
@@ -165,4 +166,4 @@ async def daemon_info(args: TaskArgs) -> QwebResult:
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     api = get_backend_component(args.ctx, BackendName.CONTAINER.value, DockerRequest)
     data = await api.docker_get_daemoninfo()
-    return QwebResult(200, data)
+    return ok(data)

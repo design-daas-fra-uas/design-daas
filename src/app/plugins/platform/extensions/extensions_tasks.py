@@ -8,6 +8,7 @@ from app.daas.proxy.proxy_extensions import ProxyExtensions
 from app.qweb.common.common import TaskArgs
 from app.qweb.common.qweb_tools import get_backend_component, get_database
 from app.qweb.processing.processor import QwebResult
+from app.daas.common.results import bad_request
 
 
 class ExtensionsTask(Enum):
@@ -27,10 +28,10 @@ async def printer_ws(args: TaskArgs):
     token = reqargs["token"]
     con = await dbase.get_guacamole_connection_by_token(token)
     if con is None:
-        return QwebResult(400, {}, 1, "No connection")
+        return bad_request("No connection")
     inst = await dbase.get_instance_by_conid(con.id)
     if inst is None:
-        return QwebResult(400, {}, 2, "No instance")
+        return bad_request("No instance", 2)
 
     userid = int(inst.app.id_owner)
     added = await extensions.add_printer_service(inst.host, userid)
@@ -47,7 +48,7 @@ async def printer_ws(args: TaskArgs):
                 f"printer_ws_{inst.id}", inst, con, client_ws, service_ws
             )
             return QwebResult(200, {}, 0, "Connection closed")
-    return QwebResult(400, {}, 3, "Printer not added")
+    return bad_request("Printer not added", 3)
 
 
 async def audio_ws(args: TaskArgs):
@@ -61,10 +62,10 @@ async def audio_ws(args: TaskArgs):
 
     con = await dbase.get_guacamole_connection_by_token(token)
     if con is None:
-        return QwebResult(400, {}, 1, "No connection")
+        return bad_request("No connection")
     inst = await dbase.get_instance_by_conid(con.id)
     if inst is None:
-        return QwebResult(400, {}, 2, "No instance")
+        return bad_request("No instance", 2)
 
     client_ws = websocket
     await client_ws.accept()

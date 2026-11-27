@@ -11,6 +11,7 @@ from app.daas.objects.object_api import ObjectApiMixin
 from app.daas.objects.object_instance import InstanceObject
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
+from app.daas.common.results import bad_request, ok
 
 
 @ORMModelDomain(ORMMappingType.Container)
@@ -32,28 +33,28 @@ class ContainerObject(ObjectApiMixin, ContainerConfigBase):
     async def baseimage_finalize(self) -> QwebResult:
         self.object_state = "baseimage-final"
         if await self.update():
-            return QwebResult(200, {})
-        return QwebResult(400, {}, 1, "Error during db update")
+            return ok()
+        return bad_request("Error during db update")
 
     async def environment_finalize(self, env: Environment, args: dict) -> QwebResult:
         if await self.env_finalize(env, args):
-            return QwebResult(200, {})
-        return QwebResult(400, {}, 1, "Env not finalized")
+            return ok()
+        return bad_request("Env not finalized")
 
     async def environment_delete(self, env: Environment, args: dict) -> QwebResult:
         if await self.env_delete(env, args):
-            return QwebResult(200, vars(env))
-        return QwebResult(400, {}, 1, "Env not deleted")
+            return ok(vars(env))
+        return bad_request("Env not deleted")
 
     async def environment_get(self, name: str, args: dict) -> QwebResult:
         env = await self.env_get(name, args)
         if env is not None:
-            return QwebResult(200, vars(env))
-        return QwebResult(400, {}, 1, "No env")
+            return ok(vars(env))
+        return bad_request("No env")
 
     async def environments_get(self, args: dict) -> QwebResult:
         envs = await self.envs_get(args)
-        return QwebResult(200, [vars(env) for env in envs])
+        return ok([vars(env) for env in envs])
 
     async def environment_start(
         self,

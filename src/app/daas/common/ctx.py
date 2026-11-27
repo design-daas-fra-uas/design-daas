@@ -13,6 +13,7 @@ from app.qweb.processing.processor import (
     QwebResult,
 )
 from app.qweb.service.service_context import QwebProcessorContexts
+from app.daas.common.results import bad_request, ok, server_error
 
 T = TypeVar("T")
 log = Loggable(LogTarget.ANY)
@@ -58,9 +59,9 @@ async def create_response_by_data_attribute(
             return await create_response_by_http(response, data, include_data)
     if "data" in data:
         if include_data:
-            return QwebResult(200, data)
-        return QwebResult(200, {})
-    return QwebResult(500, {}, 1, "No data in api response")
+            return ok(data)
+        return ok()
+    return server_error("No data in api response")
 
 
 async def create_response_by_data_length(
@@ -68,9 +69,9 @@ async def create_response_by_data_length(
 ) -> QwebResult:
     if len(data) > 0:
         if include_data:
-            return QwebResult(200, data)
-        return QwebResult(200, {})
-    return QwebResult(500, {}, 1, "No data elements in api response")
+            return ok(data)
+        return ok()
+    return server_error("No data elements in api response")
 
 
 async def create_response_by_exitstatus(
@@ -82,10 +83,10 @@ async def create_response_by_exitstatus(
     if "exitstatus" in data:
         if data["exitstatus"] == "OK":
             if include_data:
-                return QwebResult(200, data, 0, "")
-            return QwebResult(200, {}, 0, "")
-        return QwebResult(400, {}, 1, data["exitstatus"])
-    return QwebResult(500, {}, 1, "No exitstatus in api response")
+                return ok(data)
+            return ok({})
+        return bad_request(data["exitstatus"])
+    return server_error("No exitstatus in api response")
 
 
 async def create_response_by_http(
@@ -93,15 +94,15 @@ async def create_response_by_http(
 ) -> QwebResult:
     if response.status == 200:
         if include_data:
-            return QwebResult(200, data, 0, "")
-        return QwebResult(200, {}, 0, "")
+            return ok(data)
+        return ok({})
     return QwebResult(response.status, {}, 2, f"{response.reason}")
 
 
 async def create_response_url_stop(stopped: bool) -> QwebResult:
     if stopped:
-        return QwebResult(200, {}, response_url="-")
-    return QwebResult(400, {}, 1, "Not stopped")
+        return ok(response_url="-")
+    return bad_request("Not stopped")
 
 
 async def create_response_url_start(connect: bool, id_instance: str) -> QwebResult:
@@ -113,12 +114,10 @@ async def create_response_url_start(connect: bool, id_instance: str) -> QwebResu
         if inst is not None and inst.id_con is not None:
             con = await dbase.get_guacamole_connection(inst.id_con)
             if con is not None:
-                return QwebResult(
-                    200, {}, response_url=con.viewer_url, id_instance=inst.id
-                )
-        return QwebResult(400, {}, 1, "instance or connection missing")
+                return ok(response_url=con.viewer_url, id_instance=inst.id)
+        return bad_request("instance or connection missing")
     # Without a viewer the instance id is the only handle to stop it later.
-    return QwebResult(200, {}, id_instance=id_instance)
+    return ok(id_instance=id_instance)
 
 
 async def remove_args(args: dict, exclude_params: list[str]) -> dict:

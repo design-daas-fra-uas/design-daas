@@ -13,6 +13,7 @@ from app.daas.common.ctx import (
     get_request_object_optional,
     log_task_arguments,
 )
+from app.daas.common.results import bad_request
 
 
 class EnvironmentTask(Enum):
@@ -40,7 +41,7 @@ async def environment_create(args: TaskArgs) -> QwebResult:
             return await obj.environment_create(reqargs)
         if isinstance(obj, ContainerObject):
             return await obj.environment_create(reqargs)
-    return QwebResult(400, {}, 1, "Env already exists")
+    return bad_request("Env already exists")
 
 
 async def environment_get(args: TaskArgs) -> QwebResult:
@@ -55,7 +56,7 @@ async def environment_get(args: TaskArgs) -> QwebResult:
             return await obj.environment_get(reqargs["name"], reqargs)
         if isinstance(obj, ContainerObject):
             return await obj.environment_get(reqargs["name"], reqargs)
-    return QwebResult(400, {}, 1, "No env")
+    return bad_request("No env")
 
 
 async def environments_get(args: TaskArgs) -> QwebResult:
@@ -68,7 +69,7 @@ async def environments_get(args: TaskArgs) -> QwebResult:
         return await entity.environments_get(reqargs)
     if isinstance(entity, ContainerObject):
         return await entity.environments_get(reqargs)
-    return QwebResult(400, {}, 1, "No envs")
+    return bad_request("No envs")
 
 
 async def environment_finalize(args: TaskArgs) -> QwebResult:
@@ -82,7 +83,7 @@ async def environment_finalize(args: TaskArgs) -> QwebResult:
         return await obj.environment_finalize(env, reqargs)
     if isinstance(obj, ContainerObject):
         return await obj.environment_finalize(env, reqargs)
-    return QwebResult(400, {}, 1, "Env not finalized")
+    return bad_request("Env not finalized")
 
 
 async def environment_delete(args: TaskArgs) -> QwebResult:
@@ -97,7 +98,7 @@ async def environment_delete(args: TaskArgs) -> QwebResult:
             return await obj.environment_delete(env, reqargs)
         if isinstance(obj, ContainerObject):
             return await obj.environment_delete(env, reqargs)
-    return QwebResult(400, {}, 1, "No env")
+    return bad_request("No env")
 
 
 async def environment_start(args: TaskArgs) -> QwebResult:
@@ -121,8 +122,8 @@ async def environment_start(args: TaskArgs) -> QwebResult:
             )
         if inst is not None:
             return await create_response_url_start(connect, inst.id)
-        return QwebResult(400, {}, 1, "No instance")
-    return QwebResult(400, {}, 1, "No env")
+        return bad_request("No instance")
+    return bad_request("No env")
 
 
 async def environment_run(args: TaskArgs) -> QwebResult:
@@ -142,8 +143,8 @@ async def environment_run(args: TaskArgs) -> QwebResult:
             )
         if inst is not None:
             return await create_response_url_start(connect, inst.id)
-        return QwebResult(400, {}, 1, "No instance")
-    return QwebResult(400, {}, 1, "No env")
+        return bad_request("No instance")
+    return bad_request("No env")
 
 
 async def environment_stop(args: TaskArgs) -> QwebResult:
@@ -157,4 +158,4 @@ async def environment_stop(args: TaskArgs) -> QwebResult:
     if env is not None and isinstance(env, Environment):
         if isinstance(obj, MachineObject | ContainerObject):
             return await obj.environment_stop(env, force, reqargs)
-    return QwebResult(400, {}, 1, "No env")
+    return bad_request("No env")

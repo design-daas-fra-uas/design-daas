@@ -13,6 +13,7 @@ from app.daas.common.ctx import (
     get_request_object_optional,
     log_task_arguments,
 )
+from app.daas.common.results import bad_request
 
 
 class ConfigurationTask(Enum):
@@ -33,7 +34,7 @@ async def cfg_set_target(args: TaskArgs) -> QwebResult:
     reqargs["id_owner"] = args.user.id_user
     if isinstance(obj, MachineObject | ContainerObject):
         return await obj.cfg_set_target(reqargs["target"], env, reqargs)
-    return QwebResult(400, {}, 1, f"Object has invalid type: {obj}")
+    return bad_request(f"Object has invalid type: {obj}")
 
 
 async def cfg_applist(args: TaskArgs) -> QwebResult:
@@ -45,7 +46,7 @@ async def cfg_applist(args: TaskArgs) -> QwebResult:
     reqargs["id_owner"] = args.user.id_user
     if isinstance(obj, MachineObject | ContainerObject):
         return await obj.cfg_applist(reqargs["applist"], env, reqargs)
-    return QwebResult(400, {}, 1, f"Object has invalid type: {obj}")
+    return bad_request(f"Object has invalid type: {obj}")
 
 
 async def cfg_tasklist(args: TaskArgs) -> QwebResult:
@@ -57,7 +58,7 @@ async def cfg_tasklist(args: TaskArgs) -> QwebResult:
     reqargs["id_owner"] = args.user.id_user
     if isinstance(obj, MachineObject | ContainerObject):
         return await obj.cfg_tasklist(reqargs["tasklist"], env, reqargs)
-    return QwebResult(400, {}, 1, f"Object has invalid type: {obj}")
+    return bad_request(f"Object has invalid type: {obj}")
 
 
 async def cfg_from_app(args: TaskArgs) -> QwebResult:
@@ -80,4 +81,4 @@ async def cfg_from_app(args: TaskArgs) -> QwebResult:
         return await obj.cfg_install(
             files, installers, reqargs["id_owner"], env, reqargs
         )
-    return QwebResult(400, {}, 1, f"Object has invalid type: {obj}")
+    return bad_request(f"Object has invalid type: {obj}")

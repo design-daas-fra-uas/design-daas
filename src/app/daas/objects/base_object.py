@@ -20,6 +20,7 @@ from app.qweb.common.qweb_tools import (
 from app.qweb.processing.processor import QwebResult
 from app.qweb.service.service_context import ServiceComponent
 from app.qweb.service.service_tasks import QwebTaskManager, ScheduledTask
+from app.daas.common.results import bad_request, ok
 
 # Globals
 EXCLUDED_PROPERTIES = [
@@ -48,8 +49,8 @@ class DaasBaseObject(DaasObject):
         if inst is not None:
             await self.stop(inst, True)
         if await self.delete():
-            return QwebResult(200, {})
-        return QwebResult(400, {}, 1, "Object deletion failed")
+            return ok()
+        return bad_request("Object deletion failed")
 
     async def baseimage_start(
         self, userid: int, connect: bool = False, object_mode: str = ""
@@ -61,11 +62,11 @@ class DaasBaseObject(DaasObject):
         """Stops the object"""
         success = await self.stop(instance, force)
         if success:
-            return QwebResult(200, {})
-        return QwebResult(400, {}, 1, "Object was not stopped")
+            return ok()
+        return bad_request("Object was not stopped")
 
     async def baseimage_status(self) -> QwebResult:
-        return QwebResult(200, await self.status())
+        return ok(await self.status())
 
     async def verify_demand(self, userid: int) -> bool:
         """True when the user's limits allow starting this object"""

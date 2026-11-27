@@ -12,6 +12,7 @@ from app.daas.common.ctx import (
     get_backend_component,
     log_task_arguments,
 )
+from app.daas.common.results import bad_request, ok
 
 
 class InfoTask(Enum):
@@ -37,8 +38,8 @@ async def dashboard_info(args: TaskArgs) -> QwebResult:
     sys = get_backend_component(args.ctx, BackendName.INFO.value, Systeminfo)
     info = await sys.get_dashboard_info(args.user.id_user)
     if info is not None:
-        return QwebResult(200, {"dashboardinfo": asdict(info)})
-    return QwebResult(400, {}, 1, "Dashbaordinfo was empty")
+        return ok({"dashboardinfo": asdict(info)})
+    return bad_request("Dashbaordinfo was empty")
 
 
 async def monitoring_info(args: TaskArgs) -> QwebResult:
@@ -60,7 +61,7 @@ async def monitoring_info(args: TaskArgs) -> QwebResult:
     info_all = MonitoringInfo(
         taskinfo, fileinfo, appinfo, hostinfo, socketinfo, objinfo, objutil, limitinfo
     )
-    return QwebResult(200, info_all.tojson())
+    return ok(info_all.tojson())
 
 
 async def monitoring_info_tasks(args: TaskArgs) -> QwebResult:
@@ -69,7 +70,7 @@ async def monitoring_info_tasks(args: TaskArgs) -> QwebResult:
     userid = args.user.id_user
     mon = MonitoringInfoTool()
     taskinfo = await mon.create_monitoring_info_tasks(userid)
-    return QwebResult(200, taskinfo.tojson())
+    return ok(taskinfo.tojson())
 
 
 async def monitoring_info_apps(args: TaskArgs) -> QwebResult:
@@ -78,7 +79,7 @@ async def monitoring_info_apps(args: TaskArgs) -> QwebResult:
     userid = args.user.id_user
     mon = MonitoringInfoTool()
     taskinfo = await mon.create_monitoring_info_apps(userid)
-    return QwebResult(200, taskinfo.tojson())
+    return ok(taskinfo.tojson())
 
 
 async def monitoring_info_files(args: TaskArgs) -> QwebResult:
@@ -87,7 +88,7 @@ async def monitoring_info_files(args: TaskArgs) -> QwebResult:
     userid = args.user.id_user
     mon = MonitoringInfoTool()
     taskinfo = await mon.create_monitoring_info_files(userid)
-    return QwebResult(200, taskinfo.tojson())
+    return ok(taskinfo.tojson())
 
 
 async def monitoring_info_sockets(args: TaskArgs) -> QwebResult:
@@ -96,7 +97,7 @@ async def monitoring_info_sockets(args: TaskArgs) -> QwebResult:
     userid = args.user.id_user
     mon = MonitoringInfoTool()
     taskinfo = await mon.create_monitoring_info_websockets(userid)
-    return QwebResult(200, taskinfo.tojson())
+    return ok(taskinfo.tojson())
 
 
 async def monitoring_info_host(args: TaskArgs) -> QwebResult:
@@ -105,7 +106,7 @@ async def monitoring_info_host(args: TaskArgs) -> QwebResult:
     mon = MonitoringInfoTool()
     include_hostinfo = True
     taskinfo = await mon.create_monitoring_info_host(include_hostinfo)
-    return QwebResult(200, taskinfo.tojson())
+    return ok(taskinfo.tojson())
 
 
 async def monitoring_info_objects(args: TaskArgs) -> QwebResult:
@@ -114,7 +115,7 @@ async def monitoring_info_objects(args: TaskArgs) -> QwebResult:
     mon = MonitoringInfoTool()
     userid = args.user.id_user
     taskinfo = await mon.create_monitoring_info_objects(True, userid)
-    return QwebResult(200, taskinfo.tojson())
+    return ok(taskinfo.tojson())
 
 
 async def monitoring_info_utilization(args: TaskArgs) -> QwebResult:
@@ -123,7 +124,7 @@ async def monitoring_info_utilization(args: TaskArgs) -> QwebResult:
     mon = MonitoringInfoTool()
     userid = args.user.id_user
     taskinfo = await mon.create_monitoring_info_utilization(userid)
-    return QwebResult(200, taskinfo.tojson())
+    return ok(taskinfo.tojson())
 
 
 async def monitoring_info_limits(args: TaskArgs) -> QwebResult:
@@ -132,14 +133,14 @@ async def monitoring_info_limits(args: TaskArgs) -> QwebResult:
     mon = MonitoringInfoTool()
     userid = args.user.id_user
     taskinfo = await mon.create_monitoring_info_limit(userid)
-    return QwebResult(200, taskinfo.tojson())
+    return ok(taskinfo.tojson())
 
 
 async def quota_info(args: TaskArgs) -> QwebResult:
     """Returns the caller's limits next to their current usage"""
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
-    return QwebResult(200, await mon.create_quota_info(args.user.id_user))
+    return ok(await mon.create_quota_info(args.user.id_user))
 
 
 async def system_status(args: TaskArgs) -> QwebResult:
@@ -148,4 +149,4 @@ async def system_status(args: TaskArgs) -> QwebResult:
 
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     config_folder = get_qweb_runtime().cfg_qweb.quart.config_folder
-    return QwebResult(200, await SystemStatusTool(config_folder).collect())
+    return ok(await SystemStatusTool(config_folder).collect())

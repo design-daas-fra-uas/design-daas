@@ -23,6 +23,7 @@ from app.plugins.platform.phases.enums import PhasesSystemTask
 from app.qweb.common.common import TaskArgs
 from app.qweb.common.qweb_tools import get_backend_component, run_system_task
 from app.qweb.processing.processor import QwebResult
+from app.daas.common.results import bad_request, ok
 
 # Resources of objects created from an app (memory in MiB, disk in bytes)
 DEFAULT_VM_CORES = 4
@@ -64,7 +65,7 @@ async def baseimage_create(args: TaskArgs) -> QwebResult:
         elif reqargs["obj_type"] == "container":
             entity = await get_empty_container_object(args.user.id_user, **reqargs)
             return await entity.baseimage_create(reqargs)
-    return QwebResult(400, {}, 1, "object not created")
+    return bad_request("object not created")
 
 
 async def baseimage_clone(args: TaskArgs) -> QwebResult:
@@ -85,8 +86,8 @@ async def baseimage_clone(args: TaskArgs) -> QwebResult:
             # check treats an object with a running instance as already counted
             entity.id = reqargs["newid"]
             return await entity.baseimage_clone(reqargs["id"], reqargs)
-        return QwebResult(400, {}, 1, "No object to clone from")
-    return QwebResult(400, {}, 1, "object already exists")
+        return bad_request("No object to clone from")
+    return bad_request("object already exists")
 
 
 async def baseimage_finalize(args: TaskArgs) -> QwebResult:
@@ -95,7 +96,7 @@ async def baseimage_finalize(args: TaskArgs) -> QwebResult:
     entity = get_request_object_optional(args.ctx, "entity", DaasBaseObject)
     if isinstance(entity, MachineObject | ContainerObject):
         return await entity.baseimage_finalize()
-    return QwebResult(400, {}, 1, "LayerObject has invalid type")
+    return bad_request("LayerObject has invalid type")
 
 
 async def baseimage_delete(args: TaskArgs) -> QwebResult:
@@ -104,7 +105,7 @@ async def baseimage_delete(args: TaskArgs) -> QwebResult:
     entity = get_request_object(args.ctx, "entity", DaasBaseObject)
     if isinstance(entity, MachineObject | ContainerObject):
         return await entity.baseimage_delete()
-    return QwebResult(400, {}, 1, "LayerObject has invalid type")
+    return bad_request("LayerObject has invalid type")
 
 
 async def baseimage_start(args: TaskArgs) -> QwebResult:
@@ -117,7 +118,7 @@ async def baseimage_start(args: TaskArgs) -> QwebResult:
         inst = await entity.baseimage_start(args.user.id_user, connect, "run-debug")
         if inst is not None:
             return await create_response_url_start(connect, inst.id)
-    return QwebResult(400, {}, 1, "No instance")
+    return bad_request("No instance")
 
 
 async def baseimage_stop(args: TaskArgs) -> QwebResult:
@@ -129,8 +130,8 @@ async def baseimage_stop(args: TaskArgs) -> QwebResult:
     if entity is not None:
         if isinstance(entity.app, MachineObject | ContainerObject):
             return await entity.app.baseimage_stop(entity, force)
-        return QwebResult(400, {}, 1, "LayerObject has invalid type")
-    return QwebResult(400, {}, 2, "No instance")
+        return bad_request("LayerObject has invalid type")
+    return bad_request("No instance", 2)
 
 
 async def baseimage_status(args: TaskArgs) -> QwebResult:
@@ -139,7 +140,7 @@ async def baseimage_status(args: TaskArgs) -> QwebResult:
     entity = get_request_object(args.ctx, "entity", DaasBaseObject)
     if isinstance(entity, MachineObject | ContainerObject):
         return await entity.baseimage_status()
-    return QwebResult(400, {}, 1, "LayerObject has invalid type")
+    return bad_request("LayerObject has invalid type")
 
 
 async def baseimage_list(args: TaskArgs) -> QwebResult:
@@ -154,7 +155,7 @@ async def baseimage_list(args: TaskArgs) -> QwebResult:
         only_user = userid
     sysinfo = await get_backend_component(BackendName.INFO, Systeminfo)
     objs = await sysinfo.get_all_objects(detailed, only_daas, only_user)
-    return QwebResult(200, objs)
+    return ok(objs)
 
 
 async def baseimage_clone_from_app(args: TaskArgs) -> QwebResult:
@@ -190,11 +191,11 @@ async def baseimage_clone_from_app(args: TaskArgs) -> QwebResult:
                         targs = {"app": app, "obj": entity, "inst": inst, **reqargs}
                         await run_system_task(ttype, userid, newid, inst.id, targs)
                         return await create_response_url_start(True, inst.id)
-                    return QwebResult(400, {}, 1, "Instance not created")
-                return QwebResult(400, {}, 2, "Clone object failed")
-            return QwebResult(400, {}, 3, "Object not created")
-        return QwebResult(400, {}, 4, "Object exists")
-    return QwebResult(400, {}, 5, "No app")
+                    return bad_request("Instance not created")
+                return bad_request("Clone object failed", 2)
+            return bad_request("Object not created", 3)
+        return bad_request("Object exists", 4)
+    return bad_request("No app", 5)
 
 
 async def baseimage_create_from_app(args: TaskArgs) -> QwebResult:
@@ -221,11 +222,11 @@ async def baseimage_create_from_app(args: TaskArgs) -> QwebResult:
                         targs = {"app": app, "obj": entity, "inst": inst, **reqargs}
                         await run_system_task(ttype, userid, newid, inst.id, targs)
                         return await create_response_url_start(True, inst.id)
-                    return QwebResult(400, {}, 1, "Instance not created")
-                return QwebResult(400, {}, 2, "Create object failed")
-            return QwebResult(400, {}, 3, "Object not created")
-        return QwebResult(400, {}, 4, "Object exists")
-    return QwebResult(400, {}, 5, "No app")
+                    return bad_request("Instance not created")
+                return bad_request("Create object failed", 2)
+            return bad_request("Object not created", 3)
+        return bad_request("Object exists", 4)
+    return bad_request("No app", 5)
 
 
 async def _create_empty_object(

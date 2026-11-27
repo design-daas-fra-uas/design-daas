@@ -11,6 +11,7 @@ from app.daas.common.ctx import (
     get_request_object,
     log_task_arguments,
 )
+from app.daas.common.results import ok
 
 
 class InstanceTask(Enum):
@@ -90,7 +91,7 @@ async def vminvoke_list(args: TaskArgs) -> QwebResult:
     """Invokes list command"""
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", list)
-    return QwebResult(200, await _enumerate_instances(entity))
+    return ok(await _enumerate_instances(entity))
 
 
 async def vminvoke_test_icmp(args: TaskArgs) -> QwebResult:

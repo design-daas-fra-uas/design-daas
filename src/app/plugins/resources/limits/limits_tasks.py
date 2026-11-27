@@ -9,6 +9,7 @@ from app.qweb.common.common import TaskArgs
 from app.qweb.common.qweb_tools import get_backend_component
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.ctx import get_request_object_optional, log_task_arguments
+from app.daas.common.results import bad_request, ok
 
 
 class LimitTask(Enum):
@@ -25,8 +26,8 @@ async def limit_get(args: TaskArgs) -> QwebResult:
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", RessourceInfo)
     if entity is not None:
-        return QwebResult(200, asdict(entity))
-    return QwebResult(400, {}, 1, "No limit found")
+        return ok(asdict(entity))
+    return bad_request("No limit found")
 
 
 async def limit_put(args: TaskArgs) -> QwebResult:
@@ -44,7 +45,7 @@ async def limit_put(args: TaskArgs) -> QwebResult:
     )
     limiter = await get_backend_component(BackendName.LIMITS, RessourceLimits)
     await limiter.put_user_limit(reqargs["id_owner"], entity)
-    return QwebResult(200, {})
+    return ok()
 
 
 async def limit_remove(args: TaskArgs) -> QwebResult:
@@ -54,7 +55,7 @@ async def limit_remove(args: TaskArgs) -> QwebResult:
     limiter = await get_backend_component(BackendName.LIMITS, RessourceLimits)
     if entity is not None:
         await limiter.remove_user_limit(entity.id_owner)
-    return QwebResult(200, {})
+    return ok()
 
 
 async def limit_list(args: TaskArgs) -> QwebResult:
@@ -62,5 +63,5 @@ async def limit_list(args: TaskArgs) -> QwebResult:
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", list)
     if isinstance(entity, list):
-        return QwebResult(200, entity)
-    return QwebResult(400, {}, 1, "Result has invalid type (list)")
+        return ok(entity)
+    return bad_request("Result has invalid type (list)")

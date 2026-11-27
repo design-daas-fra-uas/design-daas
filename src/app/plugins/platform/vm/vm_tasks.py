@@ -14,6 +14,7 @@ from app.daas.common.ctx import (
     get_request_object_optional,
     log_task_arguments,
 )
+from app.daas.common.results import bad_request, ok
 
 
 class VMTask(Enum):
@@ -44,7 +45,7 @@ async def vmcreate(args: TaskArgs) -> QwebResult:
     if entity is None:
         entity = await get_empty_machine_object(args.user.id_user, **reqargs)
         return await entity.baseimage_create(reqargs)
-    return QwebResult(400, {}, 1, "object already exists")
+    return bad_request("object already exists")
 
 
 async def vmclone(args: TaskArgs) -> QwebResult:
@@ -61,8 +62,8 @@ async def vmclone(args: TaskArgs) -> QwebResult:
             reqargs["disksize"] = old.hw_disksize
             entity = await get_empty_machine_object(args.user.id_user, **reqargs)
             return await entity.baseimage_clone(reqargs["id"], reqargs)
-        return QwebResult(400, {}, 1, "No object to clone from")
-    return QwebResult(400, {}, 1, "object already exists")
+        return bad_request("No object to clone from")
+    return bad_request("object already exists")
 
 
 async def vmdelete(args: TaskArgs) -> QwebResult:
@@ -71,8 +72,8 @@ async def vmdelete(args: TaskArgs) -> QwebResult:
     entity = get_request_object(args.ctx, "entity", MachineObject)
     deleted = await entity.baseimage_delete()
     if deleted is True:
-        return QwebResult(200, {})
-    return QwebResult(400, {}, 1, "Object not deleted")
+        return ok()
+    return bad_request("Object not deleted")
 
 
 async def vmstart(args: TaskArgs) -> QwebResult:
@@ -84,7 +85,7 @@ async def vmstart(args: TaskArgs) -> QwebResult:
     inst = await entity.start(args.user.id_user, connect, "run-debug")
     if inst is not None:
         return await create_response_url_start(connect, inst.id)
-    return QwebResult(400, {}, 1, "No instance")
+    return bad_request("No instance")
 
 
 async def vmstop(args: TaskArgs) -> QwebResult:
@@ -94,7 +95,7 @@ async def vmstop(args: TaskArgs) -> QwebResult:
     if isinstance(entity.app, MachineObject):
         stopped = await entity.app.stop(entity, True)
         return await create_response_url_stop(stopped)
-    return QwebResult(400, {}, 1, "Invalid instance type")
+    return bad_request("Invalid instance type")
 
 
 async def vmconfig_get(args: TaskArgs) -> QwebResult:
@@ -145,7 +146,7 @@ async def vmstatus(args: TaskArgs) -> QwebResult:
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     data = await entity.status()
-    return QwebResult(200, data)
+    return ok(data)
 
 
 async def vmtemplate_convert(args: TaskArgs) -> QwebResult:

@@ -15,7 +15,7 @@ same object, so the JSON a client receives does not change.
     failed(status, "why", exitcode)       == QwebResult(status, {}, exitcode, "why")
 """
 
-from typing import Optional
+from typing import NamedTuple
 
 from app.qweb.processing.processor import QwebResult
 
@@ -23,16 +23,23 @@ from app.qweb.processing.processor import QwebResult
 DEFAULT_EXITCODE = 1
 
 
+_NO_DATA = object()
+
+
 def ok(
-    data: Optional[dict | list | str] = None,
+    data=_NO_DATA,
     *,
     response_url: str = "",
     id_instance: str = "",
 ) -> QwebResult:
-    """Successful answer (HTTP 200) with optional data, viewer url or instance id"""
+    """Successful answer (HTTP 200) with optional data, viewer url or instance id.
+
+    Without data the answer carries an empty dict. Whatever is passed is kept
+    as it is, also None, exactly like QwebResult(200, data) does.
+    """
     return QwebResult(
         200,
-        {} if data is None else data,
+        {} if data is _NO_DATA else data,
         response_url=response_url,
         id_instance=id_instance,
     )
@@ -61,3 +68,19 @@ def not_found(message: str, exitcode: int = DEFAULT_EXITCODE) -> QwebResult:
 def server_error(message: str, exitcode: int = DEFAULT_EXITCODE) -> QwebResult:
     """Something failed on the server side (HTTP 500)"""
     return failed(500, message, exitcode)
+
+
+class CommandResult(NamedTuple):
+    """Outcome of a command run through ssh, scp or a subprocess.
+
+    It is a tuple, so `code, out, err = result` and `result[0]` keep working.
+    """
+
+    code: int
+    stdout: str
+    stderr: str
+
+    @property
+    def succeeded(self) -> bool:
+        """True when the command exited with code 0"""
+        return self.code == 0

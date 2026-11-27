@@ -4,6 +4,7 @@ import unittest
 from dataclasses import asdict
 
 from app.daas.common.results import (
+    CommandResult,
     bad_request,
     failed,
     forbidden,
@@ -27,6 +28,9 @@ class ResultHelperTest(unittest.TestCase):
         self.same(ok({"a": 1}), QwebResult(200, {"a": 1}))
         self.same(ok([1, 2]), QwebResult(200, [1, 2]))
         self.same(ok("text"), QwebResult(200, "text"))
+
+    def test_ok_keeps_none_like_the_constructor(self):
+        self.same(ok(None), QwebResult(200, None))
 
     def test_ok_keeps_empty_but_given_data(self):
         self.same(ok([]), QwebResult(200, []))
@@ -55,6 +59,24 @@ class ResultHelperTest(unittest.TestCase):
         first, second = ok(), ok()
         first.response_data["leak"] = True
         self.assertEqual(second.response_data, {})
+
+
+class CommandResultTest(unittest.TestCase):
+    """CommandResult is a tuple with names, so old unpacking code keeps working."""
+
+    def test_unpacks_like_the_old_tuple(self):
+        code, out, err = CommandResult(0, "o", "e")
+        self.assertEqual((code, out, err), (0, "o", "e"))
+
+    def test_equals_a_plain_tuple_and_indexes(self):
+        result = CommandResult(1, "", "boom")
+        self.assertEqual(result, (1, "", "boom"))
+        self.assertEqual(result[2], "boom")
+        self.assertEqual(result.stderr, "boom")
+
+    def test_succeeded(self):
+        self.assertTrue(CommandResult(0, "", "").succeeded)
+        self.assertFalse(CommandResult(-1, "", "x").succeeded)
 
 
 if __name__ == "__main__":

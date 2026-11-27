@@ -14,6 +14,7 @@ from app.qweb.processing.processor import (
 )
 from app.qweb.service.service_context import QwebProcessorContexts
 from app.qweb.blueprints.blueprint_info import BlueprintInfo
+from app.daas.common.results import ok
 
 DELAY_PROC = 0.0
 
@@ -61,7 +62,7 @@ class ApiProcessor(ProcessorBase):
             try:
                 ret = await self.run_apitask(ctx, proc_request, info, user)
                 if isinstance(ret, dict | list):
-                    resp = QwebResult(200, ret, 0, "")
+                    resp = ok(ret)
                     return asdict(resp), resp.response_code
                 if isinstance(ret, QwebResult):
                     return asdict(ret), ret.response_code

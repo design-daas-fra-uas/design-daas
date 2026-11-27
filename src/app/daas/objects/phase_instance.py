@@ -8,6 +8,7 @@ from app.daas.objects.base_instance import InstanceObjectBase
 from app.daas.storage.filestore import Filestore
 from app.qweb.common.qweb_tools import get_backend_component
 from app.qweb.processing.processor import QwebResult
+from app.daas.common.results import bad_request
 
 DEFAULT_TIMEOUTS = 3
 
@@ -72,20 +73,20 @@ class InstancePhase(InstanceObjectBase):
         code, msg, err = await self._run_test_icmp(self.host, DEFAULT_TIMEOUTS)
         if code == 0:
             return QwebResult(200, {}, 0, f"{msg}{err}")
-        return QwebResult(400, {}, 1, "Error on invoke_test_icmp()")
+        return bad_request("Error on invoke_test_icmp()")
 
     async def inst_vminvoke_test_ssh(self) -> QwebResult:
         """Invokes a (blocking) ssh test command"""
         code, msg, err = await self._run_test_ssh(self.host, DEFAULT_TIMEOUTS)
         if code == 0:
             return QwebResult(200, {}, 0, f"{msg}{err}")
-        return QwebResult(400, {}, 1, "Error on invoke_test_ssh()")
+        return bad_request("Error on invoke_test_ssh()")
 
     async def _run_upload(self, src: str, dst: str) -> QwebResult:
         code, msg, err = await self._invoke_scp_upload(self.host, src, dst)
         if code == 0:
             return QwebResult(200, {}, 0, f"{msg}{err}")
-        return QwebResult(400, {}, 1, "Error on invoke_upload()")
+        return bad_request("Error on invoke_upload()")
 
     async def _run_inst(self, ctype: str, cmd: str, args: str) -> QwebResult:
         strargs = f"{cmd} {args}"
@@ -93,10 +94,10 @@ class InstancePhase(InstanceObjectBase):
         code, msg, err = await self._invoke_instance(self.host, ctype, strargs, pstools)
         if code == 0:
             return QwebResult(200, {}, 0, f"{msg}{err}")
-        return QwebResult(400, {}, 1, "Error on invoke_inst()")
+        return bad_request("Error on invoke_inst()")
 
     async def _run_ssh(self, cmd: str, args: str) -> QwebResult:
         code, msg, err = await self._invoke_raw_ssh(self.host, cmd, args)
         if code == 0:
             return QwebResult(200, {}, 0, f"{msg}{err}")
-        return QwebResult(400, {}, 1, "Error on invoke_ssh()")
+        return bad_request("Error on invoke_ssh()")

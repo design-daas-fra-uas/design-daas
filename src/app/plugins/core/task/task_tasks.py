@@ -8,6 +8,7 @@ from app.daas.common.ctx import (
     get_request_object,
     log_task_arguments,
 )
+from app.daas.common.results import bad_request, ok
 
 
 class TaskTask(Enum):
@@ -24,8 +25,8 @@ async def task_get(args: TaskArgs) -> QwebResult:
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", ScheduledTask)
     if entity is not None:
-        return QwebResult(200, entity.to_json())
-    return QwebResult(400, {}, 1, "No task")
+        return ok(entity.to_json())
+    return bad_request("No task")
 
 
 async def task_stop(args: TaskArgs) -> QwebResult:
@@ -35,8 +36,8 @@ async def task_stop(args: TaskArgs) -> QwebResult:
     if entity is not None:
         stopped = entity.task.cancel()
         if stopped:
-            return QwebResult(200, {})
-    return QwebResult(400, {}, 1, "No task")
+            return ok()
+    return bad_request("No task")
 
 
 async def task_list(args: TaskArgs) -> QwebResult:
@@ -44,8 +45,8 @@ async def task_list(args: TaskArgs) -> QwebResult:
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", dict)
     if entity is not None:
-        return QwebResult(200, entity)
-    return QwebResult(400, {}, 1, "No task")
+        return ok(entity)
+    return bad_request("No task")
 
 
 async def task_status(args: TaskArgs) -> QwebResult:
@@ -53,5 +54,5 @@ async def task_status(args: TaskArgs) -> QwebResult:
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", dict)
     if entity is not None:
-        return QwebResult(200, entity)
-    return QwebResult(400, {}, 1, "No task")
+        return ok(entity)
+    return bad_request("No task")

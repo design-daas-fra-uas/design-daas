@@ -4,6 +4,7 @@ import subprocess
 from dataclasses import dataclass
 
 from app.qweb.logging.logging import LogTarget, Loggable
+from app.daas.common.results import CommandResult
 
 
 @dataclass
@@ -30,7 +31,7 @@ class SshAdapter(Loggable):
     def __str__(self):
         return f"{self.config}"
 
-    def scp_upload_call(self, src: str, dst: str) -> tuple[int, str, str]:
+    def scp_upload_call(self, src: str, dst: str) -> CommandResult:
         """
         Copies files via scp and given arguments
         """
@@ -38,7 +39,7 @@ class SshAdapter(Loggable):
         folder_cmd = f"mkdir -p {remote_folder}"
         folder_created, folder_out, folder_err = self.ssh_call(folder_cmd)
         if folder_created != 0:
-            return folder_created, folder_out, folder_err
+            return CommandResult(folder_created, folder_out, folder_err)
 
         args = f"{src} {self.config.sshuser}@{self.config.sshhost}:{dst}"
         full_command = [
@@ -69,7 +70,7 @@ class SshAdapter(Loggable):
             if process.stderr is not None:
                 std_err = str(process.stderr)
             self._print_result(args, process.returncode, std_out, std_err)
-            return process.returncode, std_out, std_err
+            return CommandResult(process.returncode, std_out, std_err)
         except Exception as ex:
             self._log_error(f"{str(ex)} -> {args}", 1)
             raise OSError("Ssh execution failed for unknown reason!") from ex
@@ -81,7 +82,7 @@ class SshAdapter(Loggable):
             and self.config.sshuser == getpass.getuser()
         )
 
-    def ssh_call(self, args: str) -> tuple[int, str, str]:
+    def ssh_call(self, args: str) -> CommandResult:
         """
         Spawns a process with given arguments
         """
@@ -113,9 +114,7 @@ class SshAdapter(Loggable):
             "&",
         ]
 
-    def _run_ssh_command(
-        self, args: str, full_command: list[str]
-    ) -> tuple[int, str, str]:
+    def _run_ssh_command(self, args: str, full_command: list[str]) -> CommandResult:
         # pylint: disable=broad-exception-caught
         try:
             process = subprocess.run(
@@ -138,16 +137,16 @@ class SshAdapter(Loggable):
             if std_err.endswith("\n"):
                 std_err = std_err[:-1]
             self._print_result(args, process.returncode, std_out, std_err)
-            return process.returncode, std_out, std_err
+            return CommandResult(process.returncode, std_out, std_err)
         except UnicodeDecodeError as exe:
             self._log_error(f"UnicodeDecodeError Exception raised: {exe}", -1)
-            return -1, "", f"UnicodeDecodeError Exception raised: {exe}"
+            return CommandResult(-1, "", f"UnicodeDecodeError Exception raised: {exe}")
 
         except Exception as exe:
             hdr = "SSHERR"
             msg = f"{hdr:>6} {str(exe)} -> {args} {type(exe)}"
             self._log_error(msg, -1)
-            return -1, "", f"Exception raised: {exe}"
+            return CommandResult(-1, "", f"Exception raised: {exe}")
 
     def _print_result(self, args, code, str_out, str_err):
         msg = ""

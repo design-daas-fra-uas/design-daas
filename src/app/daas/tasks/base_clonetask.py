@@ -23,6 +23,7 @@ from app.plugins.platform.phases.enums import PhasesSystemTask
 from app.qweb.common.qweb_tools import get_database, run_system_task
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
+from app.daas.common.results import bad_request, ok
 
 
 class CloneTaskBase(Loggable):
@@ -81,7 +82,7 @@ class CloneTaskBase(Loggable):
 
     async def run(self) -> QwebResult:
         args = self.args
-        ok = await self._run_steps(
+        succeeded = await self._run_steps(
             self.kind,
             [
                 ("boot and finalize base image", self._handle_state_baseimage),
@@ -93,11 +94,9 @@ class CloneTaskBase(Loggable):
                 ("start app", lambda: self._run_env(args)),
             ],
         )
-        if ok:
-            return QwebResult(200, {})
-        return QwebResult(
-            400, {}, 1, f"{self.kind} failed: {self.obj.object_mode_extended}"
-        )
+        if succeeded:
+            return ok()
+        return bad_request(f"{self.kind} failed: {self.obj.object_mode_extended}")
 
     async def _handle_state_baseimage(self) -> bool:
         await self._update_state("Wait for instance boot (baseimage)")
