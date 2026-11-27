@@ -176,11 +176,7 @@ async def viewer_info(args: TaskArgs) -> QwebResult:
                     cmp = instance.created_at + timedelta(seconds=60)
                 if instance.booted_at > cmp:
                     adr = instance.host
-
-
-
-
-                  ret = await instance.inst_vminvoke_resolution("list", "")
+                    ret = await instance.inst_vminvoke_resolution("list", "")
                     if ret.response_code != 200:
                         msg = f"Requesting resolutions failed for {adr}"
                         return ok(
