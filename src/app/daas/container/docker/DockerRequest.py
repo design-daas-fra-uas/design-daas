@@ -1,66 +1,43 @@
 """
-Docker facade
+Docker adapter of the ContainerRuntime port.
+
+The docker SDK is blocking: a build takes minutes, a stop seconds. Every SDK call
+therefore runs in a worker thread (`_blocking`), never on the event loop that
+serves the desktop streams. Operations on the same container name or image tag
+are serialized by a lock, so two requests cannot race on one container.
 """
 
 import asyncio
 import os
-import json
-import ast
+import time
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Iterator, Optional
+from typing import Callable, Optional
+
 import docker
 import docker.errors
-import docker.models
-from docker.models.containers import Container
-from docker.models.images import Image
+from quart.utils import run_sync
 
+from app.daas.common.results import CommandResult
+from app.daas.container.docker import docker_config, docker_mapping
+from app.daas.container.docker.docker_config import ContainerConfigDocker
+from app.daas.ports.container_runtime import (
+    ContainerInfo,
+    ContainerState,
+    ImageInfo,
+)
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.service.service_runtime import get_qweb_runtime
 
-
-@dataclass
-class DockerImageInfo:
-    """
-    A info object for Docker images
-    """
-
-    name: str
-    attrs: dict
-    tag: str
+NO_DOCKER = CommandResult(1, "", "No docker env")
 
 
 @dataclass
 class DockerServicesConfig:
+    """The service containers of container.toml"""
+
     service_containers: list[list]
-
-
-@dataclass
-class ContainerConfigDocker:
-    image: str
-    name: str
-    privileged: bool
-    bind_ports: list[str]
-    volumes: list[str]
-    cpus: int
-    memory: int
-
-
-@dataclass
-class DockerContainerInfo:
-    """
-    A info object for Docker container
-    """
-
-    name: str
-    id_container: str
-    status: str
-    info_image: DockerImageInfo
-    stats_raw: dict
-    stats_cpu: dict
-    stats_mem: dict
-    stats_disk: dict
-    stats_net: dict
 
 
 @dataclass
@@ -73,7 +50,7 @@ class DockerRequestConfig:
 
 
 class DockerRequest(Loggable):
-    """A component to wrap various docker commands"""
+    """The ContainerRuntime port on top of the docker SDK"""
 
     def __init__(
         self,
@@ -84,6 +61,7 @@ class DockerRequest(Loggable):
         self.config = cfg
         self.config_services = cfg_services
         self.docker = self.__connect()
+        self._locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     def __repr__(self):
         return (
@@ -92,13 +70,21 @@ class DockerRequest(Loggable):
             f"logrequest={self.config.logrequest})"
         )
 
+    def __connect(self):
+        return docker.from_env()
+
+    async def _blocking(self, func: Callable, *args):
+        """Runs a blocking function in a worker thread"""
+        return await run_sync(func)(*args)
+
+    # ------------------------------------------------------------ lifecycle
+
     async def connect(self):
-        """Connects the component"""
+        """Connects the component and starts the service containers"""
         self.docker = self.__connect()
         if self.docker is not None:
-            services = self._read_service_config()
-            for svc in services:
-                await self.docker_service_start(svc)
+            for svc in self._read_service_config():
+                await self._start_service(svc)
             if self.config.wait_services_ms > 0:
                 self._log_info(
                     f"Waiting {self.config.wait_services_ms}ms for started services"
@@ -108,28 +94,75 @@ class DockerRequest(Loggable):
         return self.connected
 
     async def disconnect(self) -> bool:
-        """Disconnects the component"""
+        """Disconnects the component and stops the service containers"""
         if self.docker is not None:
             services = self._read_service_config()
             self._log_info(f"Stopping {len(services)} services:")
             for svc in services:
                 self._log_info(f"Stopping {svc.name}")
-                await self.docker_service_stop(svc)
+                await self._stop_service(svc)
         self.docker = None
         self.connected = False
         return True
 
-    async def docker_image_build(
-        self, dockerfile: str, tag: str
-    ) -> tuple[int, str, str]:
+    def service_container_names(self) -> list[str]:
+        """Names of the service containers of container.toml (guacd, ...)"""
+        return [cfg.name for cfg in self._read_service_config()]
+
+    def _read_service_config(self) -> list[ContainerConfigDocker]:
+        return docker_config.parse_service_containers(
+            self.config_services.service_containers
+        )
+
+    def _data_root(self) -> str:
+        """Folder of relative host paths of volumes"""
+        runtime = get_qweb_runtime()
+        return f"{runtime.cfg_qweb.sys.root_path}/{runtime.cfg_qweb.sys.data_path}"
+
+    async def _start_service(self, cfg: ContainerConfigDocker) -> CommandResult:
+        """Starts a service container based on its image"""
+        if self.docker is None:
+            return NO_DOCKER
+        self._log_info(f"Running service: {cfg.name}")
+        result = await self.start_container(
+            cfg.image,
+            cfg.name,
+            cfg.cpus,
+            cfg.memory,
+            cfg.privileged,
+            cfg.bind_ports,
+            cfg.volumes,
+        )
+        if result.code == 0:
+            self._log_info(f"Started service {cfg.name} from {cfg.image}")
+            return result
+        return CommandResult(1, "", "Service was not created!")
+
+    async def _stop_service(self, cfg: ContainerConfigDocker) -> CommandResult:
+        """Stops a service container"""
+        if self.docker is None:
+            return NO_DOCKER
+        try:
+            await self.stop_container(cfg.name, True)
+            self._log_info(f"Stopped service {cfg.name} from {cfg.image}")
+            return CommandResult(0, "", "")
+        except Exception as exe:  # pylint: disable=broad-exception-caught
+            self._log_error(f"Stopping service {cfg.name} failed:", 1, exe)
+        return CommandResult(1, "", "Service was not stopped!")
+
+    # --------------------------------------------------------------- images
+
+    async def build_image(self, dockerfile: str, tag: str) -> CommandResult:
         """Build image"""
         if self.docker is None:
-            return 1, "", "No docker env"
+            return NO_DOCKER
         if not os.path.exists(dockerfile):
-            return 2, "", f"File is not present: '{dockerfile}'"
-        path = os.path.dirname(dockerfile)
+            return CommandResult(2, "", f"File is not present: '{dockerfile}'")
+        async with self._locks[f"image:{tag}"]:
+            return await self._blocking(self._build_image_sync, dockerfile, tag)
 
-        str_out = ""
+    def _build_image_sync(self, dockerfile: str, tag: str) -> CommandResult:
+        path = os.path.dirname(dockerfile)
         try:
             image, build_log = self.docker.images.build(
                 path=path.lower(),
@@ -139,102 +172,56 @@ class DockerRequest(Loggable):
                 forcerm=True,
             )
             if image is None:
-                return 2, "", "Image was not created"
-
-            str_out = self._read_docker_log(build_log)
-        except Exception as exe:
+                return CommandResult(2, "", "Image was not created")
+            str_out = docker_mapping.read_build_log(build_log)
+        except Exception as exe:  # pylint: disable=broad-exception-caught
             self._log_error("Exception on image build:", 3, exe)
-            return 3, "", "Error on build"
-        return 0, str_out, ""
+            return CommandResult(3, "", "Error on build")
+        return CommandResult(0, str_out, "")
 
-    def _read_docker_log(self, build_log: Iterator) -> str:
-        lines = []
-        for log in build_log:
-            if isinstance(log, (bytes, bytearray)):
-                log_decoded = log.decode("utf-8")
-                log_entry = json.loads(log_decoded)
-            else:
-                logstr = log.__str__()  # .replace("'", '"')
-                log_sanitized = ast.literal_eval(logstr)
-                # Convert the object to a properly formatted JSON string
-                log_entry = json.loads(json.dumps(log_sanitized))
-
-            if "stream" in log_entry:
-                lines.append(log_entry["stream"])
-        return "\n".join(lines)
-
-    async def docker_image_list(self, detailed: bool = False) -> list[DockerImageInfo]:
-        """
-        Lists all docker images
-        """
-        result: list[DockerImageInfo] = []
+    async def list_images(self, detailed: bool = False) -> list[ImageInfo]:
+        """Lists all images"""
         if self.docker is None:
-            return result
-        imglist = self.docker.images.list()
-        for image in imglist:
-            infos = self.__create_image_info(image, detailed)
-            for single in infos:
-                result.append(single)
+            return []
+        return await self._blocking(self._list_images_sync)
+
+    def _list_images_sync(self) -> list[ImageInfo]:
+        result: list[ImageInfo] = []
+        for image in self.docker.images.list():
+            result.extend(docker_mapping.image_infos(image))
         return result
 
-    async def docker_image_delete(self, tag: str = "") -> tuple:
-        """
-        Deletes docker images
-        """
-        result = 1, "", "Unknown error"
+    async def delete_image(self, tag: str = "") -> CommandResult:
+        """Deletes an image"""
         if self.docker is None:
-            return result
+            return CommandResult(1, "", "Unknown error")
+        async with self._locks[f"image:{tag}"]:
+            return await self._blocking(self._delete_image_sync, tag)
+
+    def _delete_image_sync(self, tag: str) -> CommandResult:
         try:
             self.docker.images.remove(image=tag, force=True)
-            result = 0, "", ""
+            return CommandResult(0, "", "")
         except docker.errors.ImageNotFound:
-            result = 1, "", "Image not found"
+            return CommandResult(1, "", "Image not found")
         except docker.errors.APIError as exe:
-            result = 1, "", str(exe)
-        return result
+            return CommandResult(1, "", str(exe))
 
-    async def docker_service_start(self, cfg: ContainerConfigDocker) -> tuple:
-        """
-        Starts a new service container based on specified image
-        """
+    async def inspect_image(self, tag: str) -> dict:
+        """Attributes of an image, empty when it does not exist"""
         if self.docker is None:
-            return 1, "", "No docker env"
-        container_config = self._create_run_config(
-            cfg.image,
-            cfg.name,
-            cfg.cpus,
-            cfg.memory,
-            cfg.privileged,
-            cfg.bind_ports,
-            cfg.volumes,
-        )
-        try:
-            await self.docker_container_stop(cfg.name, True)
-            self._remove_stale_container(cfg.name)
-            self._log_info(f"Running service: {cfg.name}")
-            container = self.docker.containers.run(**container_config)
-            if container is not None:
-                name = container.name
-                image = container.image
-                self._log_info(f"Started service {name} from {image}")
-                return 0, name, ""
-        except Exception as exe:
-            self._log_error(f"Starting service {cfg.name} failed:", 1, exe)
-        return 1, "", "Service was not created!"
+            return {}
+        return await self._blocking(self._inspect_image_sync, tag)
 
-    async def docker_service_stop(self, cfg: ContainerConfigDocker) -> tuple:
-        """Stops a service container"""
-        if self.docker is None:
-            return 1, "", "No docker env"
+    def _inspect_image_sync(self, tag: str) -> dict:
         try:
-            await self.docker_container_stop(cfg.name, True)
-            self._log_info(f"Stopped service {cfg.name} from {cfg.image}")
-            return 0, "", ""
-        except Exception as exe:
-            self._log_error(f"Stopping service {cfg.name} failed:", 1, exe)
-        return 1, "", "Service was not stopped!"
+            return self.docker.images.get(tag).attrs
+        except docker.errors.ImageNotFound:
+            return {}
 
-    async def docker_container_start(
+    # ----------------------------------------------------------- containers
+
+    async def start_container(
         self,
         image: str,
         name: str,
@@ -243,31 +230,30 @@ class DockerRequest(Loggable):
         privileged: bool = False,
         ports=None,
         volumes=None,
-    ) -> tuple:
-        """
-        Starts a new container based on specified image
-        """
-        if volumes is None:
-            volumes = []
-        if ports is None:
-            ports = []
+    ) -> CommandResult:
+        """Starts a new container; a container of the same name is replaced"""
         if self.docker is None:
-            return 1, "", "No docker env"
-        container_config = self._create_run_config(
-            image, name, cpus, memory_b, privileged, ports, volumes
+            return NO_DOCKER
+        run_config = docker_config.create_run_config(
+            image, name, cpus, memory_b, self._data_root, privileged, ports, volumes
         )
+        async with self._locks[f"container:{name}"]:
+            return await self._blocking(self._start_container_sync, run_config)
+
+    def _start_container_sync(self, run_config: dict) -> CommandResult:
+        name, image = run_config["name"], run_config["image"]
         try:
-            await self.docker_container_stop(name, True)
+            self._stop_container_sync(name, True)
             self._remove_stale_container(name)
-            container = self.docker.containers.run(**container_config)
+            container = self.docker.containers.run(**run_config)
             if container is not None:
-                name = container.name
-                image = container.image
-                self._log_info(f"Started container {name} from {image}")
-                return 0, name, ""
-        except Exception as exe:
+                self._log_info(
+                    f"Started container {container.name} from {container.image}"
+                )
+                return CommandResult(0, container.name, "")
+        except Exception as exe:  # pylint: disable=broad-exception-caught
             self._log_error(f"Starting container {name} from {image} failed:", 1, exe)
-        return 1, "", "Container was not created!"
+        return CommandResult(1, "", "Container was not created!")
 
     def _remove_stale_container(self, name: str):
         """
@@ -279,16 +265,15 @@ class DockerRequest(Loggable):
                 cont.remove(force=True)
                 self._log_info(f"Removed stale container {cont.short_id} ({name})")
 
-    async def docker_container_stop(self, name: str, force: bool) -> tuple:
-        """
-        Stops (force: kills) the running container called name and waits
-        until it is gone
-        """
+    async def stop_container(self, name: str, force: bool) -> CommandResult:
+        """Stops (force: kills) the running container and waits until it is gone"""
         if self.docker is None:
-            return 1, "", "No docker env"
-        container = None
-        contlist = self.docker.containers.list()
-        for cont in contlist:
+            return NO_DOCKER
+        async with self._locks[f"container:{name}"]:
+            return await self._blocking(self._stop_container_sync, name, force)
+
+    def _stop_container_sync(self, name: str, force: bool) -> CommandResult:
+        for cont in self.docker.containers.list():
             if name == cont.name:
                 container = self.docker.containers.get(container_id=cont.name)
                 try:
@@ -299,14 +284,73 @@ class DockerRequest(Loggable):
                         else:
                             container.stop()
                             self._log_info(f"Stopped {container.short_id}")
-                        while await self.docker_container_get(name) is not None:
-                            await asyncio.sleep(0.1)
-                        return 0, name, ""
-                except Exception as exe:
+                        while self._get_container_sync(name) is not None:
+                            time.sleep(0.1)
+                        return CommandResult(0, name, "")
+                except Exception as exe:  # pylint: disable=broad-exception-caught
                     self._log_error(f"Stopping container {name} failed:", 2, exe)
-        return 2, "", "No container"
+        return CommandResult(2, "", "No container")
 
-    async def docker_get_container_ip(self, container_id: str) -> str:
+    def _get_container_sync(self, name: str):
+        try:
+            return self.docker.containers.get(name)
+        except docker.errors.NotFound:
+            return None
+
+    async def list_containers(self, include_stats: bool = False) -> list[ContainerInfo]:
+        """The running containers"""
+        if self.docker is None:
+            return []
+        contlist = await self._blocking(self.docker.containers.list)
+        if not include_stats or not contlist:
+            return [docker_mapping.container_info(cont) for cont in contlist]
+        # Docker blocks ~2s per stats call (it samples CPU twice), so ask for all
+        # containers at once, each in its own thread: the list takes as long as
+        # one call and the event loop stays free meanwhile.
+        loop = asyncio.get_running_loop()
+        with ThreadPoolExecutor(max_workers=len(contlist)) as pool:
+            result = await asyncio.gather(
+                *(
+                    loop.run_in_executor(
+                        pool, docker_mapping.container_info, cont, True
+                    )
+                    for cont in contlist
+                )
+            )
+        return list(result)
+
+    async def container_logs(self, name: str) -> CommandResult:
+        """Container logs"""
+        if self.docker is None:
+            return CommandResult(1, "", f"No container with specified name: {name}")
+        result = await self._blocking(self._container_logs_sync, name)
+        if result.code != 0:
+            self._log_error(result.stderr)
+        return result
+
+    def _container_logs_sync(self, name: str) -> CommandResult:
+        container = self._get_container_sync(name)
+        if container is not None:
+            # logs() returns bytes: decode them, or the text arrives as a b'...' literal.
+            return CommandResult(
+                0, container.logs().decode("utf-8", errors="replace"), ""
+            )
+        return CommandResult(1, "", f"No container with specified name: {name}")
+
+    async def container_state(self, name: str) -> Optional[ContainerState]:
+        """State of a container, None when it does not exist"""
+        if self.docker is None:
+            return None
+        return await self._blocking(self._container_state_sync, name)
+
+    def _container_state_sync(self, name: str) -> Optional[ContainerState]:
+        container = self._get_container_sync(name)
+        if container is None:
+            return None
+        tags = container.image.tags
+        return ContainerState(container.status, tags[0] if tags else "?")
+
+    async def container_ip(self, name: str) -> str:
         """
         Obtain an IP address for the given container.
 
@@ -316,239 +360,23 @@ class DockerRequest(Loggable):
         """
         if self.docker is None:
             return ""
-        inspect = self.docker.api.inspect_container(container_id)
+        return await self._blocking(self._container_ip_sync, name)
 
+    def _container_ip_sync(self, name: str) -> str:
+        inspect = self.docker.api.inspect_container(name)
         addresses = [
             net["IPAddress"] for net in inspect["NetworkSettings"]["Networks"].values()
         ]
 
-        assert addresses, f"container {container_id} must have at least one IP address"
+        assert addresses, f"container {name} must have at least one IP address"
 
         # if there are multiple IPs, log them all and return the first
         if len(addresses) > 1:
-            self._log_info(f"container {container_id} has multiple IPs: {addresses}")
+            self._log_info(f"container {name} has multiple IPs: {addresses}")
         return addresses[0]
 
-    async def docker_container_list(
-        self, include_stats: bool = False
-    ) -> list[DockerContainerInfo]:
-        """
-        List containers
-        """
-        result: list[DockerContainerInfo] = []
-        if self.docker is None:
-            return result
-        contlist = self.docker.containers.list()
-        if not include_stats or not contlist:
-            return [self.__create_container_info(cont) for cont in contlist]
-        # Docker blocks ~2s per stats call (it samples CPU twice), so ask for all
-        # containers at once, each in its own thread: the list takes as long as
-        # one call and the event loop stays free meanwhile.
-        loop = asyncio.get_running_loop()
-        with ThreadPoolExecutor(max_workers=len(contlist)) as pool:
-            result = await asyncio.gather(
-                *(
-                    loop.run_in_executor(pool, self.__create_container_info, cont, True)
-                    for cont in contlist
-                )
-            )
-        return list(result)
-
-    async def docker_container_logs(self, name: str) -> tuple[int, str, str]:
-        """
-        Container logs
-        """
-        container = await self.docker_container_get(name)
-        if container is not None:
-            # logs() returns bytes: decode them, or the text arrives as a b'...' literal.
-            return 0, container.logs().decode("utf-8", errors="replace"), ""
-        code = 1
-        msg = f"No container with specified name: {name}"
-        self._log_error(msg)
-        return (code, "", msg)
-
-    # pylint: disable=broad-exception-caught
-    async def docker_container_get(self, name: str) -> Optional[Container]:
-        """Returns container specified by name"""
-        result = None
-        if self.docker is None:
-            return result
-        try:
-            result = self.docker.containers.get(name)
-        except docker.errors.NotFound:
-            result = None
-        return result
-
-    def service_container_names(self) -> list[str]:
-        """Names of the service containers of container.toml (guacd, ...)"""
-        return [cfg.name for cfg in self._read_service_config()]
-
-    def _read_service_config(self) -> list[ContainerConfigDocker]:
-        result = []
-        for service in self.config_services.service_containers:
-            if isinstance(service, list):
-                if len(service) == 5:
-                    opts = service[2]
-                    priv = False
-                    ports = []
-                    volumes = []
-                    for opt in opts:
-                        if opt.startswith("--privileged"):
-                            priv = True
-                        if opt.startswith("-p"):
-                            ports.append(opt)
-                        elif opt.startswith("-v"):
-                            volumes.append(opt)
-
-                    cfg = ContainerConfigDocker(
-                        image=service[0],
-                        name=service[1],
-                        privileged=priv,
-                        bind_ports=ports,
-                        volumes=volumes,
-                        cpus=service[3],
-                        memory=service[4],
-                    )
-                    result.append(cfg)
-        return result
-
-    def _create_run_config(
-        self,
-        image: str,
-        name: str,
-        cpus: int,
-        memory_b: int,
-        privileged: bool = False,
-        ports: Optional[list[str]] = None,
-        volumes: Optional[list[str]] = None,
-    ) -> dict:
-
-        ports = ports if ports is not None else []
-        volumes = volumes if volumes is not None else []
-        mapped_ports = self._get_config_ports(ports)
-        mapped_volumes = self._get_config_volumes(volumes)
-        return {
-            "name": name,
-            "image": image,
-            "detach": True,
-            "remove": True,
-            "privileged": privileged,
-            "ports": mapped_ports,
-            "volumes": mapped_volumes,
-            "devices": ["/dev/rtc:/dev/rtc"],
-            "cpuset_cpus": "0-7",
-            "cpu_quota": cpus * 100000,
-            "cpu_period": 1 * 100000,
-            "mem_limit": f"{memory_b /1024**2}m",
-        }
-
-    def _get_config_ports(self, ports: list[str]) -> dict:
-        mapped_ports = {}
-        for opt in ports:
-            arr = opt.split(" ")
-            if len(arr) == 2:
-                portopt = arr[1]
-                portargs = portopt.split(":")
-                if len(portargs) == 3:
-                    host = portargs[0]
-                    hostport = portargs[1]
-                    cntport = portargs[2]
-                    mapped_ports[cntport] = (host, hostport)
-        return mapped_ports
-
-    def _get_config_volumes(self, volumes: list[str]) -> dict:
-        mapped_volumes = {}
-        runtime = get_qweb_runtime()
-        for opt in volumes:
-            arr = opt.split(" ")
-            if len(arr) == 2:
-                volopt = arr[1]
-                volargs = volopt.split(":")
-                if len(volargs) == 3:
-                    hostpath = volargs[0]
-                    if hostpath.startswith("/") is False:
-                        hostpath = (
-                            f"{runtime.cfg_qweb.sys.root_path}/"
-                            f"{runtime.cfg_qweb.sys.data_path}/"
-                            f"{hostpath}"
-                        )
-                    cntpath = volargs[1]
-                    permissions = volargs[2]
-                    mapped_volumes[hostpath] = {
-                        "bind": cntpath,
-                        "mode": permissions,
-                    }
-        return mapped_volumes
-
-    # pylint: disable=broad-exception-caught
-    def __docker_image_get(self, tag: str) -> Optional[Image]:
-        result = None
-        if self.docker is None:
-            return result
-        try:
-            result = self.docker.images.get(tag)
-        except docker.errors.ImageNotFound:
-            result = None
-        return result
-
-    def __create_image_info(
-        self, image: Image, detailed: bool = False
-    ) -> list[DockerImageInfo]:
-        ret: list[DockerImageInfo] = []
-        for tag in image.tags:
-            name = tag
-            if ":" in tag:
-                name = tag.split(":")[0]
-            result = DockerImageInfo(name, image.attrs, tag)
-            ret.append(result)
-
-        return ret
-
-    def __create_container_info(
-        self, cont, detailed: bool = False
-    ) -> DockerContainerInfo:
-        result = {}
-        name = cont.name
-        status = cont.status
-        stats_raw = {}
-        stats_cpu = {}
-        stats_mem = {}
-        stats_disk = {}
-        stats_net = {}
-        imginfo = DockerImageInfo(name, cont.image.attrs, cont.image.tags)
-        if detailed is True:
-            stats_raw = cont.stats(stream=False)
-            # Docker leaves out a section it has no data for, e.g. "networks"
-            # for a container with --network host (daas-auth)
-            stats_cpu = stats_raw.get("cpu_stats", {})
-            stats_mem = stats_raw.get("memory_stats", {})
-            stats_disk = stats_raw.get("blkio_stats", {})
-            stats_net = stats_raw.get("networks", {})
-        result = DockerContainerInfo(
-            name,
-            cont.id,
-            status,
-            imginfo,
-            stats_raw,
-            stats_cpu,
-            stats_mem,
-            stats_disk,
-            stats_net,
-        )
-        return result
-
-    def __connect(self):
-        return docker.from_env()
-
-    async def docker_get_daemoninfo(self) -> str:
-        """Returns info() output from currently used docker instance"""
+    async def daemon_info(self) -> str | dict:
+        """info() output of the docker daemon"""
         if self.docker is not None:
-            return self.docker.info()
+            return await self._blocking(self.docker.info)
         return "No docker env"
-
-    async def docker_image_inspect(self, tag: str) -> dict:
-        """Inspect image"""
-        image = self.__docker_image_get(tag)
-        if image is not None:
-            return image.attrs
-        return {}

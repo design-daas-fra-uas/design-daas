@@ -5,7 +5,8 @@ from dataclasses import asdict, dataclass
 from enum import Enum
 from typing import Optional
 from app.daas.common.enums import BackendName
-from app.daas.container.docker.DockerRequest import DockerContainerInfo, DockerRequest
+from app.daas.container.docker.DockerRequest import DockerRequest
+from app.daas.ports.container_runtime import ContainerInfo
 from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
 from app.qweb.common.qweb_tools import get_backend_component
 
@@ -354,7 +355,7 @@ class ObjectStats:
         """Enumerates container objects"""
         api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
         result: list[SystemInfoDockerContainer] = []
-        conlist: list[DockerContainerInfo] = await api.docker_container_list(detailed)
+        conlist: list[ContainerInfo] = await api.list_containers(detailed)
         for sysobject in conlist:
             cpuinfo = sysobject.stats_cpu
             meminfo = sysobject.stats_mem
@@ -404,7 +405,7 @@ class ObjectStats:
         """Enumerates image objects"""
         api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
         result: list[SystemInfoDockerImage] = []
-        imglist = await api.docker_image_list(detailed)
+        imglist = await api.list_images(detailed)
         if len(imglist) > 0:
             for sysobject in imglist:
                 cpus: int = 0

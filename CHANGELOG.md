@@ -21,6 +21,18 @@ Versioning](https://semver.org/).
   are now `assign_address` and `allow_forwarding` (were `node_vmconfigure_dhcp` and `node_vmconfigure_iptables`; the routes
   `/node/vmconfigure_dhcp` and `/node/vmconfigure_iptables` are unchanged). Tests check the exact host commands and that the
   event loop is not blocked.
+- **Fixed:** `DockerRequest` called the blocking docker SDK directly inside `async` methods, so an image build (minutes), a
+  container stop or kill (seconds, polled every 0.1 s until the container is gone), `inspect`, `logs` and `info` froze
+  the event loop that also serves the desktop streams. All SDK calls now run on worker threads; operations on the same
+  container name or image tag are serialized by a lock, so they cannot race (before, the blocked loop did that by accident).
+- Added the `ContainerRuntime` port (`app/daas/ports/container_runtime.py`); `DockerRequest` is its docker adapter. The
+  methods have runtime-neutral names (`build_image`, `list_images`, `delete_image`, `inspect_image`, `start_container`,
+  `stop_container`, `list_containers`, `container_logs`, `container_state`, `container_ip`, `daemon_info`) and return
+  `CommandResult`. `container_state` replaces `docker_container_get`, which handed docker SDK objects to the callers. The
+  routes and their names are unchanged.
+- `DockerRequest` split: the translation of container settings into docker options (`docker_config.py`, pure functions, no
+  global state) and the mapping of SDK objects to info objects (`docker_mapping.py`) moved out; the class shrank from
+  554 to about 330 lines.
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).
 

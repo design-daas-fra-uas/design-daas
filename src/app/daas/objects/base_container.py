@@ -28,7 +28,7 @@ class ContainerBase(DaasBaseObject):
         api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
         tag = await self.get_container_tag()
         if await self.start_prepare(keep_connections):
-            code, _, _ = await api.docker_container_start(
+            code, _, _ = await api.start_container(
                 self.id_docker, tag, self.hw_cpus, self.hw_memory * 1024, False, [], []
             )
             if code == 0:
@@ -48,7 +48,7 @@ class ContainerBase(DaasBaseObject):
                 env = await dbase.get_environment(instance.id_env)
                 if env is not None:
                     tag = await self.get_environment_tag(env.name)
-            await api.docker_container_stop(tag, force)
+            await api.stop_container(tag, force)
             return await self.stop_finalize(instance)
         return True
 
@@ -56,14 +56,14 @@ class ContainerBase(DaasBaseObject):
         """Returns status information"""
         api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
         tag = await self.get_container_tag()
-        data = await api.docker_image_inspect(tag)
+        data = await api.inspect_image(tag)
         return await create_response_by_data_length(data, True)
 
     async def image_build(self) -> QwebResult:
         """Builds specified docker image"""
         api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
         tag = await self.get_container_tag()
-        code, str_out, str_err = await api.docker_image_build(self.os_installer, tag)
+        code, str_out, str_err = await api.build_image(self.os_installer, tag)
         status = 200 if code == 0 else 400
         return QwebResult(status, {}, code, f"{str_out}{str_err}")
 
@@ -71,6 +71,6 @@ class ContainerBase(DaasBaseObject):
         """Deletes specified docker image"""
         api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
         tag = await self.get_container_tag()
-        code, str_out, str_err = await api.docker_image_delete(tag)
+        code, str_out, str_err = await api.delete_image(tag)
         status = 200 if code == 0 else 400
         return QwebResult(status, {}, code, f"{str_out}{str_err}")

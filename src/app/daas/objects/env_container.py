@@ -64,7 +64,7 @@ class ContainerEnvironmentBase(ContainerPhase):
         self._log_info(f"Files synced to env {name}")
 
         id_backend = await self.get_environment_tag(name)
-        code, _, _ = await api.docker_image_build(dockerfile, id_backend)
+        code, _, _ = await api.build_image(dockerfile, id_backend)
         if code != 0:
             self._log_error(f"Container was not build: {id_backend}", code)
             return None
@@ -117,7 +117,7 @@ class ContainerEnvironmentBase(ContainerPhase):
             await self.env_stop(env, True, args)
             await store.delete_docker_envfile(self.id, userid, self.id, env.name)
             id_backend = await self.get_environment_tag(env.name)
-            await api.docker_image_delete(id_backend)
+            await api.delete_image(id_backend)
             deleted = await dbase.delete_environment(env)
             if deleted:
                 self._log_info(f"Deleted environment {self.id_docker} ({env.name})")
@@ -153,7 +153,7 @@ class ContainerEnvironmentBase(ContainerPhase):
             await self.stop(instance_env, True)
         dockerfile = await store.get_docker_envfile(userid, self.id, env.name)
         id_backend = await self.get_environment_tag(env.name)
-        code, _, _ = await api.docker_image_build(dockerfile, id_backend)
+        code, _, _ = await api.build_image(dockerfile, id_backend)
         return code == 0
 
     async def env_start(
@@ -177,8 +177,8 @@ class ContainerEnvironmentBase(ContainerPhase):
             if instance_env is not None:
                 if keep_connections is True:
                     oldtag = await self.get_container_tag()
-                    await api.docker_container_stop(oldtag, True)
-            code, container_id, _ = await api.docker_container_start(
+                    await api.stop_container(oldtag, True)
+            code, container_id, _ = await api.start_container(
                 environment_tag,
                 environment_tag,
                 self.hw_cpus,
@@ -214,7 +214,7 @@ class ContainerEnvironmentBase(ContainerPhase):
             if instance_env is not None:
                 api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
                 environment_tag = await self.get_environment_tag(env.name)
-                instance_env.host = await api.docker_get_container_ip(environment_tag)
+                instance_env.host = await api.container_ip(environment_tag)
                 await instance_env.update()
         if object_mode != "":
             self.object_mode = object_mode

@@ -278,7 +278,7 @@ class ProxyExtensions(Loggable):
     async def _get_service_ip(self, update: bool) -> str:
         """Returns ip of configured  service container"""
         api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
-        result = await api.docker_get_container_ip(self.config.service_container)
+        result = await api.container_ip(self.config.service_container)
         if update is True:
             self.config.service_ip = result
         return result

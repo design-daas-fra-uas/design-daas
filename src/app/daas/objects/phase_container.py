@@ -71,7 +71,7 @@ class ContainerPhase(ContainerBase):
         if await self.start_prepare(keep_connections) is False:
             self._log_error("start_prepare was not successful")
         api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
-        code, _, _ = await api.docker_image_build(self.os_installer, self.id_docker)
+        code, _, _ = await api.build_image(self.os_installer, self.id_docker)
         if code == 0:
             return await dbase.create_daas_object(self)
         self._log_error("create container object was not successful")

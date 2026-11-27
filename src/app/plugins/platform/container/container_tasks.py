@@ -102,7 +102,7 @@ async def image_list(args: TaskArgs) -> QwebResult:
     api = get_backend_component(args.ctx, BackendName.CONTAINER.value, DockerRequest)
     reqargs = args.req.request_context.request_args.copy()
     detailed = reqargs.get("detailed", "") != ""
-    infolist = await api.docker_image_list(detailed)
+    infolist = await api.list_images(detailed)
     dictlist = [asdict(x) for x in infolist]
     return ok(dictlist)
 
@@ -136,7 +136,7 @@ async def container_list(args: TaskArgs) -> QwebResult:
     api = get_backend_component(args.ctx, BackendName.CONTAINER.value, DockerRequest)
     reqargs = args.req.request_context.request_args.copy()
     detailed = reqargs.get("detailed", "") != ""
-    infolist = await api.docker_container_list(detailed)
+    infolist = await api.list_containers(detailed)
     dictlist = [asdict(x) for x in infolist]
     return ok(dictlist)
 
@@ -148,7 +148,7 @@ async def container_logs(args: TaskArgs) -> QwebResult:
     api = get_backend_component(args.ctx, BackendName.CONTAINER.value, DockerRequest)
     entity = get_request_object(args.ctx, "entity", ContainerObject)
     tag = await entity.get_container_tag()
-    code, info, err = await api.docker_container_logs(tag)
+    code, info, err = await api.container_logs(tag)
     if code == 0:
         return QwebResult(200, {}, 0, info)
     return QwebResult(400, {}, code, f"{info}{err}")
@@ -165,5 +165,5 @@ async def daemon_info(args: TaskArgs) -> QwebResult:
     """Retrieves info from utilized docker daemon"""
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     api = get_backend_component(args.ctx, BackendName.CONTAINER.value, DockerRequest)
-    data = await api.docker_get_daemoninfo()
+    data = await api.daemon_info()
     return ok(data)

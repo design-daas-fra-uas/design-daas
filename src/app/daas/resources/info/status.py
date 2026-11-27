@@ -82,15 +82,17 @@ class SystemStatusTool(Loggable):
         names = docker.service_container_names() + [FRONTEND_CONTAINER]
         result = []
         for name in names:
-            container = await docker.docker_container_get(name)
+            container = await docker.container_state(name)
             if container is None:
                 result.append(ComponentStatus(name, "container", DOWN, "not found"))
                 continue
             state = UP if container.status == "running" else DOWN
-            image = container.image.tags[0] if container.image.tags else "?"
             result.append(
                 ComponentStatus(
-                    name, "container", state, f"{container.status}, {image}"
+                    name,
+                    "container",
+                    state,
+                    f"{container.status}, {container.image}",
                 )
             )
         return result

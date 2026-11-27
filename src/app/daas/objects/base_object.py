@@ -130,7 +130,7 @@ class DaasBaseObject(DaasObject):
             container_name = await self.get_container_tag()
             if env is not None:
                 container_name = await self.get_environment_tag(env.name)
-            adr = await api.docker_get_container_ip(container_name)
+            adr = await api.container_ip(container_name)
         else:
             api = await get_backend_component(BackendName.VM, ApiProxmox)
             container_name = ""
@@ -230,8 +230,8 @@ class DaasBaseObject(DaasObject):
         # restart), so baseimage_delete did not stop it; it is named after the
         # tag. Without this the forced image delete only removes the tag and
         # the container keeps running. Containers run with remove=True.
-        await api.docker_container_stop(tag, True)
-        code, _, msg = await api.docker_image_delete(tag)
+        await api.stop_container(tag, True)
+        code, _, msg = await api.delete_image(tag)
         if code == 0:
             return True
         # Already gone: only the row is left
