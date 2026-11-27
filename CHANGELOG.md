@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file. The project uses [Semantic
 Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0]
 
 - **Breaking — database:** one PostgreSQL 18 (`daas-0-postgres`, `installer/postgres`, `127.0.0.1:5432`) replaces
   both MariaDB servers. It holds `mergedb` (DaaS backend, `db_type = "postgres"`, driver psycopg) and
@@ -16,8 +16,6 @@ Versioning](https://semver.org/).
 - Endpoint permission check (`enable_auth_endpoint = true`): admins are let through without asking the auth service,
   and its allow/deny answers are reused for 30 seconds (`PERMISSION_CACHE_SECONDS`), so a changed rule takes effect
   after at most that long.
-
-## [2.0.0]
 
 - **Breaking — new installer:** `make env` → `make install` → `make status` replaces the old targets and `HOST_*`
   variables. All settings are in `installer/daas.env`; every component has `make <component>-{install,start,stop,
