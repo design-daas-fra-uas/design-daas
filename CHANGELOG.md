@@ -33,6 +33,12 @@ Versioning](https://semver.org/).
 - `DockerRequest` split: the translation of container settings into docker options (`docker_config.py`, pure functions, no
   global state) and the mapping of SDK objects to info objects (`docker_mapping.py`) moved out; the class shrank from
   554 to about 330 lines.
+- Added the `InstanceChannel` port (`app/daas/ports/instance_channel.py`) and its adapter `AgentInstanceChannel`
+  (`app/daas/messaging/instance_channel.py`): the code that reaches the agent of an instance over ssh/scp or the RabbitMQ
+  request/response moved out of `base_instance.py` (283 to 198 lines), takes its dependencies as arguments and has tests for the exact
+  command lines, rpc requests and messages. The protected methods the other instance classes call are unchanged.
+- Removed a check that could never be true: the Windows queue path tested `is_online(...) is None`, but `is_online` returns a bool; the
+  offline case was and is answered by `call_rpc` ("msg request failed").
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).
 

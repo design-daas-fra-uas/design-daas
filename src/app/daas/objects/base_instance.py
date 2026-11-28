@@ -8,10 +8,9 @@ from quart.utils import run_sync
 from app.daas.adapter.adapter_ssh import SshAdapter
 from app.daas.common.enums import BackendName
 from app.daas.common.model import GuacamoleConnection, Instance
-from app.daas.messaging.qmsg.common.qmsg_model import RpcRequest, RpcResponse
-from app.daas.messaging.qmsg.hub_backend import QHubBackend
+from app.daas.messaging.instance_channel import AgentInstanceChannel, HubQueue
 from app.plugins.platform.messaging.messaging_backend import MessagingBackend
-from app.qweb.common.qweb_tools import get_backend, get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_backend, get_database
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.daas.common.results import CommandResult
 
@@ -58,7 +57,7 @@ class InstanceObjectBase(Instance):
         qmsg = await self.get_backend()
         method = qmsg.cfg_main.test_method_online_state
         if method == "queue":
-            online = qmsg.component.heartbeat_receiver.is_online(self.host)
+            online = (await self._channel()).is_online(self.host)
             if online:
                 self._log_info(f"Instance is ONLINE: {self.id}", 0)
             else:
@@ -71,6 +70,17 @@ class InstanceObjectBase(Instance):
             self._log_error(f"Unknown test method: {method}", 1)
         return False
 
+    async def _channel(self) -> AgentInstanceChannel:
+        """The channel to instances: ssh, plus the message queue when it is enabled"""
+        hub = await get_backend(BackendName.MESSAGING, MessagingBackend)
+        cfg = hub.cfg_ssh
+        return AgentInstanceChannel(
+            lambda adr: SshAdapter(replace(cfg, sshhost=adr)),
+            HubQueue(hub.component),
+            hub.cfg_main.enable_message_queue,
+            cfg.logresult,
+        )
+
     async def _invoke_instance(
         self,
         adr: str,
@@ -78,10 +88,8 @@ class InstanceObjectBase(Instance):
         args: str,
         pstools: bool,
     ) -> CommandResult:
-        hub = await get_backend(BackendName.MESSAGING, MessagingBackend)
-        if hub.cfg_main.enable_message_queue is False:
-            return await self._invoke_instance_ssh(adr, invocation_type, args, pstools)
-        return await self._invoke_instance_queue(adr, invocation_type, args, pstools)
+        channel = await self._channel()
+        return await channel.invoke(adr, invocation_type, args, pstools)
 
     async def _invoke_raw_ssh(
         self,
@@ -91,123 +99,15 @@ class InstanceObjectBase(Instance):
     ) -> CommandResult:
         return await self._invoke_ssh_cmd(adr, cmd, args.split(" "))
 
-    async def _invoke_instance_ssh(
-        self, adr: str, invocation_type: str, args: str, pstools: bool
-    ) -> CommandResult:
-        """
-        Invoke client api
-        """
-        session = 1
-        if pstools:
-            code, user_sessions, _ = await self._invoke_ssh_cmd(adr, "query user", [])
-            if code == 0:
-                arr = user_sessions.split()
-                if len(arr) == 13:
-                    session = int(arr[8])
-            cmd = await self._get_commandline_pstools(session, "root", "root")
-            client_args = [
-                "pythonw",
-                "C:/Users/root/daas/env/CommandProxy.py",
-                invocation_type,
-            ]
-            client_args.extend(args.split())
-        else:
-            cmd = "python3"
-            client_args = [
-                "/root/daas/env/CommandProxy.py",
-                invocation_type,
-            ]
-            client_args.extend(args.split())
-        code, str_out, str_err = await self._invoke_ssh_cmd(adr, cmd, client_args)
-        return CommandResult(code, str_out, str_err)
-
-    async def _invoke_instance_queue(
-        self, adr: str, invocation_type: str, args: str, pstools: bool
-    ) -> CommandResult:
-        """
-        Invoke client api
-        """
-        hub = await get_backend_component(BackendName.MESSAGING, QHubBackend)
-        cmd, *client_args = args.split(" ") if args else [""]
-        if pstools:
-            is_online = hub.heartbeat_receiver.is_online(adr)
-            if is_online is None:
-                return CommandResult(-1, "", f"Host is offline: {adr}")
-            req = RpcRequest(
-                datetime.now().timestamp(),
-                "backend",
-                hub.ip_address,
-                invocation_type,
-                cmd,
-                client_args,
-            )
-            ts_start = datetime.now().timestamp()
-            response: Optional[RpcResponse] = await run_sync(hub.call_rpc)(adr, req)
-            ts_stop = datetime.now().timestamp()
-            ts_diff = ts_stop - ts_start
-            if response is None:
-                return CommandResult(-1, "", "msg request failed")
-            code = response.processor_result["code"]
-            str_out = response.processor_result["std_out"]
-            str_err = response.processor_result["std_err"]
-            await self.__log_request(cmd, client_args, code, str_out, str_err, ts_diff)
-            return CommandResult(code, str_out, str_err)
-
-        # Test if online
-        is_online = hub.heartbeat_receiver.is_online(adr)
-        if is_online is False:
-            return CommandResult(-1, "", "No heartbeat")
-
-        req = RpcRequest(
-            datetime.now().timestamp(),
-            "backend",
-            hub.ip_address,
-            invocation_type,
-            cmd,
-            client_args,
-        )
-        response: Optional[RpcResponse] = await run_sync(hub.call_rpc)(adr, req)
-        if response is None:
-            return CommandResult(-1, "", "msg request failed")
-
-        ts_start = response.timestamp
-        ts_stop = datetime.now().timestamp()
-        ts_diff = ts_stop - ts_start
-        code = response.processor_result["code"]
-        str_out = response.processor_result["std_out"]
-        str_err = response.processor_result["std_err"]
-        return CommandResult(code, str_out, str_err)
-
-    async def _get_commandline_pstools(self, session: int, user: str, password: str):
-        return (
-            "C:/Users/root/daas/env/pstools/psexec.exe"
-            " -nobanner -accepteula"
-            f" -i {session} -u {user} -p {password}"
-        )
-
     async def _invoke_ssh_cmd(
         self, adr: str, cmd: str, args: list[str]
     ) -> CommandResult:
         """Invoke a command line via ssh"""
-
-        if adr in ("", "unassigned"):
-            self._log_error(f"Error! ip not valid: {adr}")
-            raise ValueError(f"The supplied ip was not valid : {adr}")
-
-        joined_cmd = f"{cmd} " + " ".join(args)
-        adapter = await self.create_adapter(adr)
-        ts_start = datetime.now().timestamp()
-        code, str_out, str_err = await run_sync(adapter.ssh_call)(joined_cmd)
-        ts_stop = datetime.now().timestamp()
-        ts_diff = ts_stop - ts_start
-        await self.__log_request(cmd, args, code, str_out, str_err, ts_diff)
-        return CommandResult(code, str_out, str_err)
+        return await (await self._channel()).run(adr, cmd, args)
 
     async def _invoke_scp_upload(self, adr: str, src: str, dst: str) -> CommandResult:
-        """Invoke a command line via ssh"""
-        adapter = await self.create_adapter(adr)
-        code, str_out, str_err = await run_sync(adapter.scp_upload_call)(src, dst)
-        return CommandResult(code, str_out, str_err)
+        """Copy a file into the instance via scp"""
+        return await (await self._channel()).upload(adr, src, dst)
 
     async def _invoke_local_cmd(self, cmd: str, args: list[str]) -> CommandResult:
         """Invoke a command line locally via ssh"""
