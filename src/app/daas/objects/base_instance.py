@@ -10,9 +10,10 @@ from app.daas.common.enums import BackendName
 from app.daas.common.model import GuacamoleConnection, Instance
 from app.daas.messaging.instance_channel import AgentInstanceChannel, HubQueue
 from app.plugins.platform.messaging.messaging_backend import MessagingBackend
-from app.qweb.common.qweb_tools import get_backend, get_database
+from app.qweb.common.qweb_tools import get_backend
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.daas.common.results import CommandResult
+from app.daas.services import get_services
 
 
 @dataclass(kw_only=True)
@@ -160,9 +161,8 @@ class InstanceObjectBase(Instance):
         return result
 
     async def _get_connection(self) -> Optional[GuacamoleConnection]:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if self.id_con is not None:
             return await dbase.get_guacamole_connection(self.id_con)
         return None

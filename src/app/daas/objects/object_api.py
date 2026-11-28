@@ -7,9 +7,9 @@ and turns its result into an API answer.
 from typing import Optional
 from app.daas.common.model import Environment, File
 from app.daas.objects.base_object import LIMIT_REACHED
-from app.qweb.common.qweb_tools import get_database
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.results import bad_request, ok
+from app.daas.services import get_services
 
 
 class ObjectApiMixin:
@@ -88,7 +88,6 @@ class ObjectApiMixin:
 
     async def update(self) -> bool:
         """Writes the object to the database"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         return await dbase.update_daas_object(self)

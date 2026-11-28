@@ -11,8 +11,8 @@ from app.daas.ports.auth_client import AuthClient
 from app.qweb.auth.auth_qweb import QwebUser
 from app.qweb.blueprints.blueprint_info import AuthenticationMode, BlueprintInfo
 from app.qweb.common.config import QwebAuthenticatorConfig
-from app.qweb.common.qweb_tools import get_database
 from app.qweb.processing.processor import ProcessorRequest
+from app.daas.services import get_services
 
 # Wait between two tries to send the route list (the auth service may start
 # after DaaS)
@@ -147,9 +147,8 @@ class DaasRemoteAuthenticator(DaasAuthenticatorBase):
 
     async def get_user_by_viewer_token(self, req: ProcessorRequest) -> QwebUser:
         """Verify viewer token"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         result = await self.return_default_user(False)
         if self.cfg_auth.enable_auth_token:
             reqargs = req.request_context.request_args

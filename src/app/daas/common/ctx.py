@@ -5,7 +5,6 @@ from typing import Optional, Type, TypeVar
 from app.daas.ports.hypervisor import HypervisorResponse
 from app.qweb.auth.auth_qweb import QwebUser
 from app.qweb.blueprints.blueprint_info import BlueprintInfo
-from app.qweb.common.qweb_tools import get_database
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import (
     ObjectNotFoundError,
@@ -14,6 +13,7 @@ from app.qweb.processing.processor import (
 )
 from app.qweb.service.service_context import QwebProcessorContexts
 from app.daas.common.results import bad_request, ok, server_error
+from app.daas.services import get_services
 
 T = TypeVar("T")
 log = Loggable(LogTarget.ANY)
@@ -106,9 +106,8 @@ async def create_response_url_stop(stopped: bool) -> QwebResult:
 
 
 async def create_response_url_start(connect: bool, id_instance: str) -> QwebResult:
-    from app.daas.db.database import Database
 
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     inst = await dbase.get_instance_by_id(id_instance)
     if connect:
         if inst is not None and inst.id_con is not None:

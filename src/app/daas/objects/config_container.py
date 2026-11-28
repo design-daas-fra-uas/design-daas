@@ -8,7 +8,8 @@ from app.daas.common.model import Environment, File
 from app.daas.objects.env_container import ContainerEnvironmentBase
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.storage.filestore import Filestore
-from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_backend_component
+from app.daas.services import get_services
 
 
 @dataclass(kw_only=True)
@@ -19,9 +20,8 @@ class ContainerConfigBase(ContainerEnvironmentBase):
         self, obj: str, env: Optional[Environment], args: dict
     ) -> bool:
         """Configures applist"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         jsonargs = []
         if obj is not None and obj != "":
             jsonargs = json.loads(obj)
@@ -40,9 +40,8 @@ class ContainerConfigBase(ContainerEnvironmentBase):
     async def configure_tasklist(
         self, obj: str, env: Optional[Environment], args: dict
     ) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         jsonargs = []
         if obj is not None and obj != "":
             jsonargs = json.loads(obj)
@@ -61,9 +60,8 @@ class ContainerConfigBase(ContainerEnvironmentBase):
     async def configure_target(
         self, obj: str, env: Optional[Environment], args: Optional[dict] = None
     ) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         jsonargs = {}
         if obj is not None and obj != "":
             data = json.loads(obj)
@@ -155,9 +153,8 @@ class ContainerConfigBase(ContainerEnvironmentBase):
     async def _get_inst_by_env(
         self, env: Optional[Environment]
     ) -> Optional[InstanceObject]:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if env is None:
             return await dbase.get_instance_by_objid(self.id)
         else:

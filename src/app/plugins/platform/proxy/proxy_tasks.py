@@ -25,7 +25,7 @@ from app.daas.proxy.jinja_params import (
 from app.daas.proxy.proxy_registry import ProxyRegistry
 from app.daas.storage.filestore import Filestore
 from app.qweb.common.common import TaskArgs
-from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_backend_component
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.results import bad_request, forbidden, not_found, ok
@@ -59,9 +59,8 @@ class ViewerCheckInfo:
 
 async def viewer_template(args: TaskArgs) -> str:
     """Get viewer template"""
-    from app.daas.db.database import Database
 
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     req = args.req.request_context.request_quart
     assert req is not None
     entity = get_request_object(args.ctx, "entity", InstanceObject)
@@ -104,9 +103,8 @@ async def viewer_disconnect(args: TaskArgs) -> QwebResult:
 
 async def viewer_check(args: TaskArgs) -> dict:
     """Check viewer connection"""
-    from app.daas.db.database import Database
 
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     entity = get_request_object_optional(args.ctx, "entity", InstanceObject)
     if entity is not None and entity.id_con is not None:
         con = await dbase.get_guacamole_connection(entity.id_con)
@@ -125,9 +123,8 @@ async def viewer_check(args: TaskArgs) -> dict:
 
 async def viewer_info(args: TaskArgs) -> QwebResult:
     """Return viewer info for connection"""
-    from app.daas.db.database import Database
 
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     reqargs = args.req.request_context.request_args
     entity = get_request_object_optional(args.ctx, "entity", InstanceObject)
     if entity is not None and entity.id_con is not None:
@@ -220,9 +217,8 @@ async def viewer_info(args: TaskArgs) -> QwebResult:
 
 async def viewer_set_screen(args: TaskArgs) -> QwebResult:
     """Sets viewer screen settings"""
-    from app.daas.db.database import Database
 
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     reqargs = args.req.request_context.request_args
     entity = get_request_object_optional(args.ctx, "entity", InstanceObject)
     if entity is not None and entity.id_con is not None:
@@ -240,9 +236,8 @@ async def viewer_set_screen(args: TaskArgs) -> QwebResult:
 async def _update_connection_protocol(
     instance: InstanceObject, conn: GuacamoleConnection, args: dict
 ) -> bool:
-    from app.daas.db.database import Database
 
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     dirty = False
     api = get_services().hypervisor
 
@@ -294,9 +289,7 @@ class ProxmoxVncHandler(ResizeHandler, Loggable):
 
 async def proxy_ws(args: TaskArgs):
 
-    from app.daas.db.database import Database
-
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     reqargs = args.req.request_context.request_args
     instance = get_request_object(args.ctx, "entity", InstanceObject)
 

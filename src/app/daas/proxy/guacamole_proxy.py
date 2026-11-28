@@ -22,8 +22,9 @@ from app.daas.proxy.handshake import (
     ClientConfiguration,
     perform_guacd_handshake,
 )
-from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_backend_component
 from app.qweb.logging.logging import LogTarget, Loggable
+from app.daas.services import get_services
 
 socket_tuples: dict[str, SocketTuple] = {}
 logger = Loggable(LogTarget.PROXY)
@@ -203,7 +204,6 @@ async def proxy_guacamole_ws(
 ):
     """Create a Guacamole tunnel from the client WebSocket to guacd."""
     from app.daas.proxy.proxy_registry import ProxyRegistry
-    from app.daas.db.database import Database
 
     reg = await get_backend_component(BackendName.PROXY, ProxyRegistry)
 
@@ -279,7 +279,7 @@ async def proxy_guacamole_ws(
             if opcode == "error":
                 _log_warn(f" PROXY:   0 -> guacd sent error on {connid}: {args}")
 
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     task_client = asyncio.create_task(forward_client_to_guacd())
     task_guacd = asyncio.create_task(forward_guacd_to_client())
     _log_info(

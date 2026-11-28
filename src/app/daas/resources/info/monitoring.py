@@ -13,9 +13,10 @@ from app.daas.resources.info.hostinfo import HostRessources
 from app.daas.resources.info.sysinfo import Systeminfo
 from app.daas.resources.limits.ressource_limits import RessourceLimits
 from app.qweb.common.enums import ScheduledTaskFilter
-from app.qweb.common.qweb_tools import get_backend_component, get_database, get_service
+from app.qweb.common.qweb_tools import get_backend_component, get_service
 from app.qweb.service.service_context import ServiceComponent
 from app.qweb.service.service_tasks import QwebTaskManager
+from app.daas.services import get_services
 
 
 @dataclass
@@ -311,9 +312,8 @@ class MonitoringInfoTool:
     async def create_monitoring_info_files(
         self, userid: int = 0
     ) -> MonitoringInfoFiles:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if userid == 0:
             allfiles = await dbase.get_all_files(0)
             userfiles = await dbase.get_user_files(userid)
@@ -340,9 +340,8 @@ class MonitoringInfoTool:
         )
 
     async def create_monitoring_info_apps(self, userid: int = 0) -> MonitoringInfoApps:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if userid == 0:
             allfiles = await dbase.get_all_applications(0)
             userfiles = []

@@ -2,7 +2,7 @@
 
 import os
 from app.daas.storage.local.fs_permissions import FilestorePermissions
-from app.qweb.common.qweb_tools import get_database
+from app.daas.services import get_services
 
 CMD_LINUX_READFILE = "cat"
 CMD_WIN_READFILE = "type"
@@ -17,9 +17,8 @@ class FilestoreInstances(FilestorePermissions):
         self, adr: str, windows: bool, os_username: str
     ) -> tuple:
         """Read results from cmdline invocations"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         instance = await dbase.get_instance_by_adr(adr)
         cmd = CMD_WIN_READFILE
         if instance is not None:

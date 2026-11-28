@@ -8,7 +8,7 @@ from app.daas.common.model import DaasObject
 from app.daas.objects.object_instance import InstanceObject
 from app.plugins.platform.messaging.messaging_backend import MessagingBackend
 from app.qweb.common.common import SystemTaskArgs
-from app.qweb.common.qweb_tools import get_backend, get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_backend, get_backend_component
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.results import bad_request, ok
@@ -38,10 +38,9 @@ class PostbootTask(Loggable):
                 self.use_qmsg = True
 
     async def run(self) -> QwebResult:
-        from app.daas.db.database import Database
 
         args = self.cfg
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         obj = await dbase.get_daas_object(args.args.id_object)
         inst = await dbase.get_instance_by_id(args.args.id_instance)
         assert obj is not None

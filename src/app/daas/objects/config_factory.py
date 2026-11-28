@@ -7,7 +7,7 @@ from app.daas.common.ctx import remove_args
 from app.daas.common.enums import BackendName
 from app.daas.common.model import GuacamoleConnection
 from app.daas.proxy.proxy_registry import ProxyRegistry
-from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_backend_component
 from app.daas.services import get_services
 
 DEFAULT_INSTANCE_RESOLUTION = "1280x800"
@@ -129,10 +129,9 @@ async def __get_empty_connection_dict(
     contype: str,
     hostname: str,
 ) -> dict:
-    from app.daas.db.database import Database
 
     proxy = await get_backend_component(BackendName.PROXY, ProxyRegistry)
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     instance = await dbase.get_instance_by_id(id_instance)
     if instance is None:
         return {}

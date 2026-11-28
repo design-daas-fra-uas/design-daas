@@ -9,7 +9,7 @@ from app.daas.common.model import Environment
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.phase_container import ContainerPhase
 from app.daas.storage.filestore import Filestore
-from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_backend_component
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.daas.services import get_services
 
@@ -32,9 +32,8 @@ class ContainerEnvironmentBase(ContainerPhase):
             installers = []
         if files is None:
             files = []
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         api = get_services().containers
         store = await get_backend_component(BackendName.FILE, Filestore)
         userid = args["id_owner"]
@@ -81,9 +80,8 @@ class ContainerEnvironmentBase(ContainerPhase):
         return await self.env_get(name, args)
 
     async def env_finalize(self, env: Environment, args: dict) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         env.state = "environment-final"
         return await dbase.update_environment(env)
 
@@ -92,23 +90,20 @@ class ContainerEnvironmentBase(ContainerPhase):
     ) -> Optional[Environment]:
         """Returns specified environment"""
         args = args if args is not None else {}
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         return await dbase.get_environment_by_name(self.id, name)
 
     async def envs_get(self, args: dict) -> list[Environment]:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         return await dbase.get_environments_by_object(self.id)
 
     async def env_delete(self, env: Environment, args: Optional[dict] = None) -> bool:
         """Deletesspecified environment"""
         args = args if args is not None else {}
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         api = get_services().containers
         store = await get_backend_component(BackendName.FILE, Filestore)
         userid = args["id_owner"]
@@ -130,9 +125,8 @@ class ContainerEnvironmentBase(ContainerPhase):
     ) -> bool:
         """Stops environment instance"""
         args = args if args is not None else {}
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         instance_env = await dbase.get_instance_by_envid(env.id)
         await self._kill_object_tasks()
         if instance_env is not None:
@@ -143,9 +137,8 @@ class ContainerEnvironmentBase(ContainerPhase):
         self, env: Environment, userid: int, keep_connections: bool = False
     ) -> bool:
         """Prepares object for a subsequent call to 'run'"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         api = get_services().containers
         store = await get_backend_component(BackendName.FILE, Filestore)
         instance_env = await dbase.get_instance_by_envid(env.id)
@@ -167,9 +160,8 @@ class ContainerEnvironmentBase(ContainerPhase):
     ) -> Optional[InstanceObject]:
         """Starts environment instance"""
         args = args if args is not None else {}
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         api = get_services().containers
         if await self.env_start_prepare(env, userid, keep_connections):
             environment_tag = await self.get_environment_tag(env.name)

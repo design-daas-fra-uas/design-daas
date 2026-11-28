@@ -5,7 +5,6 @@ from typing import Optional
 from app.daas.common.ctx import create_response_by_data_length
 from app.daas.objects.base_object import DaasBaseObject
 from app.daas.objects.object_instance import InstanceObject
-from app.qweb.common.qweb_tools import get_database
 from app.qweb.processing.processor import QwebResult
 from app.daas.services import get_services
 
@@ -37,9 +36,8 @@ class ContainerBase(DaasBaseObject):
 
     async def stop(self, instance: InstanceObject, force: bool) -> bool:
         """Stop and delete the instance."""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         api = get_services().containers
         if await self.stop_prepare(instance, force):
             tag = await self.get_container_tag()

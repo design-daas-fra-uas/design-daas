@@ -10,12 +10,15 @@ classes will receive their services explicitly when they are redesigned (step
 P7). Until then every access goes through this one typed seam.
 """
 
-from typing import Any, Optional, Type, TypeVar
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Optional, Type, TypeVar
 
 from app.daas.common.enums import BackendName
 from app.daas.ports.container_runtime import ContainerRuntime
 from app.daas.ports.host_network import HostNetwork
 from app.daas.ports.hypervisor import Hypervisor
+
+if TYPE_CHECKING:
+    from app.daas.db.database import Database
 
 T = TypeVar("T")
 
@@ -35,10 +38,12 @@ class Services:
         hypervisor: Optional[Hypervisor] = None,
         containers: Optional[ContainerRuntime] = None,
         host_network: Optional[HostNetwork] = None,
+        database: Optional[Callable[[], Awaitable[Any]]] = None,
     ):
         self._hypervisor = hypervisor
         self._containers = containers
         self._host_network = host_network
+        self._database = database
 
     @property
     def hypervisor(self) -> Hypervisor:
@@ -54,6 +59,14 @@ class Services:
     def host_network(self) -> HostNetwork:
         """Gives instances their address and network access"""
         return self._need("host_network", self._host_network)
+
+    async def database(self) -> "Database":
+        """The connected database facade. Every caller gets its own, like the
+        old get_database(Database) gave; they all share one connection manager.
+        Tests give a factory: Services(database=fake_factory)."""
+        if self._database is not None:
+            return await self._database()
+        return await _connected_database()
 
     @staticmethod
     def _need(name: str, service: Optional[T]) -> T:
@@ -75,6 +88,16 @@ def build_services(backends: Any) -> Services:
         containers=_component(backends, BackendName.CONTAINER, ContainerRuntime),
         host_network=_component(backends, BackendName.NODE, HostNetwork),
     )
+
+
+async def _connected_database() -> "Database":
+    """The one place that knows the Database class: it imports it here, so the
+    domain code does not (database and objects import each other)."""
+    from app.daas.db.database import Database
+
+    dbase = Database()
+    await dbase.connect()
+    return dbase
 
 
 def _runtime_backends() -> Any:

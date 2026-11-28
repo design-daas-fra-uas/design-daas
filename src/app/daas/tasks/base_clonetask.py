@@ -20,10 +20,11 @@ from app.daas.tasks.task_config import (
     TasklistObject,
 )
 from app.plugins.platform.phases.enums import PhasesSystemTask
-from app.qweb.common.qweb_tools import get_database, run_system_task
+from app.qweb.common.qweb_tools import run_system_task
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.results import bad_request, ok
+from app.daas.services import get_services
 
 
 class CloneTaskBase(Loggable):
@@ -159,9 +160,8 @@ class CloneTaskBase(Loggable):
         return True
 
     async def _finalize_env(self, args: dict) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         assert self.env is not None
         await self._update_state(f"Finalize environment: {args['env']}")
         await self.obj.env_finalize(self.env, args)
@@ -177,10 +177,9 @@ class CloneTaskBase(Loggable):
         )
 
     async def _upgrade_to_env_connection(self) -> bool:
-        from app.daas.db.database import Database
 
         await self._update_state("Upgrade to env connection")
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         assert self.env is not None
         obj = await dbase.get_daas_object(self.obj.id)
         inst = await dbase.get_instance_by_id(self.inst.id)
@@ -198,9 +197,8 @@ class CloneTaskBase(Loggable):
     async def _object_exists(self) -> bool:
         """False when the user deleted the object while the flow was running:
         then nothing may be written for it (an update would insert it again)"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         return await dbase.get_daas_object(self.obj.id) is not None
 
     async def _get_files(

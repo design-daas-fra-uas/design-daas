@@ -6,8 +6,8 @@ from app.daas.common.model import GuacamoleConnection
 from app.daas.db.db_mappings import ORMMappingType, ORMModelDomain
 from app.daas.objects.config_factory import get_empty_connection
 from app.daas.objects.phase_instance import InstancePhase
-from app.qweb.common.qweb_tools import get_database
 from app.qweb.logging.logging import LogTarget, Loggable
+from app.daas.services import get_services
 
 
 @ORMModelDomain(ORMMappingType.Instance)
@@ -57,27 +57,23 @@ class InstanceObject(InstancePhase):
         return await self.update()
 
     async def _get_db_connection(self) -> Optional[GuacamoleConnection]:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if self.id_con is not None:
             return await dbase.get_guacamole_connection(self.id_con)
         return None
 
     async def _delete_connection(self) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         return await dbase.delete_connection(self)
 
     async def _persist_connection(self, con: GuacamoleConnection) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         return await dbase.create_guacamole_connection(con)
 
     async def update(self) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         return await dbase.update_instance(self)

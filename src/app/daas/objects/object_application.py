@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 from typing import Optional
 from app.daas.db.db_mappings import ORMMappingType, ORMModelDomain
-from app.qweb.common.qweb_tools import get_database
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.daas.common.model import Application, File
+from app.daas.services import get_services
 
 
 @ORMModelDomain(ORMMappingType.Application)
@@ -25,9 +25,8 @@ class ApplicationObject(Application):
         )
 
     async def get_file(self) -> Optional[File]:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if self.id_file is not None:
             file = await dbase.get_file(self.id_file)
             if file is not None:
@@ -36,9 +35,8 @@ class ApplicationObject(Application):
 
     async def change_owner(self, owner: int) -> bool:
         """Adjusts app to new owner"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         self.id_owner = owner
         await dbase.update_application(self)
         return True

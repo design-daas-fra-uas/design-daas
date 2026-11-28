@@ -6,7 +6,6 @@ from typing import Optional
 from app.daas.common.model import Environment, File
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.phase_machine import MachinePhase
-from app.qweb.common.qweb_tools import get_database
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
 from app.daas.services import get_services
@@ -30,9 +29,8 @@ class MachineEnvironmentBase(MachinePhase):
         files = files if files is not None else []
         installers = installers if installers is not None else []
         args = args if args is not None else {}
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         name = args["name"]
 
         snapshots = await self.vmsnapshot_list()
@@ -58,9 +56,8 @@ class MachineEnvironmentBase(MachinePhase):
         return await self.env_get(name, args)
 
     async def env_finalize(self, env: Environment, args: dict) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         response = await self.vmsnapshot_create(env.name, "")
         if response is not None and response.response_code == 200:
             env.state = "environment-final"
@@ -72,23 +69,20 @@ class MachineEnvironmentBase(MachinePhase):
     ) -> Optional[Environment]:
         """Returns specified environment"""
         args = args if args is not None else {}
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         return await dbase.get_environment_by_name(self.id, name)
 
     async def envs_get(self, args: dict) -> list[Environment]:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         return await dbase.get_environments_by_object(self.id)
 
     async def env_delete(self, env: Environment, args: Optional[dict] = None) -> bool:
         """Deletesspecified environment"""
         args = args if args is not None else {}
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         old = await self.env_get(env.name, args)
         if old is not None:
             await self.env_stop(env, True, args)
@@ -104,9 +98,8 @@ class MachineEnvironmentBase(MachinePhase):
     ) -> bool:
         """Stops environment instance"""
         args = args if args is not None else {}
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         instance_env = await dbase.get_instance_by_envid(env.id)
         await self._kill_object_tasks()
         if instance_env is not None:
@@ -117,9 +110,8 @@ class MachineEnvironmentBase(MachinePhase):
         self, env: Environment, userid: int, keep_connections: bool = False
     ) -> bool:
         """Prepares object for a subsequent call to 'run'"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         await self._kill_object_tasks()
         instance_env = await dbase.get_instance_by_envid(env.id)
         if instance_env is not None and keep_connections is False:
@@ -140,9 +132,8 @@ class MachineEnvironmentBase(MachinePhase):
     ) -> Optional[InstanceObject]:
         """Starts environment instance"""
         args = args if args is not None else {}
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         api = get_services().hypervisor
         if await self.env_start_prepare(env, userid, keep_connections):
             await self.set_extended_mode("env prepared")

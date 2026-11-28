@@ -7,7 +7,7 @@ from typing import Optional
 from app.daas.common.model import Environment, File
 from app.daas.objects.env_machine import MachineEnvironmentBase
 from app.daas.objects.object_instance import InstanceObject
-from app.qweb.common.qweb_tools import get_database
+from app.daas.services import get_services
 
 
 @dataclass(kw_only=True)
@@ -18,9 +18,8 @@ class MachineConfigBase(MachineEnvironmentBase):
         self, obj: str, env: Optional[Environment], args: dict
     ) -> bool:
         """Configures applist"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         jsonargs = []
         if obj is not None and obj != "":
             jsonargs = json.loads(obj)
@@ -36,9 +35,8 @@ class MachineConfigBase(MachineEnvironmentBase):
     async def configure_tasklist(
         self, obj: str, env: Optional[Environment], args: dict
     ) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         jsonargs = []
         if obj is not None and obj != "":
             jsonargs = json.loads(obj)
@@ -54,9 +52,8 @@ class MachineConfigBase(MachineEnvironmentBase):
     async def configure_target(
         self, obj: str, env: Optional[Environment], args: dict
     ) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         jsonargs = {}
         if obj is not None and obj != "":
             data = json.loads(obj)
@@ -138,9 +135,8 @@ class MachineConfigBase(MachineEnvironmentBase):
     async def _get_inst_by_env(
         self, env: Optional[Environment]
     ) -> Optional[InstanceObject]:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if env is None:
             return await dbase.get_instance_by_objid(self.id)
         else:

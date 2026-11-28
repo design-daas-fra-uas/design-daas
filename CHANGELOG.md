@@ -61,6 +61,11 @@ Versioning](https://semver.org/).
   is used; tests replace services with `set_services(...)`. 48 lookups in 16 files were moved (VM, container, node); the callers
   read `hypervisor.node`, `.host_ip` and `.vm_address(vmid)` instead of the Proxmox config. A first test runs the system status code
   against a fake container runtime.
+- Database seam: `await get_services().database()` returns the connected database facade, and `services.py` is the only
+  place that imports the `Database` class. 70 lookups `await get_database(Database)` in 26 files use it, so 69 function-level
+  imports of `Database` (a workaround for the import cycle between the objects and the database facade) are gone;
+  `get_database` was removed from `qweb_tools`, which no longer imports a domain class. Tests can give a fake database with
+  `Services(database=factory)`; a domain function (`create_response_url_start`) is now tested that way.
 - `tools/smoke.py --check-system` also calls `/monitoring/get_system_status` (read-only, admin).
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).

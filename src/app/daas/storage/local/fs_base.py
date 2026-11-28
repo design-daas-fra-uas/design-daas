@@ -2,8 +2,8 @@
 
 import os
 from app.daas.storage.local.fs_config import FilestoreConfig
-from app.qweb.common.qweb_tools import get_database
 from app.qweb.logging.logging import LogTarget, Loggable
+from app.daas.services import get_services
 
 
 class FilestoreBase(Loggable):
@@ -23,9 +23,8 @@ class FilestoreBase(Loggable):
         return True
 
     async def initialize_database(self) -> bool:
-        from app.daas.db.database import Database
 
-        self.dbase = await get_database(Database)
+        self.dbase = await get_services().database()
         return self.dbase is not None
 
     async def get_base_folder_endpoint_info(self) -> str:

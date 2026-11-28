@@ -101,6 +101,51 @@ class ServicesTest(unittest.TestCase):
                 get_services().hypervisor
 
 
+class DatabaseSeamTest(unittest.IsolatedAsyncioTestCase):
+    def tearDown(self):
+        set_services(None)
+
+    async def test_the_database_comes_from_the_given_factory(self):
+        calls = []
+
+        async def factory():
+            calls.append(1)
+            return "db-facade"
+
+        services = Services(database=factory)
+        self.assertEqual(await services.database(), "db-facade")
+        self.assertEqual(await services.database(), "db-facade")
+        self.assertEqual(len(calls), 2)  # a fresh one per call, like get_database
+
+    async def test_without_a_factory_the_connected_real_facade_is_used(self):
+        async def fake_default():
+            return "real-facade"
+
+        with mock.patch.object(module, "_connected_database", fake_default):
+            self.assertEqual(await Services().database(), "real-facade")
+
+    async def test_domain_code_runs_against_a_fake_database(self):
+        """create_response_url_start reads the instance and its connection from the database"""
+        from app.daas.common.ctx import create_response_url_start
+
+        class FakeDb:
+            async def get_instance_by_id(self, id_instance):
+                return SimpleNamespace(id=id_instance, id_con=5)
+
+            async def get_guacamole_connection(self, con_id):
+                return SimpleNamespace(viewer_url=f"https://viewer/{con_id}")
+
+        async def factory():
+            return FakeDb()
+
+        set_services(Services(database=factory))
+        result = await create_response_url_start(True, "inst-1")
+        self.assertEqual(
+            (result.response_code, result.response_url, result.id_instance),
+            (200, "https://viewer/5", "inst-1"),
+        )
+
+
 class RealAdaptersTest(unittest.TestCase):
     """The real adapters are what the ports describe."""
 

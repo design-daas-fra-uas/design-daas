@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from app.daas.common.model import DaasObject
 from app.daas.objects.base_machine import MachineBase, choose_template_root
-from app.qweb.common.qweb_tools import get_database
 from app.daas.services import get_services
 
 DEFAULT_KEYBOARD_LAYOUT = "de"
@@ -78,9 +77,8 @@ class MachinePhase(MachineBase):
         return True
 
     async def _suggested_vmid_by_db(self):
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         vmid = await dbase.suggest_vmid()
         if vmid < 100:
             return vmid
@@ -97,9 +95,8 @@ class MachinePhase(MachineBase):
         return vmid if vmid <= 254 else -1
 
     async def _phase_new_init(self, args: dict, keep_connections: bool = False) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if await self.start_prepare(keep_connections) is False:
             self._log_error("start_prepare was not successful")
         api = get_services().hypervisor
@@ -131,9 +128,8 @@ class MachinePhase(MachineBase):
     async def _phase_clone_init(
         self, obj: DaasObject, args: dict, keep_connections: bool = False
     ) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if await self.start_prepare(keep_connections) is False:
             self._log_error("start_prepare was not successful")
         api = get_services().hypervisor

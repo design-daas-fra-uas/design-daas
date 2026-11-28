@@ -11,7 +11,7 @@ from app.daas.adapter.adapter_ssh import SshAdapter
 from app.daas.common.enums import BackendName
 from app.daas.proxy.proxy_registry import ProxyRegistry
 from app.plugins.platform.messaging.messaging_backend import MessagingBackend
-from app.qweb.common.qweb_tools import get_backend, get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_backend, get_backend_component
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.common.model import GuacamoleConnection
@@ -170,9 +170,8 @@ class ProxyExtensions(Loggable):
 
     async def add_printer_instance(self, host: str, owner: int, iswin: bool):
         """Adds printer for specified user instance"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         instance = await dbase.get_instance_by_adr(host)
         if instance is None:
             return False

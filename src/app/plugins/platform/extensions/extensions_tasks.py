@@ -6,9 +6,10 @@ from quart import websocket
 from app.daas.common.enums import BackendName
 from app.daas.proxy.proxy_extensions import ProxyExtensions
 from app.qweb.common.common import TaskArgs
-from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_backend_component
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.results import bad_request
+from app.daas.services import get_services
 
 
 class ExtensionsTask(Enum):
@@ -20,9 +21,8 @@ class ExtensionsTask(Enum):
 
 async def printer_ws(args: TaskArgs):
     """Forward all printer traffic to docker service"""
-    from app.daas.db.database import Database
 
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     extensions = await get_backend_component(BackendName.EXTENSIONS, ProxyExtensions)
     reqargs = args.req.request_context.request_args
     token = reqargs["token"]
@@ -53,9 +53,8 @@ async def printer_ws(args: TaskArgs):
 
 async def audio_ws(args: TaskArgs):
     """Forward all audio traffic to docker service"""
-    from app.daas.db.database import Database
 
-    dbase = await get_database(Database)
+    dbase = await get_services().database()
     extensions = await get_backend_component(BackendName.EXTENSIONS, ProxyExtensions)
     reqargs = args.req.request_context.request_args
     token = reqargs["token"]

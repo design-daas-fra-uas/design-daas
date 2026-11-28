@@ -6,7 +6,7 @@ from app.daas.common.enums import BackendName
 from app.daas.common.model import DaasObject
 from app.daas.objects.base_container import ContainerBase
 from app.daas.storage.filestore import Filestore
-from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_backend_component
 from app.daas.services import get_services
 
 
@@ -65,9 +65,8 @@ class ContainerPhase(ContainerBase):
         return True
 
     async def _init_object_after_creation(self, keep_connections: bool = False) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if await self.start_prepare(keep_connections) is False:
             self._log_error("start_prepare was not successful")
         api = get_services().containers

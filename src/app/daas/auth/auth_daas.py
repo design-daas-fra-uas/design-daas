@@ -12,8 +12,8 @@ from app.daas.common.model import (
 from app.daas.objects.object_instance import InstanceObject
 from app.qweb.auth.auth_qweb import QwebAuthenticatorBase, QwebUser
 from app.qweb.common.config import QwebAuthenticatorConfig
-from app.qweb.common.qweb_tools import get_database
 from app.qweb.logging.logging import LogTarget
+from app.daas.services import get_services
 
 
 class DaasAuthenticatorBase(QwebAuthenticatorBase):
@@ -115,9 +115,8 @@ class DaasAuthenticatorBase(QwebAuthenticatorBase):
         return result
 
     async def verify_environment(self, entity: Environment, owner: int) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         testobj = await dbase.get_daas_object(entity.id_object)
         assert testobj is not None
         testid = testobj.id_owner
@@ -138,9 +137,8 @@ class DaasAuthenticatorBase(QwebAuthenticatorBase):
         return result
 
     async def verify_app(self, entity: Application, owner: int) -> bool:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         testid = entity.id_owner
         result = testid in (0, owner)
         if result and entity.id_template is not None and entity.id_template != "":

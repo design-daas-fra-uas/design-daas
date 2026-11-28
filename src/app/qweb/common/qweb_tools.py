@@ -66,13 +66,3 @@ async def run_system_task(
             name, newtask, True, id_owner, id_object, id_instance
         )
     return None
-
-
-async def get_database(ret_type: Type[T]) -> T:
-    from app.daas.db.database import Database
-
-    dbase = Database()
-    await dbase.connect()
-    if isinstance(dbase, ret_type):
-        return dbase
-    raise ValueError(f"DB-Backend has invalid type: {dbase}")

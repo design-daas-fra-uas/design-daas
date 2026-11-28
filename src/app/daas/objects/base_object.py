@@ -11,7 +11,6 @@ from app.daas.objects.object_instance import InstanceObject
 from app.plugins.platform.phases.enums import PhasesSystemTask
 from app.qweb.common.qweb_tools import (
     get_backend_component,
-    get_database,
     get_service,
     run_system_task,
 )
@@ -109,9 +108,8 @@ class DaasBaseObject(DaasObject):
 
     async def change_owner(self, owner: int) -> bool:
         """Adjusts object to new owner"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         await self.start_prepare(True)
         self.id_owner = owner
         await dbase.update_daas_object(self)
@@ -121,9 +119,8 @@ class DaasBaseObject(DaasObject):
         self, userid: int, env: Optional[Environment] = None
     ) -> InstanceObject:
         """Insert new instance into databse"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if self.is_container():
             api = get_services().containers
             container_name = await self.get_container_tag()
@@ -157,9 +154,8 @@ class DaasBaseObject(DaasObject):
 
     async def start_finalize(self, userid: int, object_mode: str = "") -> bool:
         """Finalize instance start"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         inst = await self.insert_pending_instance(userid)
         if inst is None:
             return False
@@ -181,10 +177,9 @@ class DaasBaseObject(DaasObject):
 
     async def stop_finalize(self, instance: InstanceObject) -> bool:
         """Finalize instance stop"""
-        from app.daas.db.database import Database
 
         await self._kill_object_tasks()
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         await dbase.delete_instance(instance)
         self.object_mode = "stopped"
         self.object_mode_extended = "stopped"
@@ -194,9 +189,8 @@ class DaasBaseObject(DaasObject):
 
     async def delete(self) -> bool:
         """delete the instance."""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if self.is_machine():
             deleted = await self._delete_vm()
         else:
@@ -242,35 +236,31 @@ class DaasBaseObject(DaasObject):
 
     async def set_contype(self, contype: str):
         """Sets extended object mode"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         self._log_debug(f"CONTYPE: {contype}")
         self.viewer_contype = contype
         await dbase.update_daas_object(self)
 
     async def set_extended_mode(self, extmode: str):
         """Sets extended object mode"""
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         self.object_mode_extended = extmode
         await dbase.update_daas_object(self)
 
     async def _get_db_instance(
         self, env: Optional[Environment] = None
     ) -> Optional[InstanceObject]:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         if env is not None:
             return await dbase.get_instance_by_envid(env.id)
         return await dbase.get_instance_by_objid(self.id)
 
     async def _get_db_object(self, id: str) -> Optional[DaasObject]:
-        from app.daas.db.database import Database
 
-        dbase = await get_database(Database)
+        dbase = await get_services().database()
         return await dbase.get_daas_object(id)
 
     async def get_container_tag(self):
