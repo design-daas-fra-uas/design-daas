@@ -311,7 +311,7 @@ class ObjectStats:
         result: list[SystemInfoProxmoxMachine] = []
 
         # Obtain backend data
-        response, data = await api.prox_vmlist(cfg.node)
+        response, data = await api.list_vms(cfg.node)
         if response is not None and response.status == 200 and "data" in data:
             vmlist = data["data"]
             for sysobject in vmlist:

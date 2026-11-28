@@ -88,7 +88,7 @@ class MachinePhase(MachineBase):
         # Proxmox may hold VMs the database does not know (created by hand,
         # or left over from a reset database): never reuse their id
         api = await get_backend_component(BackendName.VM, ApiProxmox)
-        resp, data = await api.prox_vmlist(api.config_prox.node)
+        resp, data = await api.list_vms(api.config_prox.node)
         if resp is None or resp.status != 200:
             self._log_warn("Could not list Proxmox VMs for a free VMID")
             return -1
@@ -112,7 +112,7 @@ class MachinePhase(MachineBase):
         if self.hw_disksize > 0 and int(self.hw_disksize / 1024**3) == 0:
             self.hw_disksize = self.hw_disksize * 1024**3
 
-        resp, _ = await api.prox_vmcreate(
+        resp, _ = await api.create_vm(
             api.config_prox.node,
             self.id_proxmox,
             self.id_user,
@@ -142,14 +142,14 @@ class MachinePhase(MachineBase):
         if "snapname" in args:
             snapname = args["snapname"]
         self._log_info(f"Cloning from {obj.id_proxmox} to {self.id_proxmox}")
-        resp, _ = await api.prox_vmclone(
+        resp, _ = await api.clone_vm(
             api.config_prox.node, obj.id_proxmox, self.id_proxmox, snapname=snapname
         )
         if resp is not None and resp.status == 200:
             keyboard_layout = DEFAULT_KEYBOARD_LAYOUT
             if "kb" in args:
                 keyboard_layout = args["kb"]
-            response_conf, _ = await api.prox_vmconfig_set_post_install(
+            response_conf, _ = await api.configure_vm_as_baseimage(
                 api.config_prox.node,
                 self.id_proxmox,
                 name=self.id_user,

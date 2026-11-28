@@ -147,7 +147,7 @@ class MachineEnvironmentBase(MachinePhase):
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         if await self.env_start_prepare(env, userid, keep_connections):
             await self.set_extended_mode("env prepared")
-            response, _ = await api.prox_vmstart(api.config_prox.node, self.id_proxmox)
+            response, _ = await api.start_vm(api.config_prox.node, self.id_proxmox)
             if response is not None and response.status == 200:
                 if await self.env_start_finalize(
                     env, userid, object_mode, keep_connections

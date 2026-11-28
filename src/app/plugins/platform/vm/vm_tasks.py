@@ -162,7 +162,7 @@ async def vmlist(args: TaskArgs) -> QwebResult:
     # TODO: Add detailed sorting for users and daas objects
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     api = get_backend_component(args.ctx, "vm", ApiProxmox)
-    response, data = await api.prox_vmlist(api.config_prox.node)
+    response, data = await api.list_vms(api.config_prox.node)
     if response.status == 200 and "data" in data:
         return QwebResult(response.status, data["data"], 0, "")
     return QwebResult(response.status, {}, 0, "No data in api response")

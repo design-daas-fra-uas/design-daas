@@ -48,7 +48,7 @@ class MachineBase(DaasBaseObject):
             return None
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         if await self.start_prepare(keep_connections):
-            response, _ = await api.prox_vmstart(api.config_prox.node, self.id_proxmox)
+            response, _ = await api.start_vm(api.config_prox.node, self.id_proxmox)
             if response is not None and response.status == 200:
                 if await self.start_finalize(userid, object_mode=object_mode):
                     return await self._return_connected_instance(connect)
@@ -59,48 +59,48 @@ class MachineBase(DaasBaseObject):
         # TODO: Handle pending tasks -> await taskman.stop_object_tasks(self.id)
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         if await self.stop_prepare(instance, force):
-            await api.prox_vmstop(api.config_prox.node, instance.app.id_proxmox)
+            await api.stop_vm(api.config_prox.node, instance.app.id_proxmox)
             return await self.stop_finalize(instance)
         return True
 
     async def vmtemplate_convert(self, disk: str) -> QwebResult:
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         args = await create_args_config(self.id_proxmox, disk=disk)
-        response, data = await api.prox_vmtemplate_convert(**args)
+        response, data = await api.convert_to_template(**args)
         return await create_response_by_exitstatus(data, response, False)
 
     async def vmsnapshot_create(self, snapname: str, desc: str) -> QwebResult:
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         args = await create_args_config(self.id_proxmox, snapname=snapname, desc=desc)
-        response, data = await api.prox_vmsnapshot_create(**args)
+        response, data = await api.create_snapshot(**args)
         return await create_response_by_exitstatus(data, response, False)
 
     async def vmsnapshot_list(self) -> QwebResult:
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         args = await create_args_config(self.id_proxmox)
-        response, data = await api.prox_vmsnapshot_list(**args)
+        response, data = await api.list_snapshots(**args)
         return await create_response_by_data_attribute(data, response)
 
     async def vmsnapshot_rollback(self, snapname: str) -> QwebResult:
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         args = await create_args_config(self.id_proxmox, snapname=snapname)
-        response, data = await api.prox_vmsnapshot_rollback(**args)
+        response, data = await api.rollback_snapshot(**args)
         return await create_response_by_exitstatus(data, response, False)
 
     async def vmconfig_get(self) -> QwebResult:
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         args = await create_args_config(self.id_proxmox)
-        response, data = await api.prox_vmconfig_get(**args)
+        response, data = await api.get_vm_config(**args)
         return await create_response_by_data_attribute(data, response)
 
     async def vmconfig_set_pre_install(self, args: dict) -> QwebResult:
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         args = await create_args_pre_install(self.id_proxmox, args)
-        response, data = await api.prox_vmconfig_set_pre_install(**args)
+        response, data = await api.configure_vm_for_install(**args)
         return await create_response_by_exitstatus(data, response, False)
 
     async def vmconfig_set_post_install(self, args: dict) -> QwebResult:
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         args = await create_args_post_install(self.id_proxmox, args)
-        response, data = await api.prox_vmconfig_set_post_install(**args)
+        response, data = await api.configure_vm_as_baseimage(**args)
         return await create_response_by_exitstatus(data, response, False)

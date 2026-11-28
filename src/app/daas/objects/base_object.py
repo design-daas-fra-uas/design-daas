@@ -209,11 +209,11 @@ class DaasBaseObject(DaasObject):
     async def _delete_vm(self) -> bool:
         api = await get_backend_component(BackendName.VM, ApiProxmox)
         node = api.config_prox.node
-        resp, data = await api.prox_vmdelete(node, self.id_proxmox)
+        resp, data = await api.delete_vm(node, self.id_proxmox)
         if resp is not None and resp.status == 200 and data.get("exitstatus") == "OK":
             return True
         # Already gone (removed in Proxmox, or a reset database): only the row is left
-        resp_list, vms = await api.prox_vmlist(node)
+        resp_list, vms = await api.list_vms(node)
         if resp_list is not None and resp_list.status == 200:
             if all(int(vm["vmid"]) != self.id_proxmox for vm in vms.get("data", [])):
                 self._log_info(

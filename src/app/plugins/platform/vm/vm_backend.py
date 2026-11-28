@@ -3,6 +3,7 @@
 from app.daas.adapter.adapter_http import HttpAdapterConfig
 from app.daas.common.enums import BackendName
 from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox, ProxmoxApiConfig
+from app.daas.vm.proxmox.ProxmoxHostSetup import ProxmoxHostSetup
 from app.daas.vm.proxmox.ProxmoxRestRequest import ProxmoxRestConfig
 from app.qweb.service.service_context import QwebBackend
 
@@ -31,7 +32,9 @@ class VmBackend(QwebBackend):
         """Connects adapter"""
         if self.component is not None:
             self.connected = await self.component.connect()
-            await self.component.configure_services()
+            await ProxmoxHostSetup(
+                self.component.rest, self.cfg_api
+            ).configure_services()
             await self.component.connection_test()
             return self.connected
         return False

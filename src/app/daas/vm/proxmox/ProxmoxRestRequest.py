@@ -5,7 +5,15 @@ import aiohttp
 from typing import Optional
 from dataclasses import dataclass
 from app.daas.adapter.adapter_http import HttpAdapter, HttpAdapterConfig
+from app.daas.ports.hypervisor import HypervisorResponse
 from app.qweb.logging.logging import LogTarget, Loggable
+
+
+def _reply(response) -> Optional[HypervisorResponse]:
+    """The aiohttp response as a HypervisorResponse (the HTTP library stays in here)"""
+    if response is None:
+        return None
+    return HypervisorResponse(response.status, response.reason or "")
 
 
 @dataclass
@@ -31,6 +39,19 @@ class ProxmoxRestRequest(Loggable):
 
     # pylint: disable=too-many-arguments
     async def session_request_async(
+        self,
+        method: str,
+        url: str,
+        params: dict,
+        data: dict,
+        files: dict,
+    ) -> tuple[Optional[HypervisorResponse], dict]:
+        """Perform an HTTP request with the session of a prior handshake"""
+        response, result = await self._request_raw(method, url, params, data, files)
+        return _reply(response), result
+
+    # pylint: disable=too-many-arguments
+    async def _request_raw(
         self,
         method: str,
         url: str,
@@ -74,17 +95,15 @@ class ProxmoxRestRequest(Loggable):
         params: dict,
         data: dict,
         files: dict,
-    ) -> tuple[aiohttp.ClientResponse, dict]:
-        response, json = await self.session_request_async(
-            method, url, params, data, files
-        )
+    ) -> tuple[Optional[HypervisorResponse], dict]:
+        response, json = await self._request_raw(method, url, params, data, files)
         self.__log_request(response, json)
         if response is not None and 200 <= response.status < 300:
             json_data = json["data"]
             if isinstance(json_data, str) and json_data != "":
                 resp, data = await self.__read_task_sync(vmnode, 1, json_data)
                 return resp, data
-        return response, json
+        return _reply(response), json
 
     async def __create_session(self) -> Optional[dict]:
         """
@@ -145,7 +164,7 @@ class ProxmoxRestRequest(Loggable):
 
     async def __read_task_sync(
         self, vmnode: str, intervall: int, upid: str
-    ) -> tuple[aiohttp.ClientResponse, dict]:
+    ) -> tuple[Optional[HypervisorResponse], dict]:
         """
         Reads task status via proxmox api ()
         """
@@ -158,7 +177,7 @@ class ProxmoxRestRequest(Loggable):
 
     async def __read_task_async(
         self, vmnode: str, upid: str
-    ) -> tuple[aiohttp.ClientResponse, dict]:
+    ) -> tuple[Optional[HypervisorResponse], dict]:
         """
         Reads task status via proxmox api ()
         """

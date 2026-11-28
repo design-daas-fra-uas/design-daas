@@ -2,7 +2,7 @@
 
 from typing import Optional, Type, TypeVar
 
-import aiohttp
+from app.daas.ports.hypervisor import HypervisorResponse
 from app.qweb.auth.auth_qweb import QwebUser
 from app.qweb.blueprints.blueprint_info import BlueprintInfo
 from app.qweb.common.qweb_tools import get_database
@@ -52,7 +52,7 @@ def get_request_object_optional(
 
 
 async def create_response_by_data_attribute(
-    data: dict, response: Optional[aiohttp.ClientResponse], include_data: bool = True
+    data: dict, response: Optional[HypervisorResponse], include_data: bool = True
 ) -> QwebResult:
     if response is not None:
         if response.status != 200:
@@ -75,7 +75,7 @@ async def create_response_by_data_length(
 
 
 async def create_response_by_exitstatus(
-    data: dict, response: Optional[aiohttp.ClientResponse], include_data: bool = True
+    data: dict, response: Optional[HypervisorResponse], include_data: bool = True
 ) -> QwebResult:
     if response is not None:
         if response.status != 200:
@@ -90,7 +90,7 @@ async def create_response_by_exitstatus(
 
 
 async def create_response_by_http(
-    response: aiohttp.ClientResponse, data: dict, include_data: bool = True
+    response: HypervisorResponse, data: dict, include_data: bool = True
 ) -> QwebResult:
     if response.status == 200:
         if include_data:

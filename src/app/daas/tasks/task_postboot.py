@@ -126,7 +126,7 @@ class PostbootTask(Loggable):
         pw = obj.vnc_password
         adr = inst.host
         if isinstance(obj, MachineObject):
-            vnc, _ = await vmapi.prox_vmstartvnc(node, objid, pw)
+            vnc, _ = await vmapi.start_vnc(node, objid, pw)
             if vnc is None or vnc.status != 200:
                 self._log_error(f"Configure vnc failed ({instid})")
                 return False

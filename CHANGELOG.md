@@ -39,6 +39,16 @@ Versioning](https://semver.org/).
   command lines, rpc requests and messages. The protected methods the other instance classes call are unchanged.
 - Removed a check that could never be true: the Windows queue path tested `is_online(...) is None`, but `is_online` returns a bool; the
   offline case was and is answered by `call_rpc` ("msg request failed").
+- Added the `Hypervisor` port (`app/daas/ports/hypervisor.py`); `ApiProxmox` is its Proxmox adapter. The methods have
+  hypervisor-neutral names (`start_vm`, `stop_vm`, `list_vms`, `create_vm`, `clone_vm`, `delete_vm`, `get_vm_config`,
+  `configure_vm_for_install`, `configure_vm_as_baseimage`, `list_snapshots`, `create_snapshot`, `rollback_snapshot`,
+  `convert_to_template`, `start_vnc`, plus `suspend_vm`, `resume_vm`, `restart_vm`, `vm_status`). Answers carry a
+  `HypervisorResponse` (status, reason) instead of an aiohttp response, so no HTTP library type reaches the callers.
+- Split `ApiProxmox` (742 to 391 lines): the one-time setup of storages and bridges moved to `ProxmoxHostSetup`, which the VM
+  backend runs at start. Removed the unused wrappers `prox_storage_list`, `prox_storage_delete`, `prox_upload_iso` and
+  `prox_network_revert`. A fake Proxmox server in the tests pins down the exact requests (paths, methods, bodies, session
+  headers, task polling, the `qm set --args` call).
+- `tools/smoke.py --check-vm` also calls `/vm/list` (read-only) to check the hypervisor.
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).
 
