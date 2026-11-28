@@ -49,6 +49,12 @@ Versioning](https://semver.org/).
   `prox_network_revert`. A fake Proxmox server in the tests pins down the exact requests (paths, methods, bodies, session
   headers, task polling, the `qm set --args` call).
 - `tools/smoke.py --check-vm` also calls `/vm/list` (read-only) to check the hypervisor.
+- Added the `AuthClient` port (`app/daas/ports/auth_client.py`) with three questions: who is behind a login token (`session`), may
+  this user call this endpoint (`permission`) and which endpoints exist (`sync_endpoints`). `DaasRemoteAuthenticator` did all of
+  it in one 324-line class; it is now 170 lines of decisions on top of an injected client. `HttpAuthClient` is the adapter for the
+  Java auth service (own service login, renewal a minute before it ends, one retry when the service rejects it) and
+  `CachingAuthClient` is a wrapper that reuses allow/deny answers for 30 seconds and never caches errors. Requests and decisions are
+  unchanged; 33 tests against a fake auth service pin them down, including the exact login form and headers.
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).
 

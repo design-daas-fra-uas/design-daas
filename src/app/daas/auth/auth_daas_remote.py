@@ -1,39 +1,41 @@
-"""Authenticates requests"""
+"""Authenticates requests with the auth service"""
 
 import asyncio
-import time
-import aiohttp
 from typing import Optional
-from datetime import datetime, timedelta
-from app.daas.adapter.adapter_http import HttpAdapter, HttpAdapterConfig
-from app.daas.auth.auth_daas import AuthToken, DaasAuthenticatorBase
+
+from app.daas.adapter.adapter_http import HttpAdapterConfig
+from app.daas.auth.auth_client_cache import PERMISSION_CACHE_SECONDS, CachingAuthClient
+from app.daas.auth.auth_client_http import HttpAuthClient
+from app.daas.auth.auth_daas import DaasAuthenticatorBase
+from app.daas.ports.auth_client import AuthClient
 from app.qweb.auth.auth_qweb import QwebUser
 from app.qweb.blueprints.blueprint_info import AuthenticationMode, BlueprintInfo
 from app.qweb.common.config import QwebAuthenticatorConfig
 from app.qweb.common.qweb_tools import get_database
 from app.qweb.processing.processor import ProcessorRequest
 
-# How long an allow/deny answer of the auth backend is reused. Saves one HTTP
-# call per request; a changed rule takes effect after at most this long.
-PERMISSION_CACHE_SECONDS = 30
-# The own (admin) token is renewed this long before it expires
-TOKEN_RENEW_MARGIN_SECONDS = 60
 # Wait between two tries to send the route list (the auth service may start
 # after DaaS)
 ENDPOINT_SYNC_RETRY_SECONDS = 60
 
 
 class DaasRemoteAuthenticator(DaasAuthenticatorBase):
-    """Remote authenticator"""
+    """Decides who a request comes from and what it may do, based on the
+    answers of an AuthClient (the auth service)."""
 
     config: QwebAuthenticatorConfig
 
-    def __init__(self, cfg_auth: QwebAuthenticatorConfig, cfg_http: HttpAdapterConfig):
+    def __init__(
+        self,
+        cfg_auth: QwebAuthenticatorConfig,
+        cfg_http: HttpAdapterConfig,
+        client: Optional[AuthClient] = None,
+    ):
         self.cfg_http = cfg_http
-        self.adapter = HttpAdapter(self.cfg_http)
-        self.token: Optional[AuthToken] = None
-        # (endpoint, userid) -> (expires at, answer of GET /permissions)
-        self.permission_cache: dict[tuple[str, int], tuple[float, dict]] = {}
+        self.client: AuthClient = client or CachingAuthClient(
+            HttpAuthClient(cfg_auth.remote, cfg_http, verbose=cfg_auth.enable_logging),
+            PERMISSION_CACHE_SECONDS,
+        )
         self.endpoint_sync_task: Optional[asyncio.Task] = None
         DaasAuthenticatorBase.__init__(self, cfg_auth)
 
@@ -55,19 +57,18 @@ class DaasRemoteAuthenticator(DaasAuthenticatorBase):
                     return result
 
         if self.config.enable_auth_user:
-            userdict = await self.get_user_session(req.bearer)
-            if userdict is not None:
-                if "user_id" in userdict and "name" in userdict:
-                    result = QwebUser(
-                        id_user=userdict["user_id"],
-                        name=userdict["name"],
-                        authenticated=True,
-                        role=userdict.get("role") or "",
-                    )
-                    self._log_request(
-                        f"200 ->   HTTP Remote Auth success for user '{result.id_user}'"
-                    )
-                    return result
+            session = await self.client.session(req.bearer)
+            if session is not None:
+                result = QwebUser(
+                    id_user=session.user_id,
+                    name=session.name,
+                    authenticated=True,
+                    role=session.role,
+                )
+                self._log_request(
+                    f"200 ->   HTTP Remote Auth success for user '{result.id_user}'"
+                )
+                return result
         self._log_error("HTTP Remote Auth error", 1)
         return result
 
@@ -85,18 +86,12 @@ class DaasRemoteAuthenticator(DaasAuthenticatorBase):
             # so the call is skipped for them
             if user.role == "admin":
                 return user
-            response_remote = await self.get_endpoint_permission_cached(
-                info.name, user.id_user
-            )
-            if (
-                response_remote is not None
-                and "result" in response_remote
-                and "user" in response_remote
-            ):
-                if response_remote["result"] == "allow":
+            decision = await self.client.permission(info.name, user.id_user)
+            if decision is not None and decision.user_id is not None:
+                if decision.allowed:
                     result = QwebUser(
-                        id_user=response_remote["user"]["id"],
-                        name=response_remote["user"]["name"],
+                        id_user=decision.user_id,
+                        name=decision.user_name,
                         authenticated=True,
                         role=user.role,
                     )
@@ -112,8 +107,8 @@ class DaasRemoteAuthenticator(DaasAuthenticatorBase):
         # Same rules as verify_endpoint: off, or an admin, means allowed
         if not self.config.enable_auth_endpoint or user.role == "admin":
             return True
-        response_remote = await self.get_endpoint_permission_cached(name, user.id_user)
-        if response_remote.get("result") == "allow":
+        decision = await self.client.permission(name, user.id_user)
+        if decision is not None and decision.allowed:
             self._log_request(f"200 ->   HTTP Remote Auth success for '{name}'")
             return True
         self._log_error(f"HTTP Remote Auth denied permission '{name}'", 1)
@@ -136,34 +131,19 @@ class DaasRemoteAuthenticator(DaasAuthenticatorBase):
             {"functionName": name, "description": description}
             for name, description in sorted(names.items())
         ]
-        url = f"{self.cfg_auth.remote.url}/endpoints/sync"
         while True:
             try:
-                response, data = await self.__request_api(
-                    "put", url, data={"endpoints": endpoints}
-                )
-            except Exception:  # pylint: disable=broad-exception-caught
-                response, data = None, {}
-            if response is not None and response.status == 200:
+                result = await self.client.sync_endpoints(endpoints)
+            except Exception as exe:  # pylint: disable=broad-exception-caught
+                self._log_error(f"Endpoint sync failed: {exe}")
+                result = None
+            if result is not None:
                 self._log_info(
-                    f"Endpoints synced ({len(endpoints)}): added {data.get('added')}, "
-                    f"updated {data.get('updated')}, deleted {data.get('deleted')}"
+                    f"Endpoints synced ({len(endpoints)}): added {result.added}, "
+                    f"updated {result.updated}, deleted {result.deleted}"
                 )
                 return
-            self.__log_http_error(url, response)
             await asyncio.sleep(ENDPOINT_SYNC_RETRY_SECONDS)
-
-    async def get_user_session(self, bearer: str) -> dict:
-        """Verify bearer"""
-        # An empty bearer would fall back to the backend's own admin token
-        if not bearer:
-            return {}
-        url = f"{self.cfg_auth.remote.url}/oauth2/user/session"
-        response, data = await self.__request_api("get", url, access_token=bearer)
-        if response is None or response.status != 200:
-            self.__log_http_error(url, response)
-            return {}
-        return data
 
     async def get_user_by_viewer_token(self, req: ProcessorRequest) -> QwebUser:
         """Verify viewer token"""
@@ -184,140 +164,6 @@ class DaasRemoteAuthenticator(DaasAuthenticatorBase):
                             f"200 ->   Viewer token accepted for user '{result.id_user}'"
                         )
         return result
-
-    async def get_endpoint_permission_cached(self, endpoint: str, userid: int) -> dict:
-        """
-        Like get_endpoint_permission, but reuses an allow/deny answer for
-        PERMISSION_CACHE_SECONDS. Errors are never cached, so a backend that
-        is down is asked again on the next request.
-        """
-        key = (endpoint, userid)
-        now = time.monotonic()
-        cached = self.permission_cache.get(key)
-        if cached is not None and cached[0] > now:
-            return cached[1]
-        response = await self.get_endpoint_permission(endpoint, userid)
-        if response.get("result") in ("allow", "deny"):
-            self.permission_cache[key] = (now + PERMISSION_CACHE_SECONDS, response)
-        else:
-            self.permission_cache.pop(key, None)
-        return response
-
-    async def get_endpoint_permission(self, endpoint: str, userid: int) -> dict:
-        """Get user details"""
-        url = f"{self.cfg_auth.remote.url}/permissions/{endpoint}/{userid}"
-        response, data = await self.__request_api("get", url)
-        if response is None or response.status != 200:
-            self.__log_http_error(url, response)
-            return {}
-        return data
-
-    async def refresh_session(self) -> tuple:
-        """Obtaines new token from authentication service"""
-
-        # Check existing token
-        if self.token is not None:
-            self.__check_token()
-
-        # Fetch new if required
-        if self.token is None:
-            response, data = await self.__request_token()
-            if response is None or response.status != 200:
-                self._log_error("Error on token request")
-                return 1, "", "Authentication error"
-            self.__create_token(data)
-
-        # Create response
-        if self.token is None:
-            self._log_error("Error token is None")
-            return 1, "", "Authentication error"
-        return 0, "", ""
-
-    async def __request_api(
-        self, method: str, url: str, *, access_token: str = "", data=None
-    ) -> tuple[aiohttp.ClientResponse, dict]:
-        if data is None:
-            data = {}
-        chosen = await self.__choose_bearer_token(access_token)
-        header = {
-            "Authorization": f"Bearer {chosen}",
-            "accept": "application/json",
-        }
-        if len(data) > 0:
-            header["Content-Type"] = "application/json"
-        response, result = await self.adapter.request(
-            method, url, header=header, data=data
-        )
-        # Own token rejected although not expired (e.g. the auth service was
-        # restarted and signs with a new key): get a new one and retry once
-        if access_token == "" and response is not None and response.status == 401:
-            self._log_request("Own token rejected, requesting a new one")
-            self.token = None
-            header["Authorization"] = (
-                f"Bearer {await self.__choose_bearer_token(access_token)}"
-            )
-            response, result = await self.adapter.request(
-                method, url, header=header, data=data
-            )
-        return response, result
-
-    async def __choose_bearer_token(self, access_token: str) -> str:
-        if access_token == "":
-            # Checks the expiry of the own token and fetches a new one if needed
-            await self.refresh_session()
-            if self.token is not None:
-                return self.token.access_token
-            return ""
-        return access_token
-
-    async def __request_token(self):
-        url = f"{self.cfg_auth.remote.url}/oauth2/user/token"
-        response, data = await self.adapter.request(
-            method="post",
-            url=url,
-            header={"accept": "application/json"},
-            cookies={},
-            params={},
-            data={
-                "username": self.cfg_auth.remote.username,
-                "password": self.cfg_auth.remote.password,
-                "client_id": self.cfg_auth.remote.clientid,
-                "grant_type": "password",
-                "scope": self.cfg_auth.remote.scope,
-            },
-        )
-        return response, data
-
-    def __check_token(self):
-        if self.token is not None:
-            # Renew a little early, so a token does not expire on its way
-            margin = timedelta(seconds=TOKEN_RENEW_MARGIN_SECONDS)
-            if datetime.now() + margin < self.token.valid_until:
-                pass
-            else:
-                obj = self.token.valid_until
-                fmt = obj.strftime("%Y-%m-%d %H:%M:%S")
-                self._log_request(f"Token expired at: {fmt}")
-                self.token = None
-
-    def __create_token(self, data: dict):
-        if "token_type" in data and "expires_in" in data:
-            if "refresh_token" in data and "access_token" in data:
-                now = datetime.now()
-                self.token = AuthToken(
-                    created_at=now,
-                    valid_until=now + timedelta(seconds=data["expires_in"]),
-                    time_valid=data["expires_in"],
-                    refresh_token=data["refresh_token"],
-                    access_token=data["access_token"],
-                )
-                obj = self.token.valid_until
-                fmt = obj.strftime("%Y-%m-%d %H:%M:%S")
-                self._log_request(f"New token expires at: {fmt}")
-
-    def __log_http_error(self, url: str, response) -> None:
-        status = "no response" if response is None else response.status
-        self._log_error(f"Auth service error on {url}: {status}")
 
     def _log_request(self, msg: str) -> None:
         if self.cfg_auth.enable_logging:

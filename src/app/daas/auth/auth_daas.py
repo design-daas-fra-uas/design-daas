@@ -1,9 +1,7 @@
 """DaaS authenticator base"""
 
 import logging
-from datetime import datetime
 from typing import Any, Optional
-from dataclasses import dataclass
 from app.daas.common.model import (
     Application,
     DaasObject,
@@ -16,17 +14,6 @@ from app.qweb.auth.auth_qweb import QwebAuthenticatorBase, QwebUser
 from app.qweb.common.config import QwebAuthenticatorConfig
 from app.qweb.common.qweb_tools import get_database
 from app.qweb.logging.logging import LogTarget
-
-
-@dataclass
-class AuthToken:
-    """A token"""
-
-    refresh_token: str = ""
-    access_token: str = ""
-    time_valid: int = 0
-    created_at: datetime = datetime.now()
-    valid_until: datetime = datetime.now()
 
 
 class DaasAuthenticatorBase(QwebAuthenticatorBase):
