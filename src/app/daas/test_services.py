@@ -1,0 +1,125 @@
+"""Services: the typed seam between the domain and its adapters."""
+
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from app.daas import services as module
+from app.daas.container.docker.DockerRequest import DockerRequest
+from app.daas.node.nodecontrol import NodeController
+from app.daas.ports.container_runtime import ContainerRuntime
+from app.daas.ports.host_network import HostNetwork
+from app.daas.ports.hypervisor import Hypervisor
+from app.daas.services import (
+    ServiceUnavailable,
+    Services,
+    build_services,
+    get_services,
+    set_services,
+)
+from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
+
+
+class FakeHypervisor:
+    node = "pve"
+    host_ip = "10.0.0.1"
+
+    def vm_address(self, vmid):
+        return f"10.0.0.{vmid}"
+
+    async def list_vms(self, vmnode): ...
+    async def start_vm(self, vmnode, vmid): ...
+    async def stop_vm(self, vmnode, vmid): ...
+    async def suspend_vm(self, vmnode, vmid): ...
+    async def resume_vm(self, vmnode, vmid): ...
+    async def restart_vm(self, vmnode, vmid): ...
+    async def vm_status(self, vmnode, vmid): ...
+    async def create_vm(self, *a, **k): ...
+    async def clone_vm(self, *a, **k): ...
+    async def delete_vm(self, vmnode, vmid): ...
+    async def get_vm_config(self, vmnode, vmid): ...
+    async def configure_vm_for_install(self, *a, **k): ...
+    async def configure_vm_as_baseimage(self, *a, **k): ...
+    async def list_snapshots(self, vmnode, vmid): ...
+    async def create_snapshot(self, *a, **k): ...
+    async def rollback_snapshot(self, *a, **k): ...
+    async def convert_to_template(self, *a, **k): ...
+    async def start_vnc(self, *a, **k): ...
+
+
+class FakeBackends:
+    """Like runtime.backends: get(name) gives a backend with a component"""
+
+    def __init__(self, **components):
+        self.components = components
+
+    def get(self, name):
+        if name in self.components:
+            return SimpleNamespace(component=self.components[name])
+        return None
+
+
+class ServicesTest(unittest.TestCase):
+    def tearDown(self):
+        set_services(None)
+
+    def test_services_hand_out_what_they_were_given(self):
+        hyp = FakeHypervisor()
+        services = Services(hypervisor=hyp)
+        self.assertIs(services.hypervisor, hyp)
+
+    def test_a_missing_service_is_reported_by_name_when_it_is_used(self):
+        services = Services()
+        for name in ("hypervisor", "containers", "host_network"):
+            with self.assertRaises(ServiceUnavailable) as caught:
+                getattr(services, name)
+            self.assertIn(name, str(caught.exception))
+        self.assertIsInstance(ServiceUnavailable("x"), LookupError)
+
+    def test_build_picks_the_components_of_the_registered_backends(self):
+        hyp = FakeHypervisor()
+        services = build_services(FakeBackends(vm=hyp))
+        self.assertIs(services.hypervisor, hyp)
+        with self.assertRaises(ServiceUnavailable):
+            services.containers
+
+    def test_a_component_of_the_wrong_kind_is_not_taken(self):
+        services = build_services(FakeBackends(vm=object()))
+        with self.assertRaises(ServiceUnavailable):
+            services.hypervisor
+
+    def test_set_services_overrides_what_get_services_returns(self):
+        fake = Services(hypervisor=FakeHypervisor())
+        set_services(fake)
+        self.assertIs(get_services(), fake)
+        self.assertEqual(get_services().hypervisor.node, "pve")
+
+    def test_without_a_runtime_and_without_set_the_error_is_clear(self):
+        set_services(None)
+        with mock.patch.object(module, "_runtime_backends", lambda: FakeBackends()):
+            with self.assertRaises(ServiceUnavailable):
+                get_services().hypervisor
+
+
+class RealAdaptersTest(unittest.TestCase):
+    """The real adapters are what the ports describe."""
+
+    def test_the_adapter_classes_provide_every_member_of_their_port(self):
+        for port, adapter, members in [
+            (Hypervisor, ApiProxmox, ("node", "host_ip", "vm_address", "list_vms")),
+            (
+                ContainerRuntime,
+                DockerRequest,
+                ("service_container_names", "start_container"),
+            ),
+            (HostNetwork, NodeController, ("assign_address", "allow_forwarding")),
+        ]:
+            for member in members:
+                self.assertTrue(
+                    hasattr(adapter, member), f"{adapter.__name__}.{member}"
+                )
+                self.assertTrue(hasattr(port, member), f"{port.__name__}.{member}")
+
+
+if __name__ == "__main__":
+    unittest.main()

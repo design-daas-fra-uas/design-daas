@@ -43,6 +43,9 @@ class ContainerRuntime(Protocol):
     """Builds images and runs containers. All methods are async and never block
     the event loop; an adapter hides its blocking SDK inside itself."""
 
+    def service_container_names(self) -> list[str]:
+        """Names of the service containers the runtime starts itself (guacd, ...)"""
+
     async def build_image(self, dockerfile: str, tag: str) -> CommandResult:
         """Build an image from a Dockerfile; stdout carries the build log"""
 

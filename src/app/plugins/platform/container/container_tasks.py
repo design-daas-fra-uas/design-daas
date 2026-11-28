@@ -2,8 +2,6 @@
 
 from dataclasses import asdict
 from enum import Enum
-from app.daas.common.enums import BackendName
-from app.daas.container.docker.DockerRequest import DockerRequest
 from app.daas.objects.object_instance import InstanceObject
 from app.qweb.common.common import TaskArgs
 from app.qweb.processing.processor import QwebResult
@@ -14,12 +12,12 @@ from app.daas.objects.object_container import (
 from app.daas.common.ctx import (
     create_response_url_start,
     create_response_url_stop,
-    get_backend_component,
     get_request_object,
     get_request_object_optional,
     log_task_arguments,
 )
 from app.daas.common.results import bad_request, ok
+from app.daas.services import get_services
 
 
 class ContainerTask(Enum):
@@ -99,7 +97,7 @@ async def image_list(args: TaskArgs) -> QwebResult:
     """Lists docker image"""
     # TODO: Add detailed sorting for users and daas objects
     log_task_arguments(args.ctx, args.req, args.info, args.user)
-    api = get_backend_component(args.ctx, BackendName.CONTAINER.value, DockerRequest)
+    api = get_services().containers
     reqargs = args.req.request_context.request_args.copy()
     detailed = reqargs.get("detailed", "") != ""
     infolist = await api.list_images(detailed)
@@ -133,7 +131,7 @@ async def container_list(args: TaskArgs) -> QwebResult:
     """Lists containers"""
     # TODO: Add detailed sorting for users and daas objects
     log_task_arguments(args.ctx, args.req, args.info, args.user)
-    api = get_backend_component(args.ctx, BackendName.CONTAINER.value, DockerRequest)
+    api = get_services().containers
     reqargs = args.req.request_context.request_args.copy()
     detailed = reqargs.get("detailed", "") != ""
     infolist = await api.list_containers(detailed)
@@ -145,7 +143,7 @@ async def container_logs(args: TaskArgs) -> QwebResult:
     """Returns container logs"""
     # TODO: Add detailed sorting for users and daas objects
     log_task_arguments(args.ctx, args.req, args.info, args.user)
-    api = get_backend_component(args.ctx, BackendName.CONTAINER.value, DockerRequest)
+    api = get_services().containers
     entity = get_request_object(args.ctx, "entity", ContainerObject)
     tag = await entity.get_container_tag()
     code, info, err = await api.container_logs(tag)
@@ -164,6 +162,6 @@ async def image_inspect(args: TaskArgs) -> QwebResult:
 async def daemon_info(args: TaskArgs) -> QwebResult:
     """Retrieves info from utilized docker daemon"""
     log_task_arguments(args.ctx, args.req, args.info, args.user)
-    api = get_backend_component(args.ctx, BackendName.CONTAINER.value, DockerRequest)
+    api = get_services().containers
     data = await api.daemon_info()
     return ok(data)

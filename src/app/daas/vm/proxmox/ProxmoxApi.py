@@ -63,6 +63,20 @@ class ApiProxmox(Loggable):
         )
         self.config_store = ProxmoxConfigStore(cfg_store)
 
+    @property
+    def node(self) -> str:
+        """The node the machines run on"""
+        return self.config_prox.node
+
+    @property
+    def host_ip(self) -> str:
+        """The address of the Proxmox host"""
+        return self.config_prox.hostIp
+
+    def vm_address(self, vmid: int) -> str:
+        """The address a machine gets on the instance network"""
+        return f"{self.config_prox.prefixip}.{vmid}"
+
     async def connection_test(self):
         """
         Tests connection of utilized backend-services

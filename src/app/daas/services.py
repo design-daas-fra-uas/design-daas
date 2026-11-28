@@ -1,0 +1,100 @@
+"""The services the domain uses, as ports.
+
+The domain asks for a *port* (`get_services().hypervisor`), not for a concrete
+adapter looked up by name. One place builds the services from the registered
+backends (`build_services`, called when the backend starts); tests replace them
+with `set_services(Services(hypervisor=fake))`.
+
+This is still an ambient lookup, not yet constructor injection: the object
+classes will receive their services explicitly when they are redesigned (step
+P7). Until then every access goes through this one typed seam.
+"""
+
+from typing import Any, Optional, Type, TypeVar
+
+from app.daas.common.enums import BackendName
+from app.daas.ports.container_runtime import ContainerRuntime
+from app.daas.ports.host_network import HostNetwork
+from app.daas.ports.hypervisor import Hypervisor
+
+T = TypeVar("T")
+
+
+class ServiceUnavailable(LookupError):
+    """A service was used that is not configured, or is not what the port needs"""
+
+
+class Services:
+    """The ports of the domain. A port that is not configured raises
+    ServiceUnavailable when it is used, so a lean install without a hypervisor
+    fails only where a hypervisor is really needed."""
+
+    def __init__(
+        self,
+        *,
+        hypervisor: Optional[Hypervisor] = None,
+        containers: Optional[ContainerRuntime] = None,
+        host_network: Optional[HostNetwork] = None,
+    ):
+        self._hypervisor = hypervisor
+        self._containers = containers
+        self._host_network = host_network
+
+    @property
+    def hypervisor(self) -> Hypervisor:
+        """Runs the virtual machines"""
+        return self._need("hypervisor", self._hypervisor)
+
+    @property
+    def containers(self) -> ContainerRuntime:
+        """Runs the containers"""
+        return self._need("containers", self._containers)
+
+    @property
+    def host_network(self) -> HostNetwork:
+        """Gives instances their address and network access"""
+        return self._need("host_network", self._host_network)
+
+    @staticmethod
+    def _need(name: str, service: Optional[T]) -> T:
+        if service is None:
+            raise ServiceUnavailable(f"The service '{name}' is not available")
+        return service
+
+
+def _component(backends: Any, name: BackendName, port: Type[T]) -> Optional[T]:
+    backend = backends.get(name.value)
+    component = getattr(backend, "component", None)
+    return component if isinstance(component, port) else None
+
+
+def build_services(backends: Any) -> Services:
+    """The composition root: the adapters of the registered backends as services"""
+    return Services(
+        hypervisor=_component(backends, BackendName.VM, Hypervisor),
+        containers=_component(backends, BackendName.CONTAINER, ContainerRuntime),
+        host_network=_component(backends, BackendName.NODE, HostNetwork),
+    )
+
+
+def _runtime_backends() -> Any:
+    from app.qweb.service.service_runtime import get_qweb_runtime
+
+    return get_qweb_runtime().backends
+
+
+_current: Optional[Services] = None
+
+
+def set_services(services: Optional[Services]) -> None:
+    """Sets the services (at start, and in tests); None forgets them"""
+    global _current
+    _current = services
+
+
+def get_services() -> Services:
+    """The services of the running backend (built from its backends on first use)"""
+    global _current
+    if _current is None:
+        _current = build_services(_runtime_backends())
+    return _current

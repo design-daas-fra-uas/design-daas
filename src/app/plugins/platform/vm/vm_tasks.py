@@ -3,18 +3,17 @@
 from enum import Enum
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.object_machine import MachineObject, get_empty_machine_object
-from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
 from app.qweb.common.common import TaskArgs
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.ctx import (
     create_response_url_start,
     create_response_url_stop,
-    get_backend_component,
     get_request_object,
     get_request_object_optional,
     log_task_arguments,
 )
 from app.daas.common.results import bad_request, ok
+from app.daas.services import get_services
 
 
 class VMTask(Enum):
@@ -161,8 +160,8 @@ async def vmlist(args: TaskArgs) -> QwebResult:
     """Configure dhcp"""
     # TODO: Add detailed sorting for users and daas objects
     log_task_arguments(args.ctx, args.req, args.info, args.user)
-    api = get_backend_component(args.ctx, "vm", ApiProxmox)
-    response, data = await api.list_vms(api.config_prox.node)
+    api = get_services().hypervisor
+    response, data = await api.list_vms(api.node)
     if response.status == 200 and "data" in data:
         return QwebResult(response.status, data["data"], 0, "")
     return QwebResult(response.status, {}, 0, "No data in api response")

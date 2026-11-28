@@ -3,12 +3,11 @@
 from dataclasses import dataclass
 from typing import Optional
 from app.daas.common.ctx import create_response_by_data_length
-from app.daas.common.enums import BackendName
-from app.daas.container.docker.DockerRequest import DockerRequest
 from app.daas.objects.base_object import DaasBaseObject
 from app.daas.objects.object_instance import InstanceObject
-from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_database
 from app.qweb.processing.processor import QwebResult
+from app.daas.services import get_services
 
 
 @dataclass(kw_only=True)
@@ -25,7 +24,7 @@ class ContainerBase(DaasBaseObject):
         """Start the application."""
         if not await self.verify_demand(userid):
             return None
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         tag = await self.get_container_tag()
         if await self.start_prepare(keep_connections):
             code, _, _ = await api.start_container(
@@ -41,7 +40,7 @@ class ContainerBase(DaasBaseObject):
         from app.daas.db.database import Database
 
         dbase = await get_database(Database)
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         if await self.stop_prepare(instance, force):
             tag = await self.get_container_tag()
             if instance.id_env is not None and instance.id_env != "":
@@ -54,14 +53,14 @@ class ContainerBase(DaasBaseObject):
 
     async def status_container(self) -> QwebResult:
         """Returns status information"""
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         tag = await self.get_container_tag()
         data = await api.inspect_image(tag)
         return await create_response_by_data_length(data, True)
 
     async def image_build(self) -> QwebResult:
         """Builds specified docker image"""
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         tag = await self.get_container_tag()
         code, str_out, str_err = await api.build_image(self.os_installer, tag)
         status = 200 if code == 0 else 400
@@ -69,7 +68,7 @@ class ContainerBase(DaasBaseObject):
 
     async def image_delete(self) -> QwebResult:
         """Deletes specified docker image"""
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         tag = await self.get_container_tag()
         code, str_out, str_err = await api.delete_image(tag)
         status = 200 if code == 0 else 400

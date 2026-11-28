@@ -1,11 +1,11 @@
 """Node Tasks"""
 
 from enum import Enum
-from app.daas.common.ctx import get_backend_component, get_request_object
-from app.daas.node.nodecontrol import NodeController
+from app.daas.common.ctx import get_request_object
 from app.daas.objects.object_instance import InstanceObject
 from app.qweb.common.common import TaskArgs
 from app.qweb.processing.processor import QwebResult
+from app.daas.services import get_services
 
 
 class NodeTask(Enum):
@@ -18,7 +18,7 @@ class NodeTask(Enum):
 async def configure_dhcp(args: TaskArgs) -> QwebResult:
     """Configure dhcp"""
     entity = get_request_object(args.ctx, "entity", InstanceObject)
-    nodecon = get_backend_component(args.ctx, "node", NodeController)
+    nodecon = get_services().host_network
     code, str_out, str_err = await nodecon.assign_address(
         entity.app.id_proxmox, entity.host
     )
@@ -28,7 +28,7 @@ async def configure_dhcp(args: TaskArgs) -> QwebResult:
 async def configure_iptables(args: TaskArgs) -> QwebResult:
     """Configure iptables"""
     entity = get_request_object(args.ctx, "entity", InstanceObject)
-    nodecon = get_backend_component(args.ctx, "node", NodeController)
+    nodecon = get_services().host_network
     code, str_out, str_err = await nodecon.allow_forwarding(entity.host)
     return _create_result(code, f"{str_out}{str_err}")
 

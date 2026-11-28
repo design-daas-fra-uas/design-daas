@@ -7,7 +7,6 @@ from app.daas.common.ctx import (
     create_response_by_data_attribute,
     create_response_by_exitstatus,
 )
-from app.daas.common.enums import BackendName
 from app.daas.objects.base_object import DaasBaseObject
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.config_factory import (
@@ -15,9 +14,8 @@ from app.daas.objects.config_factory import (
     create_args_post_install,
     create_args_pre_install,
 )
-from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
-from app.qweb.common.qweb_tools import get_backend_component
 from app.qweb.processing.processor import QwebResult
+from app.daas.services import get_services
 
 
 async def choose_template_root(ostype: str) -> str:
@@ -46,9 +44,9 @@ class MachineBase(DaasBaseObject):
         """Start the application."""
         if not await self.verify_demand(userid):
             return None
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
+        api = get_services().hypervisor
         if await self.start_prepare(keep_connections):
-            response, _ = await api.start_vm(api.config_prox.node, self.id_proxmox)
+            response, _ = await api.start_vm(api.node, self.id_proxmox)
             if response is not None and response.status == 200:
                 if await self.start_finalize(userid, object_mode=object_mode):
                     return await self._return_connected_instance(connect)
@@ -57,50 +55,50 @@ class MachineBase(DaasBaseObject):
     async def stop(self, instance: InstanceObject, force: bool) -> bool:
         """Stop and delete the instance."""
         # TODO: Handle pending tasks -> await taskman.stop_object_tasks(self.id)
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
+        api = get_services().hypervisor
         if await self.stop_prepare(instance, force):
-            await api.stop_vm(api.config_prox.node, instance.app.id_proxmox)
+            await api.stop_vm(api.node, instance.app.id_proxmox)
             return await self.stop_finalize(instance)
         return True
 
     async def vmtemplate_convert(self, disk: str) -> QwebResult:
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
+        api = get_services().hypervisor
         args = await create_args_config(self.id_proxmox, disk=disk)
         response, data = await api.convert_to_template(**args)
         return await create_response_by_exitstatus(data, response, False)
 
     async def vmsnapshot_create(self, snapname: str, desc: str) -> QwebResult:
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
+        api = get_services().hypervisor
         args = await create_args_config(self.id_proxmox, snapname=snapname, desc=desc)
         response, data = await api.create_snapshot(**args)
         return await create_response_by_exitstatus(data, response, False)
 
     async def vmsnapshot_list(self) -> QwebResult:
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
+        api = get_services().hypervisor
         args = await create_args_config(self.id_proxmox)
         response, data = await api.list_snapshots(**args)
         return await create_response_by_data_attribute(data, response)
 
     async def vmsnapshot_rollback(self, snapname: str) -> QwebResult:
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
+        api = get_services().hypervisor
         args = await create_args_config(self.id_proxmox, snapname=snapname)
         response, data = await api.rollback_snapshot(**args)
         return await create_response_by_exitstatus(data, response, False)
 
     async def vmconfig_get(self) -> QwebResult:
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
+        api = get_services().hypervisor
         args = await create_args_config(self.id_proxmox)
         response, data = await api.get_vm_config(**args)
         return await create_response_by_data_attribute(data, response)
 
     async def vmconfig_set_pre_install(self, args: dict) -> QwebResult:
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
+        api = get_services().hypervisor
         args = await create_args_pre_install(self.id_proxmox, args)
         response, data = await api.configure_vm_for_install(**args)
         return await create_response_by_exitstatus(data, response, False)
 
     async def vmconfig_set_post_install(self, args: dict) -> QwebResult:
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
+        api = get_services().hypervisor
         args = await create_args_post_install(self.id_proxmox, args)
         response, data = await api.configure_vm_as_baseimage(**args)
         return await create_response_by_exitstatus(data, response, False)

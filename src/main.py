@@ -4,6 +4,7 @@ import asyncio
 import logging
 from app.plugins.platform.extensions.extensions_plugin import ExtensionsPlugin
 from app.plugins.resources.admin.admin_plugin import AdminPlugin
+from app.daas.services import build_services, set_services
 from app.qweb.common.config import QwebConfig
 from app.qweb.logging.logging import LogTarget
 from app.qweb.service.service_runtime import get_qweb_runtime
@@ -65,6 +66,9 @@ async def _run_blocking():
     cfg = runtime_qweb.cfg_qweb
     _log("Load plugins")
     await _load_plugins(cfg)
+    # Composition root: the adapters of the started backends become the ports
+    # the domain uses (app/daas/services.py)
+    set_services(build_services(runtime_qweb.backends))
     _log("Start runtime")
     await runtime_qweb.start()
     _log("Stop backends")

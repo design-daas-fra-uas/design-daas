@@ -4,10 +4,10 @@ import os
 from dataclasses import dataclass
 from app.daas.common.enums import BackendName
 from app.daas.common.model import DaasObject
-from app.daas.container.docker.DockerRequest import DockerRequest
 from app.daas.objects.base_container import ContainerBase
 from app.daas.storage.filestore import Filestore
 from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.daas.services import get_services
 
 
 @dataclass(kw_only=True)
@@ -70,7 +70,7 @@ class ContainerPhase(ContainerBase):
         dbase = await get_database(Database)
         if await self.start_prepare(keep_connections) is False:
             self._log_error("start_prepare was not successful")
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         code, _, _ = await api.build_image(self.os_installer, self.id_docker)
         if code == 0:
             return await dbase.create_daas_object(self)

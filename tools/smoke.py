@@ -138,6 +138,12 @@ def run(args) -> int:
         data = client.daas("/vm/list")
         return f"{len(data.get('response_data') or [])} vm(s)"
 
+    def system_status():
+        data = client.daas("/monitoring/get_system_status")
+        status = data.get("response_data") or {}
+        names = [c["name"] for c in status.get("components", []) if c.get("state") != "up"]
+        return f"state {status.get('state')}" + (f", down: {names}" if names else "")
+
     def tasks_ok():
         client.daas("/tasks/status")
 
@@ -195,6 +201,8 @@ def run(args) -> int:
     step("backend accepts the token (/tasks/status)", tasks_ok)
     if args.check_vm:
         step("hypervisor answers (/vm/list, read-only)", vm_list)
+    if args.check_system:
+        step("system status (/monitoring/get_system_status, read-only)", system_status)
     if step(f"start {args.mode}", start):
         try:
             step("viewer page loads", viewer)
@@ -262,6 +270,8 @@ def fake_server(mode: str):
                 return
             if self.path == "/tasks/status":
                 self._ok(data={"running": [], "final": []})
+            elif self.path == "/monitoring/get_system_status":
+                self._ok(data={"state": "up", "components": [{"name": "daas", "state": "up"}]})
             elif self.path == "/vm/list":
                 self._ok(data=[{"vmid": 100}])
             elif self.path == "/phases/baseimage_start":
@@ -312,7 +322,7 @@ def selftest() -> int:
         args = argparse.Namespace(
             auth_url=f"{base}/auth", daas_url=base, user="u", password=password, client_id="test-client",
             scope="user", env_id="demo", env_name="demo", cafile=None, insecure=False, timeout=10,
-            task_wait=5, discover=False, check_vm=True, mode="baseimage" if mode == "ok-baseimage" else "environment",
+            task_wait=5, discover=False, check_vm=True, check_system=True, mode="baseimage" if mode == "ok-baseimage" else "environment",
         )
         print(f"--- selftest: {label}")
         code = run(args)
@@ -342,6 +352,7 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=60, help="seconds per request")
     ap.add_argument("--task-wait", type=int, default=120, help="seconds to wait for tasks to finish")
     ap.add_argument("--check-vm", action="store_true", help="also call /vm/list (read-only) to check the hypervisor")
+    ap.add_argument("--check-system", action="store_true", help="also call /monitoring/get_system_status (read-only, admin)")
     ap.add_argument("--discover", action="store_true", help="log in and list objects, then stop")
     ap.add_argument("--selftest", action="store_true", help="test this script against a fake server")
     args = ap.parse_args()

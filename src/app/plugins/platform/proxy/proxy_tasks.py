@@ -4,7 +4,6 @@ from dataclasses import asdict, dataclass
 from datetime import timedelta
 from enum import Enum
 from app.daas.common.model import GuacamoleConnection
-from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
 from quart import render_template, websocket
 from app.daas.common.ctx import (
     create_response_url_start,
@@ -30,6 +29,7 @@ from app.qweb.common.qweb_tools import get_backend_component, get_database
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.results import bad_request, forbidden, not_found, ok
+from app.daas.services import get_services
 
 
 class ProxyTask(Enum):
@@ -244,7 +244,7 @@ async def _update_connection_protocol(
 
     dbase = await get_database(Database)
     dirty = False
-    api = await get_backend_component(BackendName.VM, ApiProxmox)
+    api = get_services().hypervisor
 
     if args["contype"] is not None:
         if args["contype"] == "instvnc":
@@ -257,7 +257,7 @@ async def _update_connection_protocol(
         elif args["contype"] == "sysvnc":
             conn.protocol = "vnc"
             conn.port = 5900 + instance.app.id_proxmox
-            conn.hostname = api.config_prox.hostIp
+            conn.hostname = api.host_ip
             conn.user = instance.app.vnc_username
             conn.password = instance.app.vnc_password
             dirty = True

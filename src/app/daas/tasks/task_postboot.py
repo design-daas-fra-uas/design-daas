@@ -5,15 +5,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from app.daas.common.enums import BackendName
 from app.daas.common.model import DaasObject
-from app.daas.node.nodecontrol import NodeController
 from app.daas.objects.object_instance import InstanceObject
-from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
 from app.plugins.platform.messaging.messaging_backend import MessagingBackend
 from app.qweb.common.common import SystemTaskArgs
 from app.qweb.common.qweb_tools import get_backend, get_backend_component, get_database
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.results import bad_request, ok
+from app.daas.services import get_services
 
 
 @dataclass
@@ -118,11 +117,11 @@ class PostbootTask(Loggable):
     async def configure_connection(self, obj: DaasObject, inst: InstanceObject) -> bool:
         from app.daas.objects.object_machine import MachineObject
 
-        vmapi = await get_backend_component(BackendName.VM, ApiProxmox)
-        nodeapi = await get_backend_component(BackendName.NODE, NodeController)
+        vmapi = get_services().hypervisor
+        nodeapi = get_services().host_network
         instid = self.cfg.args.id_instance
         objid = obj.id_proxmox
-        node = vmapi.config_prox.node
+        node = vmapi.node
         pw = obj.vnc_password
         adr = inst.host
         if isinstance(obj, MachineObject):

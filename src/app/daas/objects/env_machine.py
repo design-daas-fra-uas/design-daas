@@ -3,14 +3,13 @@
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
-from app.daas.common.enums import BackendName
 from app.daas.common.model import Environment, File
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.phase_machine import MachinePhase
-from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
-from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.qweb.common.qweb_tools import get_database
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
+from app.daas.services import get_services
 
 
 @dataclass(kw_only=True)
@@ -144,10 +143,10 @@ class MachineEnvironmentBase(MachinePhase):
         from app.daas.db.database import Database
 
         dbase = await get_database(Database)
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
+        api = get_services().hypervisor
         if await self.env_start_prepare(env, userid, keep_connections):
             await self.set_extended_mode("env prepared")
-            response, _ = await api.start_vm(api.config_prox.node, self.id_proxmox)
+            response, _ = await api.start_vm(api.node, self.id_proxmox)
             if response is not None and response.status == 200:
                 if await self.env_start_finalize(
                     env, userid, object_mode, keep_connections

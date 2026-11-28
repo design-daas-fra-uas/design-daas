@@ -6,12 +6,12 @@ from typing import Optional
 
 from app.daas.common.enums import BackendName
 from app.daas.common.model import Environment
-from app.daas.container.docker.DockerRequest import DockerRequest
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.phase_container import ContainerPhase
 from app.daas.storage.filestore import Filestore
 from app.qweb.common.qweb_tools import get_backend_component, get_database
 from app.qweb.logging.logging import LogTarget, Loggable
+from app.daas.services import get_services
 
 
 @dataclass(kw_only=True)
@@ -35,7 +35,7 @@ class ContainerEnvironmentBase(ContainerPhase):
         from app.daas.db.database import Database
 
         dbase = await get_database(Database)
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         store = await get_backend_component(BackendName.FILE, Filestore)
         userid = args["id_owner"]
 
@@ -109,7 +109,7 @@ class ContainerEnvironmentBase(ContainerPhase):
         from app.daas.db.database import Database
 
         dbase = await get_database(Database)
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         store = await get_backend_component(BackendName.FILE, Filestore)
         userid = args["id_owner"]
         old = await self.env_get(env.name, args)
@@ -146,7 +146,7 @@ class ContainerEnvironmentBase(ContainerPhase):
         from app.daas.db.database import Database
 
         dbase = await get_database(Database)
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         store = await get_backend_component(BackendName.FILE, Filestore)
         instance_env = await dbase.get_instance_by_envid(env.id)
         if instance_env is not None and keep_connections is False:
@@ -170,7 +170,7 @@ class ContainerEnvironmentBase(ContainerPhase):
         from app.daas.db.database import Database
 
         dbase = await get_database(Database)
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         if await self.env_start_prepare(env, userid, keep_connections):
             environment_tag = await self.get_environment_tag(env.name)
             instance_env = await dbase.get_instance_by_envid(env.id)
@@ -212,7 +212,7 @@ class ContainerEnvironmentBase(ContainerPhase):
             await self.run_system_task_postboot(instance)
         else:
             if instance_env is not None:
-                api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+                api = get_services().containers
                 environment_tag = await self.get_environment_tag(env.name)
                 instance_env.host = await api.container_ip(environment_tag)
                 await instance_env.update()

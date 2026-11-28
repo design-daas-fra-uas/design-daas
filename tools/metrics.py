@@ -103,7 +103,7 @@ def python_metrics(repo: Path, with_pylint: bool) -> dict:
     if not app.is_dir():
         return {"python.found": 0}
     files = list(walk(app, (".py",)))
-    func_imports = locator = runtime = qresult = broad = 0
+    func_imports = locator = runtime = qresult = broad = ambient = 0
     daas_to_qweb = daas_to_plugins = 0
     big_files, big_classes, fat_classes, tests = [], [], [], 0
     bases: dict[str, list[str]] = {}
@@ -123,6 +123,7 @@ def python_metrics(repo: Path, with_pylint: bool) -> dict:
         v.visit(tree)
         func_imports += v.func_level_app_imports
         locator += v.calls.get("get_backend_component", 0) + v.calls.get("get_backend", 0)
+        ambient += v.calls.get("get_services", 0)
         runtime += v.calls.get("get_qweb_runtime", 0)
         if not (f.name.startswith("test_") or f.name == "results.py"):
             qresult += v.calls.get("QwebResult", 0)
@@ -147,6 +148,7 @@ def python_metrics(repo: Path, with_pylint: bool) -> dict:
     out["python.files"] = len(files)
     out["python.function_level_app_imports"] = func_imports
     out["python.service_locator_calls"] = locator
+    out["python.ambient_services_calls"] = ambient
     out["python.get_qweb_runtime_calls"] = runtime
     out["python.qwebresult_constructions"] = qresult
     out["python.domain_imports_qweb"] = daas_to_qweb
@@ -245,6 +247,7 @@ def frontend_metrics(repo: Path) -> dict:
 GOALS = {
     "python.function_level_app_imports": 0,
     "python.service_locator_calls": 0,
+    "python.ambient_services_calls": "0 in P7",
     "python.get_qweb_runtime_calls": 0,
     "python.qwebresult_constructions": "small",
     "python.domain_imports_qweb": 0,

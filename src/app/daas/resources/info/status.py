@@ -12,11 +12,9 @@ from dataclasses import asdict, dataclass
 
 import aiohttp
 
-from app.daas.common.enums import BackendName
-from app.daas.container.docker.DockerRequest import DockerRequest
-from app.qweb.common.qweb_tools import get_backend_component
 from app.qweb.common.tomlfile import read_toml_with_local
 from app.qweb.logging.logging import LogTarget, Loggable
+from app.daas.services import get_services
 
 # Container of the frontend (installer/frontend/docker-compose.yml)
 FRONTEND_CONTAINER = "daas-frontend"
@@ -78,7 +76,7 @@ class SystemStatusTool(Loggable):
         return ComponentStatus("auth", "service", state, f"actuator health {health}")
 
     async def _container_status(self) -> list[ComponentStatus]:
-        docker = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        docker = get_services().containers
         names = docker.service_container_names() + [FRONTEND_CONTAINER]
         result = []
         for name in names:

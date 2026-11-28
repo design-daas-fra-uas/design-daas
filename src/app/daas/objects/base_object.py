@@ -7,9 +7,7 @@ from datetime import datetime
 from typing import Optional
 from app.daas.common.enums import BackendName
 from app.daas.common.model import DaasObject, Environment, RessourceInfo
-from app.daas.container.docker.DockerRequest import DockerRequest
 from app.daas.objects.object_instance import InstanceObject
-from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
 from app.plugins.platform.phases.enums import PhasesSystemTask
 from app.qweb.common.qweb_tools import (
     get_backend_component,
@@ -21,6 +19,7 @@ from app.qweb.processing.processor import QwebResult
 from app.qweb.service.service_context import ServiceComponent
 from app.qweb.service.service_tasks import QwebTaskManager, ScheduledTask
 from app.daas.common.results import bad_request, ok
+from app.daas.services import get_services
 
 # Globals
 EXCLUDED_PROPERTIES = [
@@ -126,15 +125,15 @@ class DaasBaseObject(DaasObject):
 
         dbase = await get_database(Database)
         if self.is_container():
-            api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+            api = get_services().containers
             container_name = await self.get_container_tag()
             if env is not None:
                 container_name = await self.get_environment_tag(env.name)
             adr = await api.container_ip(container_name)
         else:
-            api = await get_backend_component(BackendName.VM, ApiProxmox)
+            api = get_services().hypervisor
             container_name = ""
-            adr = f"{api.config_prox.prefixip}.{self.id_proxmox}"
+            adr = api.vm_address(self.id_proxmox)
         instance = self._create_new_instance(
             app=self,
             env=env,
@@ -207,8 +206,8 @@ class DaasBaseObject(DaasObject):
         return False
 
     async def _delete_vm(self) -> bool:
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
-        node = api.config_prox.node
+        api = get_services().hypervisor
+        node = api.node
         resp, data = await api.delete_vm(node, self.id_proxmox)
         if resp is not None and resp.status == 200 and data.get("exitstatus") == "OK":
             return True
@@ -224,7 +223,7 @@ class DaasBaseObject(DaasObject):
         return False
 
     async def _delete_image(self) -> bool:
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         tag = await self.get_container_tag()
         # A container can run without an instance row (e.g. after a backend
         # restart), so baseimage_delete did not stop it; it is named after the

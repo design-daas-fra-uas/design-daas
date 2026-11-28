@@ -7,23 +7,23 @@ from app.daas.common.ctx import remove_args
 from app.daas.common.enums import BackendName
 from app.daas.common.model import GuacamoleConnection
 from app.daas.proxy.proxy_registry import ProxyRegistry
-from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
 from app.qweb.common.qweb_tools import get_backend_component, get_database
+from app.daas.services import get_services
 
 DEFAULT_INSTANCE_RESOLUTION = "1280x800"
 
 
 async def create_args_config(id_proxmox: int, **kwargs) -> dict:
-    api = await get_backend_component(BackendName.VM, ApiProxmox)
+    api = get_services().hypervisor
     args = kwargs
-    args["vmnode"] = api.config_prox.node
+    args["vmnode"] = api.node
     args["vmid"] = id_proxmox
     return args
 
 
 async def create_args_pre_install(id_proxmox: int, args: dict) -> dict:
-    api = await get_backend_component(BackendName.VM, ApiProxmox)
-    args["vmnode"] = api.config_prox.node
+    api = get_services().hypervisor
+    args["vmnode"] = api.node
     args["vmid"] = id_proxmox
     args["ostype"] = args["os_type"]
     args["ceph_pool"] = False
@@ -33,8 +33,8 @@ async def create_args_pre_install(id_proxmox: int, args: dict) -> dict:
 
 
 async def create_args_post_install(id_proxmox: int, args: dict) -> dict:
-    api = await get_backend_component(BackendName.VM, ApiProxmox)
-    args["vmnode"] = api.config_prox.node
+    api = get_services().hypervisor
+    args["vmnode"] = api.node
     args["vmid"] = id_proxmox
     return await remove_args(args, ["id", "timestamp", "counter"])
 
@@ -145,12 +145,12 @@ async def __get_empty_connection_dict(
     instance_ip = hostname
     protocol = "vnc"
     if contype == "sysvnc":
-        vmapi = await get_backend_component(BackendName.VM, ApiProxmox)
+        vmapi = get_services().hypervisor
         user = instance.app.vnc_username
         password = instance.app.vnc_password
         protocol = "vnc"
         port = instance.app.vnc_port_system
-        adr = f"{vmapi.config_prox.hostIp}"
+        adr = f"{vmapi.host_ip}"
     elif contype == "rdp":
         user = instance.app.os_username
         password = instance.app.os_password

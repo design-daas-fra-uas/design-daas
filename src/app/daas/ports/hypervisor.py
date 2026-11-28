@@ -28,6 +28,17 @@ class Hypervisor(Protocol):
     `vmnode` is the node the machine lives on; `vmid` the id of the machine.
     """
 
+    @property
+    def node(self) -> str:
+        """The node the machines run on"""
+
+    @property
+    def host_ip(self) -> str:
+        """The address of the host that runs the hypervisor"""
+
+    def vm_address(self, vmid: int) -> str:
+        """The address a machine gets on the instance network"""
+
     async def list_vms(self, vmnode: str) -> Reply:
         """All machines of the node"""
 

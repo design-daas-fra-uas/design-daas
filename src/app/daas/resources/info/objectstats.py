@@ -4,11 +4,8 @@ import logging
 from dataclasses import asdict, dataclass
 from enum import Enum
 from typing import Optional
-from app.daas.common.enums import BackendName
-from app.daas.container.docker.DockerRequest import DockerRequest
 from app.daas.ports.container_runtime import ContainerInfo
-from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
-from app.qweb.common.qweb_tools import get_backend_component
+from app.daas.services import get_services
 
 
 class StatisticType(Enum):
@@ -306,12 +303,11 @@ class ObjectStats:
     ) -> list[SystemInfoProxmoxMachine]:
         """Enumerates all proxmox objects"""
 
-        api = await get_backend_component(BackendName.VM, ApiProxmox)
-        cfg = api.config_prox
+        api = get_services().hypervisor
         result: list[SystemInfoProxmoxMachine] = []
 
         # Obtain backend data
-        response, data = await api.list_vms(cfg.node)
+        response, data = await api.list_vms(api.node)
         if response is not None and response.status == 200 and "data" in data:
             vmlist = data["data"]
             for sysobject in vmlist:
@@ -353,7 +349,7 @@ class ObjectStats:
         self, detailed: bool
     ) -> list[SystemInfoDockerContainer]:
         """Enumerates container objects"""
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         result: list[SystemInfoDockerContainer] = []
         conlist: list[ContainerInfo] = await api.list_containers(detailed)
         for sysobject in conlist:
@@ -403,7 +399,7 @@ class ObjectStats:
         self, container: list[SystemInfoDockerContainer], detailed: bool
     ) -> list[SystemInfoDockerImage]:
         """Enumerates image objects"""
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         result: list[SystemInfoDockerImage] = []
         imglist = await api.list_images(detailed)
         if len(imglist) > 0:

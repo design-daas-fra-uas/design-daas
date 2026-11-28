@@ -55,6 +55,13 @@ Versioning](https://semver.org/).
   Java auth service (own service login, renewal a minute before it ends, one retry when the service rejects it) and
   `CachingAuthClient` is a wrapper that reuses allow/deny answers for 30 seconds and never caches errors. Requests and decisions are
   unchanged; 33 tests against a fake auth service pin them down, including the exact login form and headers.
+- Added `Services` (`app/daas/services.py`): the domain now asks for a port (`get_services().hypervisor`, `.containers`,
+  `.host_network`) instead of looking a concrete adapter up by name and type (`get_backend_component(BackendName.VM, ApiProxmox)`).
+  `main.py` builds the services once the backends are started; a service that is not configured raises `ServiceUnavailable` where it
+  is used; tests replace services with `set_services(...)`. 48 lookups in 16 files were moved (VM, container, node); the callers
+  read `hypervisor.node`, `.host_ip` and `.vm_address(vmid)` instead of the Proxmox config. A first test runs the system status code
+  against a fake container runtime.
+- `tools/smoke.py --check-system` also calls `/monitoring/get_system_status` (read-only, admin).
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).
 

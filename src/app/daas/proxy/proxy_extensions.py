@@ -9,7 +9,6 @@ from quart import Websocket
 from quart.utils import run_sync
 from app.daas.adapter.adapter_ssh import SshAdapter
 from app.daas.common.enums import BackendName
-from app.daas.container.docker.DockerRequest import DockerRequest
 from app.daas.proxy.proxy_registry import ProxyRegistry
 from app.plugins.platform.messaging.messaging_backend import MessagingBackend
 from app.qweb.common.qweb_tools import get_backend, get_backend_component, get_database
@@ -17,6 +16,7 @@ from app.qweb.logging.logging import LogTarget, Loggable
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.common.model import GuacamoleConnection
 from app.daas.proxy.guacamole_proxy import SocketTuple, WebsocketStats
+from app.daas.services import get_services
 
 
 @dataclass
@@ -277,7 +277,7 @@ class ProxyExtensions(Loggable):
 
     async def _get_service_ip(self, update: bool) -> str:
         """Returns ip of configured  service container"""
-        api = await get_backend_component(BackendName.CONTAINER, DockerRequest)
+        api = get_services().containers
         result = await api.container_ip(self.config.service_container)
         if update is True:
             self.config.service_ip = result
