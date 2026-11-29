@@ -1,14 +1,6 @@
 # Docker. Read by ContainerPlugin -> DockerRequestConfig / DockerServicesConfig
 # (app/daas/container/docker/DockerRequest.py).
 
-[container_request]
-# Address of the host on vmbr0 as seen by containers.
-# Default only: the installer writes the host value to config/local/ (see README.md)
-host = "192.168.123.11"
-# Wait after starting the service containers (ms, 0 = no wait)
-wait_services_ms = 0
-logrequest = true
-
 [service_containers]
 # Containers the backend (re)starts on startup and stops on shutdown.
 # Each entry: [IMAGE, CONTAINER_NAME, [OPTIONS], CPUS, MEMORY_BYTES]
@@ -47,7 +39,7 @@ service_containers = [
     2147483648,  # 2 GiB
   ],
   # Extensions: CUPS (631) and printer websocket (8010), reached on the
-  # container's own IP (extensions.toml service_ip); no host ports, so they
+  # container's own IP (looked up at runtime); no host ports, so they
   # never clash with a CUPS on the host
   [
     "daas-0-extensions",

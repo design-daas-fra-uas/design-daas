@@ -4,7 +4,6 @@ Provide state management via the ``Database`` class.
 
 from __future__ import annotations
 import logging
-from app.daas.common.enums import ConfigFile, ConfigSections
 from app.daas.db.db_samples import SampleRegistry, SampleRegistryConfig
 from app.daas.objects.object_application import ApplicationObject
 from app.kernel.logging import LogTarget
@@ -52,7 +51,7 @@ class Database(
         that are known to be available for a demo.
         """
 
-        cfg = await self._get_config_samples()
+        cfg = SampleRegistryConfig()
         logger = logging.getLogger(LogTarget.DB.value)
         registry = SampleRegistry(cfg=cfg)
 
@@ -81,7 +80,3 @@ class Database(
                 if not await self.get_application(testapp.id):
                     logger.info("Import application: %s (%s)", testapp.name, testapp.id)
                     await self.create_application(testapp)
-
-    async def _get_config_samples(self) -> SampleRegistryConfig:
-        dictconf = await self._get_config(ConfigFile.DB.value)
-        return SampleRegistryConfig(**dictconf[ConfigSections.SAMPLES.value])

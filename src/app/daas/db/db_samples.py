@@ -16,9 +16,10 @@ DATA_DIR = Path(__file__).resolve().parents[3] / "data"
 class SampleRegistryConfig:
     """Config for SampleRegistry"""
 
-    shared_owner: int
-    default_owner: int
-    default_resolution: str
+    # 0 is the owner of everything that is shared
+    shared_owner: int = 0
+    default_owner: int = 0
+    default_resolution: str = "max"
 
 
 class SampleRegistry:

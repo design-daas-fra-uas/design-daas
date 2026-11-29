@@ -130,7 +130,7 @@ class FakeDocker:
 def make_request(fake: FakeDocker, services=None) -> DockerRequest:
     with mock.patch.object(module.docker, "from_env", return_value=fake):
         req = DockerRequest(
-            DockerRequestConfig("127.0.0.1", 0, False),
+            DockerRequestConfig(),
             DockerServicesConfig(services or []),
         )
     req._log_info = req._log_error = lambda *a, **k: None

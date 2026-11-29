@@ -39,7 +39,6 @@ restart the backend (nginx is only reloaded).
 | `src/config/local/qweb.toml` | public address (`hostproto/hostip/hostport`) from `DAAS_PUBLIC_URL` |
 | `src/config/local/proxy.toml` | viewer address from `DAAS_PUBLIC_URL` |
 | `src/config/local/vm.toml` | node `HOST_NAME`, bridge addresses `192.168.{123,223,100,200}.HOST_NUMBER`, uplink `NET_DEVICE` (not with `STANDALONE`), `PVE_API_PASSWORD` |
-| `src/config/local/container.toml` | host address for the containers |
 | `src/config/local/auth.toml` | login through the auth service (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `OAUTH_CLIENT_ID`) |
 | `src/config/local/db.toml` | `DAAS_DB_PASSWORD` |
 | Proxmox user `daas@pve` | created with the Administrator role when missing; its password is set to `PVE_API_PASSWORD` when that does not log in |

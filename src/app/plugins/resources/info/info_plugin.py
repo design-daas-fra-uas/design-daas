@@ -1,7 +1,6 @@
 """Info plugin"""
 
 from app.qweb.service.service_plugin import LoadOrder, PluginBase
-from app.daas.common.enums import ConfigFile, ConfigSections
 from app.daas.resources.info.config import SysteminfoConfig
 from app.plugins.resources.info.info_backend import InfoBackend
 from app.plugins.resources.info.info_tasks import (
@@ -26,8 +25,7 @@ class InfoPlugin(PluginBase):
     """Info plugin"""
 
     def __init__(self):
-        cfgfile_db = self.read_toml_file(ConfigFile.INFO)
-        self.cfg = SysteminfoConfig(**cfgfile_db[ConfigSections.INFO_SYS.value])
+        self.cfg = SysteminfoConfig()
         self.backend = InfoBackend(self.cfg)
         self.systasks = []
         self.apitasks = [

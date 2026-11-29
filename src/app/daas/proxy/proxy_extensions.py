@@ -19,15 +19,19 @@ from app.daas.services import get_services
 class ProxyExtensionsConfig:
     """Config for ProxyExtensions"""
 
-    displayname: str
-    prefix_printer_user: str
-    service_ip: str
-    service_port_cups: int
-    service_port_audio: int
-    service_port_printer: int
-    service_proto_printer: str
-    service_container: str
-    update_service_ip: bool
+    # These belong to the extensions container (installer/extensions), not to a site
+    displayname: str = "design-printer"
+    prefix_printer_user: str = "printer"
+    # Address of the extensions container; empty = look it up at runtime
+    service_ip: str = ""
+    update_service_ip: bool = True
+    # Name in the service containers of container.toml
+    service_container: str = "daas-0-extensions"
+    service_port_cups: int = 631
+    service_port_printer: int = 8010
+    service_proto_printer: str = "ws://"
+    # Port of the microphone listener inside the instance (nc -l 8080)
+    service_port_audio: int = 8080
 
 
 class ProxyExtensions(Loggable):

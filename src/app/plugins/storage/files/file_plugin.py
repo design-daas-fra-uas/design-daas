@@ -1,6 +1,6 @@
 """VM plugin"""
 
-from app.daas.common.enums import ConfigFile, ConfigSections
+from app.qweb.service.service_runtime import get_qweb_runtime
 from app.daas.storage.filestore import FilestoreConfig
 from app.plugins.storage.files.file_backend import FileBackend
 from app.plugins.storage.files.file_tasks import (
@@ -32,9 +32,8 @@ class FilePlugin(PluginBase):
     def __init__(
         self,
     ):
-        cfgfile_db = self.read_toml_file(ConfigFile.FILE)
-        self.cfg_storage = FilestoreConfig(
-            **cfgfile_db[ConfigSections.FILES_STORE.value]
+        self.cfg_storage = FilestoreConfig.under(
+            get_qweb_runtime().cfg_qweb.sys.data_path
         )
         self.backend = FileBackend(self.cfg_storage)
         self.systasks = []

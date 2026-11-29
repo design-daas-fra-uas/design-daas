@@ -196,12 +196,6 @@ viewer_host = $(toml_string "$PUBLIC_HOST")
 viewer_port = $PUBLIC_PORT
 EOF
 
-write_file "$LOCAL_FOLDER/container.toml" 600 <<EOF
-$LOCAL_HEADER
-[container_request]
-host = "192.168.123.$IP_PART"
-EOF
-
 write_file "$LOCAL_FOLDER/vm.toml" 600 <<EOF
 $LOCAL_HEADER
 [vm_rest]

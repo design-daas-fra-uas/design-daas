@@ -22,6 +22,7 @@ from app.plugins.platform.container.container_tasks import (
     image_inspect,
     image_list,
 )
+from app.qweb.common.config import config_from_section
 from app.qweb.service.service_plugin import LoadOrder, PluginBase
 
 
@@ -32,8 +33,10 @@ class ContainerPlugin(PluginBase):
         self,
     ):
         cfgfile_db = self.read_toml_file(ConfigFile.CONTAINER)
-        self.cfg_request = DockerRequestConfig(
-            **cfgfile_db[ConfigSections.CONTAINER_REQUEST.value]
+        self.cfg_request = config_from_section(
+            DockerRequestConfig,
+            cfgfile_db.get(ConfigSections.CONTAINER_REQUEST.value, {}),
+            retired=("host", "logrequest"),
         )
         self.cfg_services = DockerServicesConfig(
             **cfgfile_db[ConfigSections.CONTAINER_SERVICES.value]

@@ -14,19 +14,6 @@ from app.qweb.service.service_tasks import QwebTaskManager, ScheduledTask
 from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 
-# Globals
-EXCLUDED_PROPERTIES = [
-    "id_proxmox",
-    "stateinfo",
-    "os_password",
-    "os_username",
-    "vnc_username",
-    "vnc_password",
-    "vnc_port_instance",
-    "vnc_port_system",
-]
-
-
 # Answer when verify_demand refuses a new object or instance
 LIMIT_REACHED = "Resource limit reached"
 

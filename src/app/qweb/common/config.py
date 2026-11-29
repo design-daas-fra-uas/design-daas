@@ -127,6 +127,12 @@ class QwebAuthenticatorConfig:
     enable_logging: bool = False
 
 
+def config_from_section(cls, section: dict, retired: tuple = ()):
+    """`cls(**section)` without the retired keys (written by older installers); a key
+    that never existed is still an error, so a typo does not go unnoticed"""
+    return cls(**{k: v for k, v in section.items() if k not in retired})
+
+
 # Keys of earlier versions of auth.toml. They are ignored (a config/local/auth.toml written by an
 # older installer still has some of them), and the section [auth.local] is gone with the local mode.
 RETIRED_AUTH_KEYS = (

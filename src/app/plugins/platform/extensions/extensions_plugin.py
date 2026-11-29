@@ -1,6 +1,5 @@
 """Extensions plugin"""
 
-from app.daas.common.enums import ConfigFile, ConfigSections
 from app.daas.proxy.proxy_extensions import ProxyExtensionsConfig
 from app.qweb.service.service_plugin import LoadOrder, PluginBase
 from app.plugins.platform.extensions.extensions_routes import handler
@@ -18,10 +17,7 @@ class ExtensionsPlugin(PluginBase):
     def __init__(
         self,
     ):
-        cfgfile_ext = self.read_toml_file(ConfigFile.EXTENSIONS)
-        self.cfg_proxy = ProxyExtensionsConfig(
-            **cfgfile_ext[ConfigSections.EXTENSIONS.value]
-        )
+        self.cfg_proxy = ProxyExtensionsConfig()
         self.backend = ExtensionsBackend(self.cfg_proxy)
         self.systasks = []
         self.apitasks = [

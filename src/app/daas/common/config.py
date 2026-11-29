@@ -5,17 +5,19 @@ from dataclasses import dataclass
 class DatabaseConfig:
     """Config for databases"""
 
-    data_path: str
-    db_name: str
-    db_user: str
-    db_pass: str
-    db_host: str
-    db_port: int
-    db_type: str
-
+    # "postgres" (the daas-0-postgres container) or "sqlite" (a file in data_path)
+    db_type: str = "postgres"
+    db_name: str = "mergedb"
+    db_user: str = "postgres"
+    db_pass: str = ""
+    db_host: str = "127.0.0.1"
+    db_port: int = 5432
+    # Insert the sample objects and applications on startup (missing ones only)
+    include_samples: bool = False
+    # Folder of the sqlite file, relative to the data folder
+    data_path: str = "db"
+    # Print every SQL statement
     enable_echo: bool = False
-
-    include_samples: bool
 
 
 @dataclass

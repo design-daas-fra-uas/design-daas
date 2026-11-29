@@ -44,9 +44,8 @@ class DockerServicesConfig:
 class DockerRequestConfig:
     """A configuration for the DockerRequest component"""
 
-    host: str
-    wait_services_ms: int
-    logrequest: bool
+    # Wait after starting the service containers (ms, 0 = no wait)
+    wait_services_ms: int = 0
 
 
 class DockerRequest(Loggable):
@@ -66,8 +65,7 @@ class DockerRequest(Loggable):
     def __repr__(self):
         return (
             f"{self.__class__.__qualname__}"
-            f"(host={self.config.host},"
-            f"logrequest={self.config.logrequest})"
+            f"(wait_services_ms={self.config.wait_services_ms})"
         )
 
     def __connect(self):

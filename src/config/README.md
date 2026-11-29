@@ -3,9 +3,9 @@
 One TOML file per plugin area. The backend reads them once at startup
 (`main.py` → plugin `__init__`), so restart `daas.service` after a change.
 
-**Every key is required.** Each section is passed as `Dataclass(**section)`,
-so a missing or extra key stops the plugin from loading. To add or remove a
-key, change the matching dataclass too (see the header of each file).
+A file only has to hold what a site changes: a key that is missing uses the
+default of the matching dataclass (see the header of each file). A key the
+dataclass does not know stops the plugin from loading, so a typo is noticed.
 
 Relative paths are resolved against `src/` (the working directory of the
 backend), except `logging.toml log_dir` and the docker `-v` volumes in
@@ -16,16 +16,13 @@ backend), except `logging.toml log_dir` and the docker `-v` volumes in
 | `qweb.toml` | runtime (`ConfigReader`) | HTTP server, TLS, CORS, folders |
 | `logging.toml` | runtime (`LoggerConfig`) | log files and log targets |
 | `auth.toml` | `AuthPlugin` | where the auth service is, how the backend logs in to it |
-| `db.toml` | `DatabasePlugin` | postgres / sqlite, sample data |
-| `container.toml` | `ContainerPlugin` | Docker, service containers started by the backend |
+| `db.toml` | `DatabasePlugin` | postgres / sqlite connection, sample data on or off |
+| `container.toml` | `ContainerPlugin` | the service containers started by the backend |
 | `vm.toml` | `VmPlugin` | Proxmox API, node, storages, network bridges |
 | `node.toml` | `NodePlugin` | dnsmasq DHCP entries, local SSH |
 | `messaging.toml` | `MessagingPlugin` / `InstancePlugin` | RabbitMQ + SSH to instances |
 | `proxy.toml` | `ProxyPlugin` | guacd, viewer URL, reconnect timings |
-| `extensions.toml` | `ExtensionsPlugin` | printing + microphone container |
-| `files.toml` | `FilePlugin` | local folders, desktop image Dockerfiles |
 | `ceph.toml` | `CephPlugin` | CephFS mounts (disabled by default) |
-| `info.toml` | `InfoPlugin` | which VMs/images/containers count as DaaS |
 | `limits.toml` | `LimitPlugin` | system-wide and per-user resource limits |
 
 ## Local overrides: `config/local/` (not in git)
@@ -47,7 +44,6 @@ Manual edits in `config/local/` are overwritten on the next
 |---|---|---|
 | `local/qweb.toml` | `[template_args] hostproto`, `hostip`, `hostport` | scheme, host, port of `DAAS_PUBLIC_URL` |
 | `local/proxy.toml` | `[viewer] viewer_protocol`, `viewer_host`, `viewer_port` | scheme, host, port of `DAAS_PUBLIC_URL` |
-| `local/container.toml` | `[container_request] host` | `192.168.123.HOST_NUMBER` |
 | `local/vm.toml` | `[vm_rest] apipass` | `PVE_API_PASSWORD` (Proxmox account `daas@pve`) |
 | | `[vm_api] node`, `hostIp` | `HOST_NAME`, `192.168.123.HOST_NUMBER` |
 | | `[vm_api] bridge_cidr_{daas,inst,ceph,cluster}` | `192.168.{123,223,100,200}.HOST_NUMBER/24` |

@@ -37,10 +37,9 @@ Ubuntu 24.04 with:
 - The **DaaS backend starts it** on its own start and stops it on its stop
   (`[service_containers]` in `src/config/container.toml`). No host ports:
   the backend and the instances reach CUPS (631) and the printer
-  websocket (8010) on the container's own IP (looked up at runtime,
-  `service_ip` in `src/config/extensions.toml`), so a CUPS on the host
+  websocket (8010) on the container's own IP (looked up at runtime), so a CUPS on the host
   (e.g. from a desktop install) never clashes with it.
-- Settings in `src/config/extensions.toml`: printer name prefix
+- Settings in the code (`ProxyExtensionsConfig`): printer name prefix
   (`printer` + user id), ports, display name of the printer in the
   instances (`design-printer`).
 - When a user opens a session, the backend creates `printer<user id>`

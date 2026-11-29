@@ -1,14 +1,10 @@
-# Database. Read by DatabasePlugin -> DatabaseConfig (app/daas/common/config.py)
-# and Database -> SampleRegistryConfig (app/daas/db/db_samples.py).
-
+# Database. Read by DatabasePlugin -> DatabaseConfig (app/daas/common/config.py).
+# A key that is missing uses the default of DatabaseConfig.
 [db]
-# "postgres" (db_* settings below, the daas-0-postgres container) or "sqlite"
-# (file data_path/sqlite/<db_name>.sqlite3)
+# "postgres" (the daas-0-postgres container, connection below) or "sqlite"
+# (file data/db/sqlite/<db_name>.sqlite3, for a machine without Docker)
 db_type = "postgres"
-# Relative to qweb.toml [sys] data_path (src/data/db)
-data_path = "db"
-enable_echo = false
-# Insert the sample objects/apps of [samples] on startup (missing ones only)
+# Insert the sample objects and applications on startup (missing ones only)
 include_samples = true
 # PostgreSQL connection as the superuser postgres (may only log in from this
 # host, see installer/postgres); the password comes from DAAS_DB_PASSWORD
@@ -17,9 +13,3 @@ db_user = "postgres"
 db_pass = ""  # set by the installer in config/local/db.toml (not in git)
 db_host = "127.0.0.1"
 db_port = 5432
-
-[samples]
-# Owners and screen resolution of the sample objects (db.include_samples)
-shared_owner = 0
-default_owner = 0
-default_resolution = "max"

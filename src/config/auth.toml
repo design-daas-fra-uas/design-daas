@@ -4,7 +4,7 @@
 # (app/qweb/common/config.py). A key that is missing uses the default shown here.
 [auth]
 # Check the TLS certificate of the auth service (only matters for https)
-enable_verify_tls = true
+enable_verify_tls = false
 # Log requests to the auth service and every ownership check
 enable_logging = false
 

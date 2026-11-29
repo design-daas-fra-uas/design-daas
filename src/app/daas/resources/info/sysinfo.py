@@ -17,6 +17,7 @@ from app.daas.resources.info.objectstats import (
     SystemInfoProxmoxMachine,
 )
 from app.kernel.logging import LogTarget, Loggable
+from app.daas.services import get_services
 
 
 @dataclass
@@ -120,11 +121,10 @@ class Systeminfo(Loggable):
         result: list[SystemInfoDockerImage] = []
         contlist = await self.objtool.enumerate_container(detailed)
         imagelist = await self.objtool.enumerate_images(contlist, detailed)
+        known_images = self._known_images()
         for single in imagelist:
             obj = await self.dbase.get_daas_object_by_docker_id(single.name)
-            resp = await self.create_daas_response(
-                single, obj, self.config.known_daas_images
-            )
+            resp = await self.create_daas_response(single, obj, known_images)
             if await self.check_filter(resp, only_daas, only_user):
                 result.append(single)
         return result
@@ -162,14 +162,20 @@ class Systeminfo(Loggable):
         result: list[dict] = []
         contlist = await self.objtool.enumerate_container(detailed)
         imagelist = await self.objtool.enumerate_images(contlist, detailed)
+        known_images = self._known_images()
         for single in imagelist:
             obj = await self.dbase.get_daas_object_by_docker_id(single.name)
-            resp = await self.create_daas_response(
-                single, obj, self.config.known_daas_images
-            )
+            resp = await self.create_daas_response(single, obj, known_images)
             if await self.check_filter(resp, only_daas, only_user):
                 result.append(asdict(resp))
         return result
+
+    def _known_images(self) -> list:
+        """The service containers of container.toml and the desktop images"""
+        return (
+            get_services().containers.service_container_names()
+            + self.config.known_daas_images
+        )
 
     async def create_daas_response(
         self,
