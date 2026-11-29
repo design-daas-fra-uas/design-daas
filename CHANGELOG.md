@@ -91,6 +91,7 @@ Versioning](https://semver.org/).
   `SharedObjectMixin` (`objects/shared.py`) and `ObjectApiMixin`; each object class keeps a one-line `__repr__` that points at the
   shared one (a dataclass would replace an inherited one).
 - The configuration steps of container and machine objects (`configure_applist/tasklist/target`, `execute_tasks`, `execute_task`) are written once in `objects/config_shared.py`; the differences that exist stay as per-class settings. A failed task is now logged for containers too.
+- `start` and `stop` of container and machine objects are written once (`DaasBaseObject`); a container or VM only says how to start and stop its workload (`_start_workload`, `_stop_workload`).
 - `tools/smoke.py --check-system` also calls `/monitoring/get_system_status` (read-only, admin).
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).
