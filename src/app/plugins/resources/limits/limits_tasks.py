@@ -2,14 +2,12 @@
 
 from dataclasses import asdict
 from enum import Enum
-from app.daas.common.enums import BackendName
 from app.daas.common.model import RessourceInfo
-from app.daas.resources.limits.ressource_limits import RessourceLimits
 from app.qweb.common.common import TaskArgs
-from app.qweb.common.qweb_tools import get_backend_component
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.ctx import get_request_object_optional, log_task_arguments
 from app.daas.common.results import bad_request, ok
+from app.daas.services import get_services
 
 
 class LimitTask(Enum):
@@ -43,7 +41,7 @@ async def limit_put(args: TaskArgs) -> QwebResult:
         reqargs["mem_max"],
         reqargs["dsk_max"],
     )
-    limiter = await get_backend_component(BackendName.LIMITS, RessourceLimits)
+    limiter = get_services().limits
     await limiter.put_user_limit(reqargs["id_owner"], entity)
     return ok()
 
@@ -52,7 +50,7 @@ async def limit_remove(args: TaskArgs) -> QwebResult:
     """Removes limit for user"""
     log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", RessourceInfo)
-    limiter = await get_backend_component(BackendName.LIMITS, RessourceLimits)
+    limiter = get_services().limits
     if entity is not None:
         await limiter.remove_user_limit(entity.id_owner)
     return ok()

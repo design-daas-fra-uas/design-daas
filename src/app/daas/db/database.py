@@ -17,6 +17,8 @@ from app.daas.db.db_repos import (
     LimitRepository,
     ObjectRepository,
 )
+from app.daas.objects.object_container import ContainerObject
+from app.daas.objects.object_machine import MachineObject
 
 
 class Database(
@@ -49,8 +51,6 @@ class Database(
         Prime the database with some apps
         that are known to be available for a demo.
         """
-        from app.daas.objects.object_container import ContainerObject
-        from app.daas.objects.object_machine import MachineObject
 
         cfg = await self._get_config_samples()
         logger = logging.getLogger(LogTarget.DB.value)

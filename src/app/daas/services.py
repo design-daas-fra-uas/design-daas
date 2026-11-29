@@ -16,9 +16,12 @@ from app.daas.common.enums import BackendName
 from app.daas.ports.container_runtime import ContainerRuntime
 from app.daas.ports.host_network import HostNetwork
 from app.daas.ports.hypervisor import Hypervisor
+from app.qweb.service.runtime_access import current_runtime
 
 if TYPE_CHECKING:
     from app.daas.db.database import Database
+    from app.daas.resources.info.sysinfo import Systeminfo
+    from app.daas.resources.limits.ressource_limits import RessourceLimits
 
 T = TypeVar("T")
 
@@ -39,11 +42,15 @@ class Services:
         containers: Optional[ContainerRuntime] = None,
         host_network: Optional[HostNetwork] = None,
         database: Optional[Callable[[], Awaitable[Any]]] = None,
+        limits: Optional["RessourceLimits"] = None,
+        info: Optional["Systeminfo"] = None,
     ):
         self._hypervisor = hypervisor
         self._containers = containers
         self._host_network = host_network
         self._database = database
+        self._limits = limits
+        self._info = info
 
     @property
     def hypervisor(self) -> Hypervisor:
@@ -59,6 +66,16 @@ class Services:
     def host_network(self) -> HostNetwork:
         """Gives instances their address and network access"""
         return self._need("host_network", self._host_network)
+
+    @property
+    def limits(self) -> "RessourceLimits":
+        """The resource limits of the users"""
+        return self._need("limits", self._limits)
+
+    @property
+    def info(self) -> "Systeminfo":
+        """System and object information"""
+        return self._need("info", self._info)
 
     async def database(self) -> "Database":
         """The connected database facade. Every caller gets its own, like the
@@ -83,10 +100,17 @@ def _component(backends: Any, name: BackendName, port: Type[T]) -> Optional[T]:
 
 def build_services(backends: Any) -> Services:
     """The composition root: the adapters of the registered backends as services"""
+    # The internal services are concrete classes; they are imported here, in the
+    # composition root, so the code that uses them does not have to
+    from app.daas.resources.info.sysinfo import Systeminfo
+    from app.daas.resources.limits.ressource_limits import RessourceLimits
+
     return Services(
         hypervisor=_component(backends, BackendName.VM, Hypervisor),
         containers=_component(backends, BackendName.CONTAINER, ContainerRuntime),
         host_network=_component(backends, BackendName.NODE, HostNetwork),
+        limits=_component(backends, BackendName.LIMITS, RessourceLimits),
+        info=_component(backends, BackendName.INFO, Systeminfo),
     )
 
 
@@ -101,9 +125,8 @@ async def _connected_database() -> "Database":
 
 
 def _runtime_backends() -> Any:
-    from app.qweb.service.service_runtime import get_qweb_runtime
 
-    return get_qweb_runtime().backends
+    return current_runtime().backends
 
 
 _current: Optional[Services] = None

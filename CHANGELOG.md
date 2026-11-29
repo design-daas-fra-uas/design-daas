@@ -66,6 +66,13 @@ Versioning](https://semver.org/).
   imports of `Database` (a workaround for the import cycle between the objects and the database facade) are gone;
   `get_database` was removed from `qweb_tools`, which no longer imports a domain class. Tests can give a fake database with
   `Services(database=factory)`; a domain function (`create_response_url_start`) is now tested that way.
+- Import cycles removed: function-level `app` imports went from 100 to 4 and `pylint` finds no cyclic imports. The four left are
+  deliberate: the composition root `services.py` (it imports the internal service classes and `Database` so the code that uses
+  them does not) and `runtime_access.py`. How: the shared proxy types moved to `proxy_types.py`; `RessourceLimits` and `Systeminfo`
+  are served by `Services` (`get_services().limits` / `.info`, 12 lookups); the instance class checks `is_machine` by name instead of
+  importing the object class; the web framework asks `runtime_access.current_runtime()` (forwarding to the same
+  `get_qweb_runtime`) instead of importing the runtime module; `blueprint_handler_base` imports `QwebProcessorContexts` from its
+  real module; the task argument types need no run-time imports.
 - `tools/smoke.py --check-system` also calls `/monitoring/get_system_status` (read-only, admin).
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).

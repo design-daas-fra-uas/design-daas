@@ -1,9 +1,13 @@
-from dataclasses import dataclass
+from __future__ import annotations
 
-from app.qweb.auth.auth_qweb import QwebUser
-from app.qweb.blueprints.blueprint_info import BlueprintInfo
-from app.qweb.processing.processor import ProcessorRequest
-from app.qweb.service.service_context import QwebProcessorContexts
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.qweb.auth.auth_qweb import QwebUser
+    from app.qweb.blueprints.blueprint_info import BlueprintInfo
+    from app.qweb.processing.processor import ProcessorRequest
+    from app.qweb.service.service_context import QwebProcessorContexts
 
 
 @dataclass

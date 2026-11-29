@@ -28,6 +28,9 @@ from app.qweb.service.service_providers import (
 )
 from app.qweb.service.service_tasks import QwebTaskManager
 from app.qweb.common.tomlfile import read_toml_with_local
+from app.qweb.service.runtime_access import register_runtime_provider
+from app.qweb.blueprints.blueprint_handler import BlueprintHandler
+from app.qweb.blueprints.blueprint_defaults import handler as handler_default
 
 RUNTIME_VERSION = "2.0.0"
 
@@ -143,7 +146,6 @@ class QwebServiceRuntime(Loggable):
 
     def add_handlers(self, handlers: list[Any]) -> bool:
         """Adds BlueprintHandler"""
-        from app.qweb.blueprints.blueprint_handler import BlueprintHandler
 
         result = False
         for handler in handlers:
@@ -236,9 +238,6 @@ class QwebServiceRuntime(Loggable):
         return await self.layers.create_context(needed=info.objects, args=args)
 
     def __create_app(self):
-        from app.qweb.blueprints.blueprint_defaults import (
-            handler as handler_default,
-        )
 
         sys.setrecursionlimit(self.cfg_qweb.handler.recursion_limit)
         quartargs = asdict(self.cfg_qweb.quart)
@@ -310,3 +309,6 @@ def get_qweb_runtime(qwebfile: str = "", authfile: str = "") -> QwebServiceRunti
     if SINGLETON is None:
         SINGLETON = QwebServiceRuntime(qwebfile=qwebfile, authfile=authfile)
     return SINGLETON
+
+
+register_runtime_provider(get_qweb_runtime)

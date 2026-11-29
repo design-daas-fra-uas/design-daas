@@ -168,9 +168,8 @@ class InstanceObjectBase(Instance):
         return None
 
     async def _get_contype_from_object_mode(self) -> str:
-        from app.daas.objects.base_object import DaasBaseObject
-
-        if isinstance(self.app, DaasBaseObject):
+        # Only the DaasBaseObject classes (machines and containers) know is_machine
+        if callable(getattr(self.app, "is_machine", None)):
             if self.app.is_machine():
                 if self.app.object_mode == "run-app":
                     return self.app.viewer_contype

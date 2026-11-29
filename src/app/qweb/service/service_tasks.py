@@ -7,6 +7,7 @@ from typing import Any, Optional
 from app.qweb.common.enums import ScheduledTaskFilter
 from app.qweb.common.errors import TaskExecutionError
 from app.qweb.logging.logging import LogTarget, Loggable
+from app.qweb.common.common import SystemTaskArgs
 
 
 class ScheduledTask(Loggable):
@@ -251,7 +252,6 @@ class QwebTaskManager(Loggable):
         tasks: a list of tuples, where each tuple contains an instance, a method name, and its arguments.
         Example: [(instance1, "method1", arg1, arg2), (instance2, "method2", arg1)]
         """
-        from app.qweb.common.common import SystemTaskArgs
 
         # Use taskid from arguments if available
         coro, args, kwargs = task

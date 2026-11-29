@@ -121,7 +121,8 @@ def python_metrics(repo: Path, with_pylint: bool) -> dict:
             continue
         v = PyVisitor()
         v.visit(tree)
-        func_imports += v.func_level_app_imports
+        if not f.name.startswith("test_"):
+            func_imports += v.func_level_app_imports
         locator += v.calls.get("get_backend_component", 0) + v.calls.get("get_backend", 0)
         ambient += v.calls.get("get_services", 0)
         runtime += v.calls.get("get_qweb_runtime", 0)

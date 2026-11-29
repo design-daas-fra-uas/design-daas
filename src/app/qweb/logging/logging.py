@@ -7,6 +7,7 @@ import logging.config
 from dataclasses import dataclass
 import traceback
 from typing import Optional
+from app.qweb.service.runtime_access import current_runtime
 
 
 class LogTarget(Enum):
@@ -69,10 +70,9 @@ class Loggable:
         exception: Optional[Exception] = None,
     ) -> None:
         """Logs error message"""
-        from app.qweb.service.service_runtime import get_qweb_runtime
 
         msg = self._prefix_code(msg, code)
-        runtime = get_qweb_runtime()
+        runtime = current_runtime()
         error_msg = ""
         error_trace = ""
         if exception is not None:

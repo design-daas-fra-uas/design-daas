@@ -5,15 +5,10 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
-from app.daas.common.enums import BackendName
 from app.daas.common.model import DaasObject, Environment, RessourceInfo
 from app.daas.objects.object_instance import InstanceObject
 from app.plugins.platform.phases.enums import PhasesSystemTask
-from app.qweb.common.qweb_tools import (
-    get_backend_component,
-    get_service,
-    run_system_task,
-)
+from app.qweb.common.qweb_tools import get_service, run_system_task
 from app.qweb.processing.processor import QwebResult
 from app.qweb.service.service_context import ServiceComponent
 from app.qweb.service.service_tasks import QwebTaskManager, ScheduledTask
@@ -68,13 +63,12 @@ class DaasBaseObject(DaasObject):
 
     async def verify_demand(self, userid: int) -> bool:
         """True when the user's limits allow starting this object"""
-        from app.daas.resources.limits.ressource_limits import RessourceLimits
 
         # A running object is already part of the user's usage: restarting it
         # or switching it to an environment needs nothing on top
         if await self._get_db_instance() is not None:
             return True
-        limits = await get_backend_component(BackendName.LIMITS, RessourceLimits)
+        limits = get_services().limits
         demand_vm = 0
         demand_cnt = 0
         if self.is_machine():
@@ -97,10 +91,9 @@ class DaasBaseObject(DaasObject):
 
     async def status(self) -> dict:
         """Returns status information"""
-        from app.daas.resources.info.sysinfo import Systeminfo
 
         result = self.get_data()
-        infotool = await get_backend_component(BackendName.INFO, Systeminfo)
+        infotool = get_services().info
         for prop in infotool.config.excluded_object_properties:
             if prop in result:
                 result.pop(prop)

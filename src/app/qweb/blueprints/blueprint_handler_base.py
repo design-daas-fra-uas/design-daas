@@ -16,12 +16,7 @@ from app.qweb.processing.processor_files import FileProcessor
 from app.qweb.processing.processor_templates import TemplateProcessor
 from app.qweb.processing.processor_api import ApiProcessor
 from app.qweb.processing.processor_websockets import WebsocketProcessor
-from app.qweb.service.service_context import (
-    CoreContext,
-    BackendContext,
-    ObjectContext,
-)
-from app.qweb.service.service_runtime import QwebProcessorContexts
+from app.qweb.service.service_context import QwebProcessorContexts
 from app.qweb.common.timings import Measurement
 from app.qweb.processing.processor import (
     ProcessorRequest,
@@ -30,6 +25,7 @@ from app.qweb.processing.processor import (
     QwebResult,
 )
 from app.qweb.service.service_tasks import QwebTaskManager
+from app.qweb.service.runtime_access import current_runtime
 
 
 @dataclass
@@ -150,34 +146,21 @@ class BlueprintHandlerBase(Loggable):
         return bearer
 
     async def _get_authmanager(self) -> QwebAuthenticatorBase:
-        from app.qweb.service.service_runtime import get_qweb_runtime
 
-        runtime = get_qweb_runtime()
+        runtime = current_runtime()
         return runtime.services.authenticator
 
     async def _get_taskmanager(self) -> QwebTaskManager:
-        from app.qweb.service.service_runtime import get_qweb_runtime
 
-        runtime = get_qweb_runtime()
+        runtime = current_runtime()
         return runtime.services.manager
 
     async def _get_contexts(
         self, info: BlueprintInfo, req: ProcessorRequest
     ) -> QwebProcessorContexts:
-        from app.qweb.service.service_runtime import (
-            get_qweb_runtime,
-            QwebServiceRuntime,
-        )
 
-        result = QwebProcessorContexts(
-            CoreContext({}, False),
-            BackendContext({}, False),
-            ObjectContext({}, {}, False),
-        )
-        runtime = get_qweb_runtime()
-        if isinstance(runtime, QwebServiceRuntime):
-            result = await runtime.get_contexts(info, req.request_context.request_args)
-        return result
+        runtime = current_runtime()
+        return await runtime.get_contexts(info, req.request_context.request_args)
 
     async def _create_processor_request(
         self, info: BlueprintInfo

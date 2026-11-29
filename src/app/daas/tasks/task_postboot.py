@@ -13,6 +13,9 @@ from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.results import bad_request, ok
 from app.daas.services import get_services
+from app.daas.objects.object_container import ContainerObject
+from app.daas.objects.object_machine import MachineObject
+from app.daas.proxy.proxy_extensions import ProxyExtensions
 
 
 @dataclass
@@ -83,8 +86,6 @@ class PostbootTask(Loggable):
         return online
 
     async def update_boot_time(self, inst: InstanceObject) -> bool:
-        from app.daas.objects.object_container import ContainerObject
-        from app.daas.objects.object_machine import MachineObject
 
         if inst.booted_at == inst.created_at:
             inst.booted_at = datetime.now()
@@ -114,7 +115,6 @@ class PostbootTask(Loggable):
         return online
 
     async def configure_connection(self, obj: DaasObject, inst: InstanceObject) -> bool:
-        from app.daas.objects.object_machine import MachineObject
 
         vmapi = get_services().hypervisor
         nodeapi = get_services().host_network
@@ -140,7 +140,6 @@ class PostbootTask(Loggable):
         return True
 
     async def _add_printer(self, instance: InstanceObject):
-        from app.daas.proxy.proxy_extensions import ProxyExtensions
 
         self._log_info(f"Adding printer for {instance.host}")
         extensions = await get_backend_component(

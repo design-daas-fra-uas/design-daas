@@ -2,17 +2,14 @@
 
 from dataclasses import asdict
 from enum import Enum
-from app.daas.common.enums import BackendName
 from app.daas.resources.info.monitoring import MonitoringInfo, MonitoringInfoTool
 from app.daas.resources.info.status import SystemStatusTool
-from app.daas.resources.info.sysinfo import Systeminfo
 from app.qweb.common.common import TaskArgs
 from app.qweb.processing.processor import QwebResult
-from app.daas.common.ctx import (
-    get_backend_component,
-    log_task_arguments,
-)
+from app.daas.common.ctx import log_task_arguments
 from app.daas.common.results import bad_request, ok
+from app.daas.services import get_services
+from app.qweb.service.runtime_access import current_runtime
 
 
 class InfoTask(Enum):
@@ -35,7 +32,7 @@ class InfoTask(Enum):
 async def dashboard_info(args: TaskArgs) -> QwebResult:
     """Returns dashboard info"""
     log_task_arguments(args.ctx, args.req, args.info, args.user)
-    sys = get_backend_component(args.ctx, BackendName.INFO.value, Systeminfo)
+    sys = get_services().info
     info = await sys.get_dashboard_info(args.user.id_user)
     if info is not None:
         return ok({"dashboardinfo": asdict(info)})
@@ -145,8 +142,7 @@ async def quota_info(args: TaskArgs) -> QwebResult:
 
 async def system_status(args: TaskArgs) -> QwebResult:
     """Returns the health of every part of the stack"""
-    from app.qweb.service.service_runtime import get_qweb_runtime
 
     log_task_arguments(args.ctx, args.req, args.info, args.user)
-    config_folder = get_qweb_runtime().cfg_qweb.quart.config_folder
+    config_folder = current_runtime().cfg_qweb.quart.config_folder
     return ok(await SystemStatusTool(config_folder).collect())

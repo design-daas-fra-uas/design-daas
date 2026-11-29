@@ -2,7 +2,7 @@
 
 from typing import Optional
 from app.daas.proxy.config import ViewerConfig
-from app.daas.proxy.guacamole_proxy import SocketTuple, WebsocketStats
+from app.daas.proxy.proxy_types import SocketTuple, WebsocketStats
 
 
 class ProxyRegistry:

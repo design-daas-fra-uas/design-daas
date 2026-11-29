@@ -14,6 +14,8 @@ from app.qweb.service.service_context import (
     ServiceComponent,
 )
 from app.qweb.service.service_tasks import QwebTaskManager
+from app.qweb.service.runtime_access import current_runtime
+from app.qweb.common.common import TaskArgs
 
 
 class ProcessorType(Enum):
@@ -142,7 +144,6 @@ class ProcessorBase(ABC, Loggable):
         user,
     ):
         """Runs registerable api task"""
-        from app.qweb.common.common import TaskArgs
 
         mancomp: QwebTaskManager = ctx.core.get(ServiceComponent.TASK)
         task = mancomp.get_task_endpoint(proc_request.apitask)
@@ -168,9 +169,8 @@ class ProcessorBase(ABC, Loggable):
     ) -> QwebResult:
         """Create error dict"""
         data = data if data is not None else {}
-        from app.qweb.service.service_runtime import get_qweb_runtime
 
-        runtime = get_qweb_runtime()
+        runtime = current_runtime()
         conf = runtime.cfg_qweb.handler
         error_msg = ""
         if exception is not None:

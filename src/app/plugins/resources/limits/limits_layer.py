@@ -3,12 +3,10 @@
 from dataclasses import asdict
 from enum import Enum
 from typing import Optional
-from app.daas.common.enums import BackendName
 from app.daas.common.model import DaaSEntity
 from app.daas.db.database import Database
-from app.daas.resources.limits.ressource_limits import RessourceLimits
 from app.qweb.service.service_context import LayerObject, QwebObjectLayer
-from app.qweb.common.qweb_tools import get_backend_component
+from app.daas.services import get_services
 
 
 class LimitObject(Enum):
@@ -29,7 +27,7 @@ class LimitObjectLayer(QwebObjectLayer):
         result = None
         db = Database()
         await db.connect()
-        limiter = await get_backend_component(BackendName.LIMITS, RessourceLimits)
+        limiter = get_services().limits
         if obj.objtype == LimitObject.BYOWNER.value:
             ownerid = args["id_owner"]
             result = await limiter.get_user_limit(ownerid)

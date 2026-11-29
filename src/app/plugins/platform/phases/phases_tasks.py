@@ -8,7 +8,6 @@ from app.daas.common.ctx import (
     get_request_object_optional,
     log_task_arguments,
 )
-from app.daas.common.enums import BackendName
 from app.daas.objects.base_machine import choose_template_root
 from app.daas.objects.base_object import DaasBaseObject
 from app.daas.objects.object_application import ApplicationObject
@@ -18,12 +17,12 @@ from app.daas.objects.object_container import (
 )
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.object_machine import MachineObject, get_empty_machine_object
-from app.daas.resources.info.sysinfo import Systeminfo
 from app.plugins.platform.phases.enums import PhasesSystemTask
 from app.qweb.common.common import TaskArgs
-from app.qweb.common.qweb_tools import get_backend_component, run_system_task
+from app.qweb.common.qweb_tools import run_system_task
 from app.qweb.processing.processor import QwebResult
 from app.daas.common.results import bad_request, ok
+from app.daas.services import get_services
 
 # Resources of objects created from an app (memory in MiB, disk in bytes)
 DEFAULT_VM_CORES = 4
@@ -153,7 +152,7 @@ async def baseimage_list(args: TaskArgs) -> QwebResult:
     only_user = -1
     if "onlyuser" in reqargs and reqargs["onlyuser"] != "":
         only_user = userid
-    sysinfo = await get_backend_component(BackendName.INFO, Systeminfo)
+    sysinfo = get_services().info
     objs = await sysinfo.get_all_objects(detailed, only_daas, only_user)
     return ok(objs)
 

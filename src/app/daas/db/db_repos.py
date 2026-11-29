@@ -19,6 +19,8 @@ from app.daas.objects.object_instance import InstanceObject
 from app.plugins.core.db.db_backend import DatabaseBackend
 from app.qweb.logging.logging import LogTarget, Loggable
 from app.qweb.service.service_runtime import get_qweb_runtime
+from app.daas.objects.object_container import ContainerObject
+from app.daas.objects.object_machine import MachineObject
 
 T = TypeVar("T", bound="DaaSEntity")
 
@@ -444,8 +446,6 @@ class ObjectRepository(RepositoryBase):
         return -1
 
     async def __convert_by_object_type(self, orm: ORMEntity) -> Optional[DaasObject]:
-        from app.daas.objects.object_container import ContainerObject
-        from app.daas.objects.object_machine import MachineObject
 
         if orm is not None and isinstance(orm, ORMObject):
             if orm.object_type == "vm":

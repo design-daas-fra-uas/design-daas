@@ -14,6 +14,8 @@ from app.daas.db.db_mappings import (
     TableEntityMapping,
 )
 from app.qweb.logging.logging import LogTarget, Loggable
+from app.daas.objects.object_container import ContainerObject
+from app.daas.objects.object_machine import MachineObject
 
 
 class Tablenames(Enum):
@@ -312,8 +314,6 @@ def create_model(orm: ORMEntity) -> Optional[DaaSEntity]:
 
 def check_data(orm: ORMEntity, data: dict) -> dict:
     """Replaces the related orm objects of an instance by model objects"""
-    from app.daas.objects.object_container import ContainerObject
-    from app.daas.objects.object_machine import MachineObject
 
     if isinstance(orm, ORMInstance):
         # Touch the lazy relationships so that vars(orm) contains them

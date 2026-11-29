@@ -68,9 +68,15 @@ class ServicesTest(unittest.TestCase):
         services = Services(hypervisor=hyp)
         self.assertIs(services.hypervisor, hyp)
 
+    def test_the_internal_services_are_handed_out_too(self):
+        limits, info = object(), object()
+        services = Services(limits=limits, info=info)
+        self.assertIs(services.limits, limits)
+        self.assertIs(services.info, info)
+
     def test_a_missing_service_is_reported_by_name_when_it_is_used(self):
         services = Services()
-        for name in ("hypervisor", "containers", "host_network"):
+        for name in ("hypervisor", "containers", "host_network", "limits", "info"):
             with self.assertRaises(ServiceUnavailable) as caught:
                 getattr(services, name)
             self.assertIn(name, str(caught.exception))

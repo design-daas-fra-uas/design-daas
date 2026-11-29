@@ -6,7 +6,6 @@ from datetime import datetime
 
 from dataclasses import asdict, dataclass
 from typing import Optional
-from app.daas.common.enums import BackendName
 from app.daas.common.model import (
     Application,
     DaasObject,
@@ -17,9 +16,8 @@ from app.daas.common.model import (
 from app.daas.db.database import Database
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.resources.info.objectinfo import Objectinfo
-from app.daas.resources.limits.ressource_limits import RessourceLimits
-from app.qweb.common.qweb_tools import get_backend_component
 from app.qweb.logging.logging import LogTarget, Loggable
+from app.daas.services import get_services
 
 
 @dataclass
@@ -147,7 +145,7 @@ class DashboardInfoStore(Loggable):
     # pylint: disable=too-many-locals,import-outside-toplevel
     async def get_dashboard_info(self, userid: int) -> DashboardInfo:
         """Dashboard info"""
-        limits = await get_backend_component(BackendName.LIMITS, RessourceLimits)
+        limits = get_services().limits
 
         # Object list
         user_objects: list[DaasObject] = await self.dbase.get_daas_objects_available(

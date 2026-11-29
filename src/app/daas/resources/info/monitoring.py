@@ -10,8 +10,6 @@ from app.daas.proxy.proxy_registry import ProxyRegistry
 from app.daas.resources.info.infotools import create_taskinfo_result
 from app.daas.resources.info.objectinfo import Objectinfo
 from app.daas.resources.info.hostinfo import HostRessources
-from app.daas.resources.info.sysinfo import Systeminfo
-from app.daas.resources.limits.ressource_limits import RessourceLimits
 from app.qweb.common.enums import ScheduledTaskFilter
 from app.qweb.common.qweb_tools import get_backend_component, get_service
 from app.qweb.service.service_context import ServiceComponent
@@ -194,7 +192,7 @@ class MonitoringInfoTool:
         self,
         include_hostinfo: bool = False,
     ) -> MonitoringInfoHost:
-        systool = await get_backend_component(BackendName.INFO, Systeminfo)
+        systool = get_services().info
         if include_hostinfo is False:
             hostinfo = HostRessources(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
         else:
@@ -219,7 +217,7 @@ class MonitoringInfoTool:
         self,
         userid: int = 0,
     ) -> MonitoringInfoLimit:
-        limiter = await get_backend_component(BackendName.LIMITS, RessourceLimits)
+        limiter = get_services().limits
         if userid == 0:
             limits = await limiter.list_user_limits()
             if limits is None:
@@ -240,7 +238,7 @@ class MonitoringInfoTool:
         a row at its limit means the next start of that kind exceeds it, which
         is refused unless limits.toml enable_overcommit is set.
         """
-        limiter = await get_backend_component(BackendName.LIMITS, RessourceLimits)
+        limiter = get_services().limits
         own = await limiter.dbase.get_limit(userid)
         if own is not None:
             limit, source = own, "user"
@@ -294,7 +292,7 @@ class MonitoringInfoTool:
     async def create_monitoring_info_objects(
         self, daas_only: bool = True, userid: int = 0, detailed: bool = False
     ) -> MonitoringInfoObjects:
-        systool = await get_backend_component(BackendName.INFO, Systeminfo)
+        systool = get_services().info
         objinfo = await systool.get_filtered_objectinfo(detailed, daas_only, userid)
 
         return MonitoringInfoObjects(
