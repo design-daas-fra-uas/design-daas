@@ -1,7 +1,6 @@
 """Baseclass for a containerized object using Guacamole."""
 
 from dataclasses import dataclass
-from typing import Optional
 from app.daas.common.ctx import create_response_by_data_length
 from app.daas.objects.base_object import DaasBaseObject
 from app.daas.objects.object_instance import InstanceObject

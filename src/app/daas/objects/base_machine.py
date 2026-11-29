@@ -1,7 +1,6 @@
 """Baseclass for a virtualized object using Guacamole."""
 
 from dataclasses import dataclass
-from typing import Optional
 
 from app.daas.common.ctx import (
     create_response_by_data_attribute,
