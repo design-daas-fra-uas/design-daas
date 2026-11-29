@@ -8,7 +8,7 @@ from app.daas.common.ctx import (
     get_request_object_optional,
     log_task_arguments,
 )
-from app.daas.objects.base_machine import choose_template_root
+from app.daas.objects.object_machine import choose_template_root
 from app.daas.objects.base_object import DaasBaseObject
 from app.daas.objects.object_application import ApplicationObject
 from app.daas.objects.object_container import (
