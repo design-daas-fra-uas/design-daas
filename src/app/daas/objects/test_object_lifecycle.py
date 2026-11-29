@@ -349,18 +349,13 @@ class SharedEnvironmentAndConfigTest(LifecycleCase):
         await obj.env_finalize(self.environment(obj), {})
         self.assertEqual(self.hypervisor.calls, [])
 
-    async def test_DIFFERENCE_configure_target_args_are_optional_only_for_containers(
-        self,
-    ):
+    async def test_configure_target_args_are_optional_for_both(self):
         import inspect
 
-        container, machine = self.container(), self.machine()
-        container_args = inspect.signature(container.configure_target).parameters[
-            "args"
-        ]
-        machine_args = inspect.signature(machine.configure_target).parameters["args"]
-        self.assertIsNone(container_args.default)
-        self.assertIs(machine_args.default, inspect.Parameter.empty)
+        for kind, obj in self.kinds().items():
+            with self.subTest(kind):
+                param = inspect.signature(obj.configure_target).parameters["args"]
+                self.assertIsNone(param.default)
 
     async def test_env_stop_stops_the_instance_of_the_environment(self):
         for kind, obj in self.kinds().items():

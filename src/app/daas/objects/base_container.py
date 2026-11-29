@@ -13,41 +13,23 @@ from app.daas.services import get_services
 class ContainerBase(DaasBaseObject):
     """Configuration for a containerized object using Guacamole."""
 
-    async def start(
-        self,
-        userid: int,
-        connect: bool = False,
-        object_mode: str = "",
-        keep_connections: bool = False,
-    ) -> Optional[InstanceObject]:
-        """Start the application."""
-        if not await self.verify_demand(userid):
-            return None
+    async def _start_workload(self) -> bool:
         api = get_services().containers
         tag = await self.get_container_tag()
-        if await self.start_prepare(keep_connections):
-            code, _, _ = await api.start_container(
-                self.id_docker, tag, self.hw_cpus, self.hw_memory * 1024, False, [], []
-            )
-            if code == 0:
-                if await self.start_finalize(userid, object_mode=object_mode):
-                    return await self._return_connected_instance(connect)
-        return None
+        code, _, _ = await api.start_container(
+            self.id_docker, tag, self.hw_cpus, self.hw_memory * 1024, False, [], []
+        )
+        return code == 0
 
-    async def stop(self, instance: InstanceObject, force: bool) -> bool:
-        """Stop and delete the instance."""
-
+    async def _stop_workload(self, instance: InstanceObject, force: bool) -> None:
         dbase = await get_services().database()
         api = get_services().containers
-        if await self.stop_prepare(instance, force):
-            tag = await self.get_container_tag()
-            if instance.id_env is not None and instance.id_env != "":
-                env = await dbase.get_environment(instance.id_env)
-                if env is not None:
-                    tag = await self.get_environment_tag(env.name)
-            await api.stop_container(tag, force)
-            return await self.stop_finalize(instance)
-        return True
+        tag = await self.get_container_tag()
+        if instance.id_env is not None and instance.id_env != "":
+            env = await dbase.get_environment(instance.id_env)
+            if env is not None:
+                tag = await self.get_environment_tag(env.name)
+        await api.stop_container(tag, force)
 
     async def status_container(self) -> QwebResult:
         """Returns status information"""

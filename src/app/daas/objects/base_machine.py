@@ -34,32 +34,15 @@ async def choose_template_root(ostype: str) -> str:
 class MachineBase(DaasBaseObject):
     """Configuration for a virtualized object using Guacamole."""
 
-    async def start(
-        self,
-        userid: int,
-        connect: bool = False,
-        object_mode: str = "",
-        keep_connections: bool = False,
-    ) -> Optional[InstanceObject]:
-        """Start the application."""
-        if not await self.verify_demand(userid):
-            return None
+    async def _start_workload(self) -> bool:
         api = get_services().hypervisor
-        if await self.start_prepare(keep_connections):
-            response, _ = await api.start_vm(api.node, self.id_proxmox)
-            if response is not None and response.status == 200:
-                if await self.start_finalize(userid, object_mode=object_mode):
-                    return await self._return_connected_instance(connect)
-        return None
+        response, _ = await api.start_vm(api.node, self.id_proxmox)
+        return response is not None and response.status == 200
 
-    async def stop(self, instance: InstanceObject, force: bool) -> bool:
-        """Stop and delete the instance."""
+    async def _stop_workload(self, instance: InstanceObject, force: bool) -> None:
         # TODO: Handle pending tasks -> await taskman.stop_object_tasks(self.id)
         api = get_services().hypervisor
-        if await self.stop_prepare(instance, force):
-            await api.stop_vm(api.node, instance.app.id_proxmox)
-            return await self.stop_finalize(instance)
-        return True
+        await api.stop_vm(api.node, instance.app.id_proxmox)
 
     async def vmtemplate_convert(self, disk: str) -> QwebResult:
         api = get_services().hypervisor

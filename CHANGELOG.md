@@ -90,6 +90,7 @@ Versioning](https://semver.org/).
   `_phase_clone_check_args`, `environment_finalize/delete/get`, `environments_get`, `__repr__`) are written once, in
   `SharedObjectMixin` (`objects/shared.py`) and `ObjectApiMixin`; each object class keeps a one-line `__repr__` that points at the
   shared one (a dataclass would replace an inherited one).
+- The configuration steps of container and machine objects (`configure_applist/tasklist/target`, `execute_tasks`, `execute_task`) are written once in `objects/config_shared.py`; the differences that exist stay as per-class settings. A failed task is now logged for containers too.
 - `tools/smoke.py --check-system` also calls `/monitoring/get_system_status` (read-only, admin).
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).

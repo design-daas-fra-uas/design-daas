@@ -394,14 +394,35 @@ class DaasBaseObject(DaasObject):
                 else:
                     task.task.cancel()
 
-    @abstractmethod
     async def start(
-        self, userid: int, connect: bool = False, object_mode: str = ""
+        self,
+        userid: int,
+        connect: bool = False,
+        object_mode: str = "",
+        keep_connections: bool = False,
     ) -> Optional[InstanceObject]:
-        """Start the application."""
+        """Start the application: the steps are the same, only starting the workload differs."""
+        if not await self.verify_demand(userid):
+            return None
+        if await self.start_prepare(keep_connections):
+            if await self._start_workload():
+                if await self.start_finalize(userid, object_mode=object_mode):
+                    return await self._return_connected_instance(connect)
+        return None
+
+    async def stop(self, instance: InstanceObject, force: bool) -> bool:
+        """Stop and delete the instance."""
+        if await self.stop_prepare(instance, force):
+            await self._stop_workload(instance, force)
+            return await self.stop_finalize(instance)
+        return True
+
+    @abstractmethod
+    async def _start_workload(self) -> bool:
+        """Start the container or the VM; True when it is running"""
         raise NotImplementedError()
 
     @abstractmethod
-    async def stop(self, instance: InstanceObject, force: bool) -> bool:
-        """Stop and delete the instance."""
+    async def _stop_workload(self, instance: InstanceObject, force: bool) -> None:
+        """Stop the container or the VM of the instance"""
         raise NotImplementedError()
