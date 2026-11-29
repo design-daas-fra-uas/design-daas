@@ -96,3 +96,24 @@ class BlueprintInfo:
                     (f"{self.name}_{obj_type}", f"{self.description} ({obj_type})")
                 )
         return result
+
+
+def api_route(**fields) -> BlueprintInfo:
+    """A JSON api route: the settings nearly all of them share are the defaults.
+
+    Defaults (give a field to change it): POST, every check on (`AuthenticationMode.ALL`),
+    `ConcurrencyMode.CTX_AND_AUTH`, processor API with JSON answer, content type
+    application/json, and the request args `counter` and `timestamp`.
+    Everything else is a field of `BlueprintInfo`, under the same name.
+    """
+    settings = {
+        "methods": ["POST"],
+        "auth_params": AuthenticationMode.ALL,
+        "conc_params": ConcurrencyMode.CTX_AND_AUTH,
+        "processor": ProcessorType.API,
+        "processor_action": ApiProcessorAction.JSON,
+        "content_type": "application/json",
+        "request_args_common": ["counter", "timestamp"],
+    }
+    settings.update(fields)
+    return BlueprintInfo(**settings)

@@ -1,7 +1,7 @@
 """Database api"""
 
 from typing import Optional, Type
-from sqlalchemy import Column, Engine, Table, TextClause, text
+from sqlalchemy import Column, Engine, Table
 from sqlalchemy.orm import Query, Session
 from sqlalchemy.schema import MetaData
 from app.daas.common.model import DaaSEntity
@@ -13,6 +13,7 @@ from app.daas.db.db_model import (
     create_orm,
 )
 from app.daas.db.db_mappings import TableEntityMapping
+from app.daas.db.db_filter import Filter
 from app.kernel.logging import LogTarget, Loggable
 
 
@@ -81,7 +82,7 @@ class DatabaseApi(DatabaseApiBase):
     async def db_session_query(
         self,
         mapping: Type,
-        filter: Optional[TextClause] = None,
+        filter: Optional[Filter] = None,
     ) -> Optional[Query]:
         """Query the session by using specified mapping"""
         if self.session is None:
@@ -92,7 +93,7 @@ class DatabaseApi(DatabaseApiBase):
             self.session.commit()
         qresult = self.session.query(mapping).populate_existing()
         if filter is not None:
-            qresult = qresult.filter(filter)
+            qresult = qresult.filter(filter.clause(mapping))
         return qresult
 
     async def db_session_upsert(self, model: DaaSEntity) -> bool:
@@ -132,7 +133,7 @@ class DatabaseApi(DatabaseApiBase):
         return await self.db_session_select(tablename)
 
     async def db_session_select_one(
-        self, tablename: Tablenames, filter: Optional[TextClause] = None
+        self, tablename: Tablenames, filter: Optional[Filter] = None
     ) -> Optional[ORMEntity]:
         """Select one from specified table"""
         result = await self.db_session_select(tablename, filter)
@@ -147,11 +148,16 @@ class DatabaseApi(DatabaseApiBase):
         mapping: Optional[Type[object]] = await self.get_mapping_orm(tablename.value)
         if mapping is None:
             return None
-        flt = text(f"{column_int.value} > 0 ORDER BY {column_int.value} Desc")
-        return await self.db_session_select_one(tablename, flt)
+        column = getattr(mapping, column_int.value)
+        qresult = await self.db_session_query(mapping)
+        if qresult is None:
+            return None
+        found = qresult.filter(column > 0).order_by(column.desc()).first()
+        self.session.commit()
+        return found if isinstance(found, ORMEntity) else None
 
     async def db_session_select(
-        self, tablename: Tablenames, filter: Optional[TextClause] = None
+        self, tablename: Tablenames, filter: Optional[Filter] = None
     ) -> list[ORMEntity]:
         """Select from specified table"""
         mapping: Optional[Type[object]] = await self.get_mapping_orm(tablename.value)

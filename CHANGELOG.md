@@ -93,6 +93,7 @@ Versioning](https://semver.org/).
 - The configuration steps of container and machine objects (`configure_applist/tasklist/target`, `execute_tasks`, `execute_task`) are written once in `objects/config_shared.py`; the differences that exist stay as per-class settings. A failed task is now logged for containers too.
 - `start` and `stop` of container and machine objects are written once (`DaasBaseObject`); a container or VM only says how to start and stop its workload (`_start_workload`, `_stop_workload`).
 - Container and machine objects are one class each (`objects/object_container.py`, `objects/object_machine.py`) instead of a chain of four classes in four files each; eight files removed. `choose_template_root` moved to `object_machine.py`.
+- Database filters are typed (`db/db_filter.py`) and use bound parameters; no SQL is built from strings any more. A value that is not a number no longer raises a database error on an integer column, it matches nothing.
 - `tools/smoke.py --check-system` also calls `/monitoring/get_system_status` (read-only, admin).
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).

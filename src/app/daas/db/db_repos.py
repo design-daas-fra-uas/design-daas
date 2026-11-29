@@ -1,7 +1,7 @@
 """Repository components reflecting database tables"""
 
 from typing import Optional, TypeVar, Type
-from sqlalchemy import TextClause, text
+from app.daas.db.db_filter import And, Eq, Filter, Or
 from app.daas.common.enums import BackendName
 from app.daas.common.model import (
     DaaSEntity,
@@ -74,7 +74,7 @@ class RepositoryBase(Loggable):
         return await api.db_session_upsert(model)
 
     async def _select(
-        self, name: Tablenames, filter: Optional[TextClause] = None
+        self, name: Tablenames, filter: Optional[Filter] = None
     ) -> list[ORMEntity]:
         api = await self._get_api()
         return await api.db_session_select(name, filter)
@@ -84,7 +84,7 @@ class RepositoryBase(Loggable):
         return await api.db_session_select_all(name)
 
     async def _select_one(
-        self, name: Tablenames, filter: Optional[TextClause] = None
+        self, name: Tablenames, filter: Optional[Filter] = None
     ) -> Optional[ORMEntity]:
         api = await self._get_api()
         return await api.db_session_select_one(name, filter)
@@ -99,29 +99,17 @@ class RepositoryBase(Loggable):
         api = await self._get_api()
         return await api.db_session_delete(orm) if orm is not None else False
 
-    async def _get_filter_id(self, identifier: int | str) -> TextClause:
-        return await self._get_filter_column(Colnames.Id, identifier)
+    async def _get_filter_id(self, identifier: int | str) -> Filter:
+        return Eq(Colnames.Id, identifier)
 
-    async def _get_filter_owner(self, id_owner: int | str) -> TextClause:
-        return await self._get_filter_column(Colnames.Owner, id_owner)
+    async def _get_filter_owner(self, id_owner: int | str) -> Filter:
+        return Eq(Colnames.Owner, id_owner)
 
-    async def _get_filter_owner_shared(self, id_owner: int | str) -> TextClause:
-        filter_shared = await self._get_filter_statement(Colnames.Owner, 0)
-        filter_user = await self._get_filter_statement(Colnames.Owner, id_owner)
-        return await self._get_filter_str(f"{filter_user} OR {filter_shared}")
+    async def _get_filter_owner_shared(self, id_owner: int | str) -> Filter:
+        return Or(Eq(Colnames.Owner, id_owner), Eq(Colnames.Owner, 0))
 
-    async def _get_filter_column(self, col: Colnames, val: int | str) -> TextClause:
-        filter = await self._get_filter_statement(col, val)
-        return await self._get_filter_str(filter)
-
-    async def _get_filter_statement(self, col: Colnames, value: int | str) -> str:
-        # Always a quoted literal: PostgreSQL refuses comparing a text column
-        # with a number, but converts '5' for an integer column itself
-        quoted = str(value).replace("'", "''")
-        return f"{col.value} = '{quoted}'"
-
-    async def _get_filter_str(self, clause: str) -> TextClause:
-        return text(clause)
+    async def _get_filter_column(self, col: Colnames, val: int | str) -> Filter:
+        return Eq(col, val)
 
     async def _to_orm(self, model: DaaSEntity, modeltype: Type[T]) -> Optional[T]:
         api = await self._get_api()
@@ -333,8 +321,7 @@ class EnvironmentRepository(RepositoryBase):
 
     async def get_environments_by_object(self, obj_id: str) -> list[Environment]:
         """Fetch environment by name"""
-        filter_id = await self._get_filter_statement(Colnames.ObjectId, obj_id)
-        filter = await self._get_filter_str(filter_id)
+        filter = Eq(Colnames.ObjectId, obj_id)
         api = await self._get_api()
         ormlist = await api.db_session_select(Tablenames.Env, filter)
         return await self._to_model_list(ormlist, Environment)
@@ -343,9 +330,7 @@ class EnvironmentRepository(RepositoryBase):
         self, obj_id: str, name: str
     ) -> Optional[Environment]:
         """Fetch environment by name"""
-        filter_obj = await self._get_filter_statement(Colnames.ObjectId, obj_id)
-        filter_name = await self._get_filter_statement(Colnames.Name, name)
-        filter = await self._get_filter_str(f"{filter_name} AND {filter_obj}")
+        filter = And(Eq(Colnames.Name, name), Eq(Colnames.ObjectId, obj_id))
         api = await self._get_api()
         orm = await api.db_session_select_one(Tablenames.Env, filter)
         return await self._to_model(orm, Environment)
@@ -381,8 +366,7 @@ class ObjectRepository(RepositoryBase):
         self, id_docker: str
     ) -> Optional[DaasObject]:
         """Fetch object by docker id"""
-        filter_id = await self._get_filter_statement(Colnames.DockerId, id_docker)
-        filter = await self._get_filter_str(filter_id)
+        filter = Eq(Colnames.DockerId, id_docker)
         api = await self._get_api()
         orm = await api.db_session_select_one(Tablenames.Obj, filter)
         return await self.__convert_by_object_type(orm)
@@ -391,8 +375,7 @@ class ObjectRepository(RepositoryBase):
         self, id_proxmox: str
     ) -> Optional[DaasObject]:
         """Fetch object by proxmox id"""
-        filter_id = await self._get_filter_statement(Colnames.ProxmoxId, id_proxmox)
-        filter = await self._get_filter_str(filter_id)
+        filter = Eq(Colnames.ProxmoxId, id_proxmox)
         api = await self._get_api()
         orm = await api.db_session_select_one(Tablenames.Obj, filter)
         return await self.__convert_by_object_type(orm)
@@ -406,9 +389,7 @@ class ObjectRepository(RepositoryBase):
 
     async def get_daas_objects_available(self, id_owner: int) -> list[DaasObject]:
         """Fetch all objects"""
-        filter_obj = await self._get_filter_statement(Colnames.Owner, id_owner)
-        filter_name = await self._get_filter_statement(Colnames.Owner, 0)
-        filter = await self._get_filter_str(f"{filter_name} OR {filter_obj}")
+        filter = Or(Eq(Colnames.Owner, 0), Eq(Colnames.Owner, id_owner))
         api = await self._get_api()
         ormlist = await api.db_session_select(Tablenames.Obj, filter)
         return await self.__convert_by_object_types(ormlist)
@@ -526,8 +507,7 @@ class InstanceRepository(RepositoryBase):
     async def get_instance_by_adr(self, adr: str) -> Optional[InstanceObject]:
         """Fetch all instances by ip address"""
         api = await self._get_api()
-        flt_host = await self._get_filter_statement(Colnames.Host, adr)
-        flt = await self._get_filter_str(flt_host)
+        flt = Eq(Colnames.Host, adr)
         ormlist = await api.db_session_select_one(Tablenames.Inst, flt)
         return await self._to_model(ormlist, InstanceObject)
 

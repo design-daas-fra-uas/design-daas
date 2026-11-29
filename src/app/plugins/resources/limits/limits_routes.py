@@ -7,6 +7,7 @@ from app.qweb.blueprints.blueprint_info import (
     AuthenticationMode,
     ConcurrencyMode,
     BlueprintInfo,
+    api_route,
 )
 from app.qweb.processing.processor import ApiProcessorAction, ProcessorType
 from quart import Blueprint
@@ -17,39 +18,25 @@ perf_args = ["counter", "timestamp"]
 backends = [BackendName.LIMITS.value, BackendName.DB.value]
 
 infos = [
-    BlueprintInfo(
+    api_route(
         endpoint_id=130000,
         name="limits_get",
         description="Returns specified limit",
         url="/limits/get_limit",
-        methods=["POST"],
-        auth_params=AuthenticationMode.ALL,
-        conc_params=ConcurrencyMode.CTX_AND_AUTH,
-        processor=ProcessorType.API,
-        processor_action=ApiProcessorAction.JSON,
         processor_task=LimitTask.LIMIT_GET.value,
-        content_type="application/json",
         request_args_mandatory=["id_owner"],
-        request_args_optional=[],
-        request_args_common=perf_args,
         backends=backends,
         objects=[
             LayerObject("entity", LimitObject.BYOWNER.value, LayerName.LIMIT.value)
         ],
     ),
-    BlueprintInfo(
+    api_route(
         endpoint_id=130001,
         name="limits_put",
         description="Stores specified limit",
         url="/limits/put_limit",
-        methods=["POST"],
-        auth_params=AuthenticationMode.ALL,
         admin_only=True,
-        conc_params=ConcurrencyMode.CTX_AND_AUTH,
-        processor=ProcessorType.API,
-        processor_action=ApiProcessorAction.JSON,
         processor_task=LimitTask.LIMIT_PUT.value,
-        content_type="application/json",
         request_args_mandatory=[
             "id_owner",
             "vm_max",
@@ -59,50 +46,31 @@ infos = [
             "mem_max",
             "dsk_max",
         ],
-        request_args_optional=[],
-        request_args_common=perf_args,
         backends=backends,
         objects=[
             LayerObject("entity", LimitObject.BYOWNER.value, LayerName.LIMIT.value)
         ],
     ),
-    BlueprintInfo(
+    api_route(
         endpoint_id=130002,
         name="limits_remove",
         description="Removes specified limit",
         url="/limits/remove_limit",
-        methods=["POST"],
-        auth_params=AuthenticationMode.ALL,
         admin_only=True,
-        conc_params=ConcurrencyMode.CTX_AND_AUTH,
-        processor=ProcessorType.API,
-        processor_action=ApiProcessorAction.JSON,
         processor_task=LimitTask.LIMIT_REMOVE.value,
-        content_type="application/json",
         request_args_mandatory=["id_owner"],
-        request_args_optional=[],
-        request_args_common=perf_args,
         backends=backends,
         objects=[
             LayerObject("entity", LimitObject.BYOWNER.value, LayerName.LIMIT.value)
         ],
     ),
-    BlueprintInfo(
+    api_route(
         endpoint_id=130003,
         name="limits_list",
         description="Lists specified limit",
         url="/limits/list_limits",
-        methods=["POST"],
-        auth_params=AuthenticationMode.ALL,
         admin_only=True,
-        conc_params=ConcurrencyMode.CTX_AND_AUTH,
-        processor=ProcessorType.API,
-        processor_action=ApiProcessorAction.JSON,
         processor_task=LimitTask.LIMIT_LIST.value,
-        content_type="application/json",
-        request_args_mandatory=[],
-        request_args_optional=[],
-        request_args_common=perf_args,
         backends=backends,
         objects=[LayerObject("entity", LimitObject.LIST.value, LayerName.LIMIT.value)],
     ),

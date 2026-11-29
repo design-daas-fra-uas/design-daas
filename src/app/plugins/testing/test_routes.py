@@ -9,6 +9,7 @@ from app.qweb.blueprints.blueprint_info import (
     AuthenticationMode,
     ConcurrencyMode,
     BlueprintInfo,
+    api_route,
 )
 from app.qweb.processing.processor import (
     ApiProcessorAction,
@@ -167,19 +168,16 @@ infos = [
         override_target="layout-testing-db.html",
         content_type="text/html",
     ),
-    BlueprintInfo(
+    api_route(
         endpoint_id=20109,
         name="db_getobject",
         description="Dbtest endpoint",
         url="/db_getobject",
         methods=test_methods,
         auth_params=AuthenticationMode.NONE,
-        conc_params=ConcurrencyMode.CTX_AND_AUTH,
-        processor=ProcessorType.API,
-        processor_action=ApiProcessorAction.JSON,
         processor_task=str(TestTask.TEST_GET_ENTITY),
-        content_type="application/json",
         request_args_mandatory=["id"],
+        request_args_common=[],
         request_args_optional=test_args_perf,
         backends=test_backends,
         objects=test_objects,
