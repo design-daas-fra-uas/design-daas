@@ -10,7 +10,7 @@ from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.phase_container import ContainerPhase
 from app.daas.storage.filestore import Filestore
 from app.qweb.common.qweb_tools import get_backend_component
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.daas.services import get_services
 
 

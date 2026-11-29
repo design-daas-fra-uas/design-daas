@@ -9,9 +9,9 @@ from app.daas.objects.config_factory import get_empty_object_dict
 from app.daas.objects.config_container import ContainerConfigBase
 from app.daas.objects.object_api import ObjectApiMixin
 from app.daas.objects.object_instance import InstanceObject
-from app.qweb.logging.logging import LogTarget, Loggable
-from app.qweb.processing.processor import QwebResult
-from app.daas.common.results import bad_request, ok
+from app.kernel.logging import LogTarget, Loggable
+from app.kernel.results import QwebResult
+from app.kernel.results import bad_request, ok
 
 
 @ORMModelDomain(ORMMappingType.Container)

@@ -3,7 +3,7 @@
 from dataclasses import dataclass, asdict
 import traceback
 from typing import Optional
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from quart import Blueprint, Response, render_template, request, websocket
 from app.qweb.auth.auth_qweb import QwebAuthenticatorBase
 from app.qweb.blueprints.blueprint_info import BlueprintInfo
@@ -22,8 +22,8 @@ from app.qweb.processing.processor import (
     ProcessorRequest,
     ProcessorRequestContext,
     ProcessorType,
-    QwebResult,
 )
+from app.kernel.results import QwebResult
 from app.qweb.service.service_tasks import QwebTaskManager
 from app.qweb.service.runtime_access import current_runtime
 

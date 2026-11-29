@@ -6,7 +6,7 @@ from typing import Optional
 from dataclasses import dataclass
 from app.daas.adapter.adapter_http import HttpAdapter, HttpAdapterConfig
 from app.daas.ports.hypervisor import HypervisorResponse
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 def _reply(response) -> Optional[HypervisorResponse]:

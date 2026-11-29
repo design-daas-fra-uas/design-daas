@@ -12,7 +12,7 @@ from app.daas.common.enums import BackendName
 from app.daas.proxy.proxy_registry import ProxyRegistry
 from app.plugins.platform.messaging.messaging_backend import MessagingBackend
 from app.qweb.common.qweb_tools import get_backend, get_backend_component
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.common.model import GuacamoleConnection
 from app.daas.proxy.proxy_types import SocketTuple, WebsocketStats

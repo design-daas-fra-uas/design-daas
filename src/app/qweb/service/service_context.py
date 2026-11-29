@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Optional
 
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 @dataclass

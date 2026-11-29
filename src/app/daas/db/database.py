@@ -7,7 +7,7 @@ import logging
 from app.daas.common.enums import ConfigFile, ConfigSections
 from app.daas.db.db_samples import SampleRegistry, SampleRegistryConfig
 from app.daas.objects.object_application import ApplicationObject
-from app.qweb.logging.logging import LogTarget
+from app.kernel.logging import LogTarget
 from app.daas.db.db_repos import (
     ApplicationRepository,
     ConnectionRepository,

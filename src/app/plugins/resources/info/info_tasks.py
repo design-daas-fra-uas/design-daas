@@ -5,9 +5,9 @@ from enum import Enum
 from app.daas.resources.info.monitoring import MonitoringInfo, MonitoringInfoTool
 from app.daas.resources.info.status import SystemStatusTool
 from app.qweb.common.common import TaskArgs
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 from app.daas.common.ctx import log_task_arguments
-from app.daas.common.results import bad_request, ok
+from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 from app.qweb.service.runtime_access import current_runtime
 

@@ -12,11 +12,11 @@ from app.daas.storage.filestore import Filestore
 from app.qweb.common.common import TaskArgs
 from app.qweb.common.enums import ScheduledTaskFilter
 from app.qweb.common.qweb_tools import get_backend_component, get_service
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 from app.daas.common.ctx import get_request_object_optional, log_task_arguments
 from app.qweb.service.service_context import ServiceComponent
 from app.qweb.service.service_tasks import QwebTaskManager
-from app.daas.common.results import bad_request, ok
+from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 
 

@@ -3,7 +3,7 @@
 from app.daas.ports.hypervisor import Reply
 from app.daas.vm.proxmox.ProxmoxApi import ProxmoxApiConfig
 from app.daas.vm.proxmox.ProxmoxRestRequest import ProxmoxRestRequest
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 class ProxmoxHostSetup(Loggable):

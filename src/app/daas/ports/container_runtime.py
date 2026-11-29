@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Optional, Protocol, runtime_checkable
 
-from app.daas.common.results import CommandResult
+from app.kernel.results import CommandResult
 
 
 @dataclass

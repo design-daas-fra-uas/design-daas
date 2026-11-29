@@ -8,14 +8,14 @@ from app.daas.db.database import Database
 from app.daas.objects.object_application import ApplicationObject
 from app.daas.storage.filestore import Filestore
 from app.qweb.common.common import TaskArgs
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 from app.daas.common.ctx import (
     get_backend_component,
     get_request_object,
     get_request_object_optional,
     log_task_arguments,
 )
-from app.daas.common.results import bad_request, ok, server_error
+from app.kernel.results import bad_request, ok, server_error
 
 
 class FileTask(Enum):

@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from typing import Any
 import urllib3
 import ssl
-from app.qweb.logging.logging import LogTarget, Loggable
-from app.qweb.logging.request_id import HEADER as REQUEST_ID_HEADER
-from app.qweb.logging.request_id import NO_REQUEST, get_request_id
+from app.kernel.logging import LogTarget, Loggable
+from app.kernel.request_id import HEADER as REQUEST_ID_HEADER
+from app.kernel.request_id import NO_REQUEST, get_request_id
 
 
 @dataclass

@@ -15,7 +15,7 @@ import pika.exceptions
 import pika.channel
 import pika.spec
 from app.daas.messaging.qmsg.common.qmsg_model import HeartbeatMessage
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 @dataclass

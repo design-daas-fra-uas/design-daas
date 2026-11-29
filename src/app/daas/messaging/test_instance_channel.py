@@ -4,7 +4,7 @@ import asyncio
 import time
 import unittest
 
-from app.daas.common.results import CommandResult
+from app.kernel.results import CommandResult
 from app.daas.messaging.instance_channel import AgentInstanceChannel
 from app.daas.messaging.qmsg.common.qmsg_model import RpcResponse
 from app.daas.ports.instance_channel import InstanceChannel

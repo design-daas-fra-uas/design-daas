@@ -6,7 +6,7 @@ import logging
 
 from quart import Websocket
 
-from app.qweb.logging.logging import LogTarget
+from app.kernel.logging import LogTarget
 
 from .syntax import (
     IncrementalGuacamoleParser,

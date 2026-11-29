@@ -73,6 +73,15 @@ Versioning](https://semver.org/).
   importing the object class; the web framework asks `runtime_access.current_runtime()` (forwarding to the same
   `get_qweb_runtime`) instead of importing the runtime module; `blueprint_handler_base` imports `QwebProcessorContexts` from its
   real module; the task argument types need no run-time imports.
+- Layering rules (`tools/layers.py`, checked by a unit test and by `tools/check.py`): every module belongs to a layer
+  (kernel, ports, core, adapters, web, framework, plugins) and may only import from the layers below it. The 50 imports that
+  already broke a rule are the baseline (`tools/layers-baseline.json`); a new violation fails the check, a fixed one shrinks the
+  baseline. The kernel and the ports have none.
+- Shared kernel `app/kernel`: `Loggable`/`LogTarget`, the request id and the result envelope (`QwebResult`, `ok()`,
+  `bad_request()`, `CommandResult`, ...) moved there from the web framework and from `daas/common`, so the domain no longer imports
+  the framework for them (77 imports). `Loggable` no longer needs the runtime: the traceback of an error log follows
+  `set_error_traces(...)`, which the runtime sets at start. The old module paths still re-export the moved names.
+- `tools/check.py` runs every offline check in one command: format, lint, import, unit tests, layering, smoke self-test.
 - `tools/smoke.py --check-system` also calls `/monitoring/get_system_status` (read-only, admin).
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).

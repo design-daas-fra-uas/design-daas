@@ -20,8 +20,8 @@ from app.daas.objects.object_machine import MachineObject, get_empty_machine_obj
 from app.plugins.platform.phases.enums import PhasesSystemTask
 from app.qweb.common.common import TaskArgs
 from app.qweb.common.qweb_tools import run_system_task
-from app.qweb.processing.processor import QwebResult
-from app.daas.common.results import bad_request, ok
+from app.kernel.results import QwebResult
+from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 
 # Resources of objects created from an app (memory in MiB, disk in bytes)

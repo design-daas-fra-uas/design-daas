@@ -3,8 +3,8 @@ import os
 import subprocess
 from dataclasses import dataclass
 
-from app.qweb.logging.logging import LogTarget, Loggable
-from app.daas.common.results import CommandResult
+from app.kernel.logging import LogTarget, Loggable
+from app.kernel.results import CommandResult
 
 
 @dataclass

@@ -12,7 +12,7 @@ from app.daas.common.model import (
 from app.daas.objects.object_instance import InstanceObject
 from app.qweb.auth.auth_qweb import QwebAuthenticatorBase, QwebUser
 from app.qweb.common.config import QwebAuthenticatorConfig
-from app.qweb.logging.logging import LogTarget
+from app.kernel.logging import LogTarget
 from app.daas.services import get_services
 
 

@@ -13,7 +13,7 @@ from app.daas.db.db_mappings import (
     ORMModelPersistance,
     TableEntityMapping,
 )
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.daas.objects.object_container import ContainerObject
 from app.daas.objects.object_machine import MachineObject
 

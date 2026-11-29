@@ -13,7 +13,7 @@ from app.daas.db.db_model import (
     create_orm,
 )
 from app.daas.db.db_mappings import TableEntityMapping
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 class DatabaseApiBase(Loggable):

@@ -2,7 +2,7 @@
 
 import os
 from app.daas.storage.local.fs_config import FilestoreConfig
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.daas.services import get_services
 
 

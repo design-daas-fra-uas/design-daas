@@ -19,7 +19,7 @@ from app.daas.messaging.qmsg.common.qmsg_model import (
 )
 from app.daas.messaging.qmsg.sender.qmsg_rpc_sender import RpcSender, RpcSenderConfig
 from app.daas.messaging.qmsg.common.qmsg_tools import QMessageTools
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 @dataclass

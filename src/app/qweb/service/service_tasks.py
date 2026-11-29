@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any, Optional
 from app.qweb.common.enums import ScheduledTaskFilter
 from app.qweb.common.errors import TaskExecutionError
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.qweb.common.common import SystemTaskArgs
 
 

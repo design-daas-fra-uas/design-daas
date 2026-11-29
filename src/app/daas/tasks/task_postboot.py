@@ -9,9 +9,9 @@ from app.daas.objects.object_instance import InstanceObject
 from app.plugins.platform.messaging.messaging_backend import MessagingBackend
 from app.qweb.common.common import SystemTaskArgs
 from app.qweb.common.qweb_tools import get_backend, get_backend_component
-from app.qweb.logging.logging import LogTarget, Loggable
-from app.qweb.processing.processor import QwebResult
-from app.daas.common.results import bad_request, ok
+from app.kernel.logging import LogTarget, Loggable
+from app.kernel.results import QwebResult
+from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 from app.daas.objects.object_container import ContainerObject
 from app.daas.objects.object_machine import MachineObject

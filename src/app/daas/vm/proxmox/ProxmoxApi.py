@@ -9,7 +9,7 @@ from app.daas.vm.proxmox.ProxmoxConfigStore import (
     ProxmoxConfigStore,
     ProxmoxConfigStoreConfig,
 )
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 @dataclass

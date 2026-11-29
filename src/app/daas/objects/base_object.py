@@ -9,10 +9,10 @@ from app.daas.common.model import DaasObject, Environment, RessourceInfo
 from app.daas.objects.object_instance import InstanceObject
 from app.plugins.platform.phases.enums import PhasesSystemTask
 from app.qweb.common.qweb_tools import get_service, run_system_task
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 from app.qweb.service.service_context import ServiceComponent
 from app.qweb.service.service_tasks import QwebTaskManager, ScheduledTask
-from app.daas.common.results import bad_request, ok
+from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 
 # Globals

@@ -15,9 +15,29 @@ same object, so the JSON a client receives does not change.
     failed(status, "why", exitcode)       == QwebResult(status, {}, exitcode, "why")
 """
 
+from dataclasses import dataclass
 from typing import NamedTuple
 
-from app.qweb.processing.processor import QwebResult
+
+@dataclass
+class QwebResult:
+    """Common response format for json results"""
+
+    response_code: int
+    response_data: dict | list | str
+    sys_exitcode: int = 0
+    sys_log: str = ""
+    error_message: str = ""
+    error_trace: str = ""
+    response_url: str = ""
+    id_instance: str = ""
+
+    def __repr__(self) -> str:
+        return (
+            f"{self.__class__.__qualname__} "
+            f"(code={self.response_code},error={self.error_message})"
+        )
+
 
 # Exit code used by the existing error answers when none is given
 DEFAULT_EXITCODE = 1

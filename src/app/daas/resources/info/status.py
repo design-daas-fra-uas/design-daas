@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass
 import aiohttp
 
 from app.qweb.common.tomlfile import read_toml_with_local
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.daas.services import get_services
 
 # Container of the frontend (installer/frontend/docker-compose.yml)

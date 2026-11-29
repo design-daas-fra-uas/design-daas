@@ -3,7 +3,7 @@
 import unittest
 from dataclasses import asdict
 
-from app.daas.common.results import (
+from app.kernel.results import (
     CommandResult,
     bad_request,
     failed,
@@ -12,7 +12,7 @@ from app.daas.common.results import (
     ok,
     server_error,
 )
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 
 
 class ResultHelperTest(unittest.TestCase):

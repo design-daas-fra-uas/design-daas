@@ -8,13 +8,13 @@ from app.qweb.auth.auth_qweb import QwebUser
 from app.qweb.processing.processor import (
     ApiProcessorAction,
     ObjectNotFoundError,
-    QwebResult,
     ProcessorBase,
     ProcessorRequest,
 )
+from app.kernel.results import QwebResult
 from app.qweb.service.service_context import QwebProcessorContexts
 from app.qweb.blueprints.blueprint_info import BlueprintInfo
-from app.daas.common.results import ok
+from app.kernel.results import ok
 
 DELAY_PROC = 0.0
 

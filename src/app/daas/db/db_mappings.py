@@ -4,7 +4,7 @@ import logging
 from enum import Enum
 from collections import namedtuple
 from typing import Optional, Type
-from app.qweb.logging.logging import LogTarget
+from app.kernel.logging import LogTarget
 
 TableMapping = namedtuple("TableMapping", ["id", "table"])
 

@@ -19,7 +19,7 @@ import docker
 import docker.errors
 from quart.utils import run_sync
 
-from app.daas.common.results import CommandResult
+from app.kernel.results import CommandResult
 from app.daas.container.docker import docker_config, docker_mapping
 from app.daas.container.docker.docker_config import ContainerConfigDocker
 from app.daas.ports.container_runtime import (
@@ -27,7 +27,7 @@ from app.daas.ports.container_runtime import (
     ContainerState,
     ImageInfo,
 )
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.qweb.service.service_runtime import get_qweb_runtime
 
 NO_DOCKER = CommandResult(1, "", "No docker env")

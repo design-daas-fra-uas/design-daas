@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 from app.qweb.blueprints.blueprint_info import AuthenticationMode, BlueprintInfo
 from app.qweb.common.config import QwebAuthenticatorConfig
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.qweb.processing.processor import ProcessorRequest
 
 DELAY_AUTH = 0.00

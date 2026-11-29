@@ -6,7 +6,7 @@ from app.daas.common.model import GuacamoleConnection
 from app.daas.db.db_mappings import ORMMappingType, ORMModelDomain
 from app.daas.objects.config_factory import get_empty_connection
 from app.daas.objects.phase_instance import InstancePhase
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.daas.services import get_services
 
 

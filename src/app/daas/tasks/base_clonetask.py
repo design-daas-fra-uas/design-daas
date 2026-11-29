@@ -21,9 +21,9 @@ from app.daas.tasks.task_config import (
 )
 from app.plugins.platform.phases.enums import PhasesSystemTask
 from app.qweb.common.qweb_tools import run_system_task
-from app.qweb.logging.logging import LogTarget, Loggable
-from app.qweb.processing.processor import QwebResult
-from app.daas.common.results import bad_request, ok
+from app.kernel.logging import LogTarget, Loggable
+from app.kernel.results import QwebResult
+from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 
 

@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from quart.utils import run_sync
 
 from app.daas.adapter.adapter_ssh import SshAdapter, SshAdapterConfig
-from app.daas.common.results import CommandResult
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.results import CommandResult
+from app.kernel.logging import LogTarget, Loggable
 
 
 @dataclass

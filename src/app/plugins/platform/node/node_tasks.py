@@ -4,7 +4,7 @@ from enum import Enum
 from app.daas.common.ctx import get_request_object
 from app.daas.objects.object_instance import InstanceObject
 from app.qweb.common.common import TaskArgs
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 from app.daas.services import get_services
 
 

@@ -6,7 +6,7 @@ from app.daas.common.model import RessourceInfo
 from app.daas.db.database import Database
 from app.daas.resources.info.hostinfo import Hostinfo
 from app.daas.resources.info.objectinfo import Objectinfo
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 @dataclass

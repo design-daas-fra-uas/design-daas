@@ -11,9 +11,9 @@ from typing import Callable, Optional, Protocol
 from quart.utils import run_sync
 
 from app.daas.adapter.adapter_ssh import SshAdapter
-from app.daas.common.results import CommandResult
+from app.kernel.results import CommandResult
 from app.daas.messaging.qmsg.common.qmsg_model import RpcRequest, RpcResponse
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 AGENT_COMMAND_PROXY_LINUX = "/root/daas/env/CommandProxy.py"
 AGENT_COMMAND_PROXY_WINDOWS = "C:/Users/root/daas/env/CommandProxy.py"

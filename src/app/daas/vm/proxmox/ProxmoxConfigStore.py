@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 @dataclass

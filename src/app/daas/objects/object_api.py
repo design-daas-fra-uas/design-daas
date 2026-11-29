@@ -7,8 +7,8 @@ and turns its result into an API answer.
 from typing import Optional
 from app.daas.common.model import Environment, File
 from app.daas.objects.base_object import LIMIT_REACHED
-from app.qweb.processing.processor import QwebResult
-from app.daas.common.results import bad_request, ok
+from app.kernel.results import QwebResult
+from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 
 

@@ -6,7 +6,7 @@ from app.daas.common.enums import ConfigFile
 from app.qweb.auth.auth_qweb import QwebAuthenticatorBase
 from app.qweb.blueprints.blueprint_handler import BlueprintHandler
 from app.qweb.common.config import QwebConfig
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.qweb.service.service_context import QwebBackend, QwebObjectLayer
 from app.qweb.service.service_runtime import get_qweb_runtime
 from app.qweb.service.service_tasks import QwebTaskManager

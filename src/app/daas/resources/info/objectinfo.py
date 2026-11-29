@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from app.daas.common.model import DaasObject
 from app.daas.db.database import Database
 from app.daas.objects.object_instance import InstanceObject
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 @dataclass

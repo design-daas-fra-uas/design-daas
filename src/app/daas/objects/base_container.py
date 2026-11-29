@@ -5,7 +5,7 @@ from typing import Optional
 from app.daas.common.ctx import create_response_by_data_length
 from app.daas.objects.base_object import DaasBaseObject
 from app.daas.objects.object_instance import InstanceObject
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 from app.daas.services import get_services
 
 

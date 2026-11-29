@@ -14,7 +14,7 @@ from app.daas.objects.config_factory import (
     create_args_post_install,
     create_args_pre_install,
 )
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 from app.daas.services import get_services
 
 

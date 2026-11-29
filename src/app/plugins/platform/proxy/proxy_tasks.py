@@ -26,9 +26,9 @@ from app.daas.proxy.proxy_registry import ProxyRegistry
 from app.daas.storage.filestore import Filestore
 from app.qweb.common.common import TaskArgs
 from app.qweb.common.qweb_tools import get_backend_component
-from app.qweb.logging.logging import LogTarget, Loggable
-from app.qweb.processing.processor import QwebResult
-from app.daas.common.results import bad_request, forbidden, not_found, ok
+from app.kernel.logging import LogTarget, Loggable
+from app.kernel.results import QwebResult
+from app.kernel.results import bad_request, forbidden, not_found, ok
 from app.daas.services import get_services
 
 

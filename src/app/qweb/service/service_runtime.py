@@ -8,7 +8,8 @@ from quart import Quart
 from quart_cors import cors
 from app.qweb.logging.request_id import install_request_id
 from app.qweb.blueprints.api_docs import install_api_docs
-from app.qweb.logging.logging import Loggable, QwebLogManager, LogTarget, LoggerConfig
+from app.kernel.logging import Loggable, LogTarget
+from app.qweb.logging.logging import QwebLogManager, LoggerConfig
 from app.qweb.auth.auth_dummy import QwebDummyAuthenticator
 from app.qweb.blueprints.blueprint_info import BlueprintInfo
 from app.qweb.common.config import ConfigReader, QwebConfig
@@ -28,6 +29,7 @@ from app.qweb.service.service_providers import (
 )
 from app.qweb.service.service_tasks import QwebTaskManager
 from app.qweb.common.tomlfile import read_toml_with_local
+from app.kernel.logging import set_error_traces
 from app.qweb.service.runtime_access import register_runtime_provider
 from app.qweb.blueprints.blueprint_handler import BlueprintHandler
 from app.qweb.blueprints.blueprint_defaults import handler as handler_default
@@ -43,6 +45,7 @@ class QwebServiceRuntime(Loggable):
         self.reader = ConfigReader(qwebfile=qwebfile, authfile=authfile)
         self.cfg_qweb = self.reader.cfg_qweb
         self.cfg_auth = self.reader.cfg_auth
+        set_error_traces(self.cfg_qweb.handler.enable_debugging)
         # Before __create_app, which adds the default routes
         self.blueprints = {}
         self.app = self.__create_app()

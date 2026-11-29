@@ -5,7 +5,7 @@ import time
 import unittest
 
 from app.daas.adapter.adapter_ssh import SshAdapterConfig
-from app.daas.common.results import CommandResult
+from app.kernel.results import CommandResult
 from app.daas.node.nodecontrol import NodeController, NodeControllerConfig
 from app.daas.ports.host_network import HostNetwork
 

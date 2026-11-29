@@ -5,7 +5,7 @@ from app.daas.tasks.task_config import CloneTaskConfig
 from app.daas.tasks.task_create import CreateTask
 from app.daas.tasks.task_postboot import PostbootConfig, PostbootTask
 from app.qweb.common.common import SystemTaskArgs
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 
 
 async def run_task_postboot(args: SystemTaskArgs) -> QwebResult:

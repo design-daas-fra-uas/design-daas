@@ -8,7 +8,7 @@ from sqlalchemy import URL, Engine, create_engine, text
 from app.daas.common.config import DatabaseConfig
 from app.daas.db.db_api import DatabaseApi
 from app.daas.db.db_model import ORMEntity
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 # Connection attempts to PostgreSQL at startup (POSTGRES_CONNECT_TRIES x WAIT_S)
 POSTGRES_CONNECT_TRIES = 30

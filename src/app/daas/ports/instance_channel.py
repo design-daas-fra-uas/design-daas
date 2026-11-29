@@ -2,7 +2,7 @@
 
 from typing import Protocol, runtime_checkable
 
-from app.daas.common.results import CommandResult
+from app.kernel.results import CommandResult
 
 
 @runtime_checkable

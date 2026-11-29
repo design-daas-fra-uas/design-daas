@@ -161,6 +161,12 @@ def python_metrics(repo: Path, with_pylint: bool) -> dict:
     out["python.object_inheritance_depth_max"] = max((depth(c) for c in object_classes), default=0)
     out["python.toml_config_files"] = len(list((repo / "src" / "config").glob("*.toml"))) if (repo / "src" / "config").is_dir() else 0
     out["python.test_files"] = tests
+    import importlib.util  # the layering rules live in tools/layers.py
+
+    spec = importlib.util.spec_from_file_location("layers", Path(__file__).with_name("layers.py"))
+    layers = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(layers)
+    out["python.layer_violations"] = len(layers.violations(repo / "src"))
     out["python.db_create_all_calls"] = sum("create_all(" in text_of(f) for f in files)
     out["_detail.python.files_over_400"] = sorted(big_files)
     out["_detail.python.classes_over_400"] = sorted(big_classes)
@@ -250,6 +256,7 @@ GOALS = {
     "python.service_locator_calls": 0,
     "python.ambient_services_calls": "0 in P7",
     "python.get_qweb_runtime_calls": 0,
+    "python.layer_violations": 0,
     "python.qwebresult_constructions": "small",
     "python.domain_imports_qweb": 0,
     "python.domain_imports_plugins": 0,

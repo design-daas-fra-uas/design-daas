@@ -20,7 +20,7 @@ from app.daas.proxy.handshake import (
     perform_guacd_handshake,
 )
 from app.qweb.common.qweb_tools import get_backend_component
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.daas.proxy.proxy_types import SocketTuple, WebsocketStats
 from app.daas.services import get_services
 from app.daas.proxy.proxy_registry import ProxyRegistry

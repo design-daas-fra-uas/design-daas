@@ -1,7 +1,7 @@
 """Backend definitions"""
 
 from typing import Optional
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.qweb.service.service_context import (
     LayerObject,
     ObjectContext,

@@ -5,14 +5,11 @@ from typing import Optional, Type, TypeVar
 from app.daas.ports.hypervisor import HypervisorResponse
 from app.qweb.auth.auth_qweb import QwebUser
 from app.qweb.blueprints.blueprint_info import BlueprintInfo
-from app.qweb.logging.logging import LogTarget, Loggable
-from app.qweb.processing.processor import (
-    ObjectNotFoundError,
-    ProcessorRequest,
-    QwebResult,
-)
+from app.kernel.logging import LogTarget, Loggable
+from app.qweb.processing.processor import ObjectNotFoundError, ProcessorRequest
+from app.kernel.results import QwebResult
 from app.qweb.service.service_context import QwebProcessorContexts
-from app.daas.common.results import bad_request, ok, server_error
+from app.kernel.results import bad_request, ok, server_error
 from app.daas.services import get_services
 
 T = TypeVar("T")

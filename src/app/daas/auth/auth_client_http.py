@@ -16,7 +16,7 @@ from app.daas.ports.auth_client import (
     PermissionDecision,
 )
 from app.qweb.common.config import QwebRemoteAuthenticatorConfig
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 # The own token is renewed this long before it expires
 TOKEN_RENEW_MARGIN_SECONDS = 60

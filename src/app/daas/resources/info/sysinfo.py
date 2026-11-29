@@ -16,7 +16,7 @@ from app.daas.resources.info.objectstats import (
     SystemInfoObjects,
     SystemInfoProxmoxMachine,
 )
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 
 
 @dataclass

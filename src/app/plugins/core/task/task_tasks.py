@@ -2,13 +2,13 @@
 
 from enum import Enum
 from app.qweb.common.common import TaskArgs
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 from app.qweb.service.service_tasks import ScheduledTask
 from app.daas.common.ctx import (
     get_request_object,
     log_task_arguments,
 )
-from app.daas.common.results import bad_request, ok
+from app.kernel.results import bad_request, ok
 
 
 class TaskTask(Enum):

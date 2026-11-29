@@ -8,7 +8,8 @@ from typing import Optional
 from app.qweb.common.config import QuartConfig, QuartProcessorConfig
 from quart import Request, Response, Websocket
 
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
+from app.kernel.results import QwebResult
 from app.qweb.service.service_context import (
     QwebProcessorContexts,
     ServiceComponent,
@@ -62,26 +63,6 @@ class ApiProcessorAction(Enum):
 
 class ObjectNotFoundError(LookupError):
     """A task's request object is not in the database (answered with 404)"""
-
-
-@dataclass
-class QwebResult:
-    """Common response format for json results"""
-
-    response_code: int
-    response_data: dict | list | str
-    sys_exitcode: int = 0
-    sys_log: str = ""
-    error_message: str = ""
-    error_trace: str = ""
-    response_url: str = ""
-    id_instance: str = ""
-
-    def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__qualname__} "
-            f"(code={self.response_code},error={self.error_message})"
-        )
 
 
 @dataclass

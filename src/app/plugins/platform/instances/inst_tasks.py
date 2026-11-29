@@ -5,13 +5,13 @@ from app.daas.common.enums import BackendName
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.storage.filestore import Filestore
 from app.qweb.common.common import TaskArgs
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 from app.daas.common.ctx import (
     get_backend_component,
     get_request_object,
     log_task_arguments,
 )
-from app.daas.common.results import ok
+from app.kernel.results import ok
 
 
 class InstanceTask(Enum):

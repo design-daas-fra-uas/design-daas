@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Optional
 from dataclasses import dataclass
 from werkzeug.datastructures import MultiDict
-from app.qweb.logging.logging import Loggable
+from app.kernel.logging import Loggable
 from ..common.model import GuacamoleConnection, Instance
 from .streams import GuacamoleSocket
 

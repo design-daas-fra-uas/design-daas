@@ -17,7 +17,7 @@ from app.daas.db.db_model import Colnames, ORMEntity, ORMObject, Tablenames
 from app.daas.objects.object_application import ApplicationObject
 from app.daas.objects.object_instance import InstanceObject
 from app.plugins.core.db.db_backend import DatabaseBackend
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.qweb.service.service_runtime import get_qweb_runtime
 from app.daas.objects.object_container import ContainerObject
 from app.daas.objects.object_machine import MachineObject

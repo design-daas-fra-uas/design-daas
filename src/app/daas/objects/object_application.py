@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Optional
 from app.daas.db.db_mappings import ORMMappingType, ORMModelDomain
-from app.qweb.logging.logging import LogTarget, Loggable
+from app.kernel.logging import LogTarget, Loggable
 from app.daas.common.model import Application, File
 from app.daas.services import get_services
 

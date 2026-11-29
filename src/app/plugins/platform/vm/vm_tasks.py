@@ -4,7 +4,7 @@ from enum import Enum
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.object_machine import MachineObject, get_empty_machine_object
 from app.qweb.common.common import TaskArgs
-from app.qweb.processing.processor import QwebResult
+from app.kernel.results import QwebResult
 from app.daas.common.ctx import (
     create_response_url_start,
     create_response_url_stop,
@@ -12,7 +12,7 @@ from app.daas.common.ctx import (
     get_request_object_optional,
     log_task_arguments,
 )
-from app.daas.common.results import bad_request, ok
+from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 
 

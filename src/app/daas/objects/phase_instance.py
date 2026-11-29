@@ -7,8 +7,8 @@ from app.daas.objects.base_instance import InstanceObjectBase
 
 from app.daas.storage.filestore import Filestore
 from app.qweb.common.qweb_tools import get_backend_component
-from app.qweb.processing.processor import QwebResult
-from app.daas.common.results import bad_request
+from app.kernel.results import QwebResult
+from app.kernel.results import bad_request
 
 DEFAULT_TIMEOUTS = 3
 
