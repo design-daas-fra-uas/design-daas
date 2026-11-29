@@ -1,5 +1,6 @@
 """CTX helpers"""
 
+import functools
 from typing import Optional, Type, TypeVar
 
 from app.daas.ports.hypervisor import HypervisorResponse
@@ -131,3 +132,14 @@ def log_task_arguments(
 ):
     msg = f"TaskArgs({ctx}, {req}, {info}, {user})"
     log._log_debug(msg)
+
+
+def logged_task(task):
+    """Decorator of a task function: logs its arguments (at debug level) before it runs"""
+
+    @functools.wraps(task)
+    async def wrapper(args):
+        log_task_arguments(args.ctx, args.req, args.info, args.user)
+        return await task(args)
+
+    return wrapper

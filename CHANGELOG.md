@@ -94,6 +94,7 @@ Versioning](https://semver.org/).
 - `start` and `stop` of container and machine objects are written once (`DaasBaseObject`); a container or VM only says how to start and stop its workload (`_start_workload`, `_stop_workload`).
 - Container and machine objects are one class each (`objects/object_container.py`, `objects/object_machine.py`) instead of a chain of four classes in four files each; eight files removed. `choose_template_root` moved to `object_machine.py`.
 - Database filters are typed (`db/db_filter.py`) and use bound parameters; no SQL is built from strings any more. A value that is not a number no longer raises a database error on an integer column, it matches nothing.
+- Routes are declared with `api_route(...)`, which fills in what nearly all of them share; the route files are about a third shorter (3093 to 2104 lines) and all 139 routes have exactly the same settings as before. `@logged_task` replaces the logging line at the start of 108 task functions.
 - `tools/smoke.py --check-system` also calls `/monitoring/get_system_status` (read-only, admin).
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).

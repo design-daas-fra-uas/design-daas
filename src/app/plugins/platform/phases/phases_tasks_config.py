@@ -11,7 +11,7 @@ from app.daas.objects.object_machine import MachineObject
 from app.daas.common.ctx import (
     get_request_object,
     get_request_object_optional,
-    log_task_arguments,
+    logged_task,
 )
 from app.kernel.results import bad_request
 
@@ -25,9 +25,9 @@ class ConfigurationTask(Enum):
     PHASES_CFG_FROM_APP = "PHASES_CFG_FROM_APP"
 
 
+@logged_task
 async def cfg_set_target(args: TaskArgs) -> QwebResult:
     """Sets target for object or environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     env = get_request_object_optional(args.ctx, "env", Environment)
     reqargs = args.req.request_context.request_args.copy()
@@ -37,9 +37,9 @@ async def cfg_set_target(args: TaskArgs) -> QwebResult:
     return bad_request(f"Object has invalid type: {obj}")
 
 
+@logged_task
 async def cfg_applist(args: TaskArgs) -> QwebResult:
     """Sets applist for object or environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     env = get_request_object_optional(args.ctx, "env", Environment)
     reqargs = args.req.request_context.request_args.copy()
@@ -49,9 +49,9 @@ async def cfg_applist(args: TaskArgs) -> QwebResult:
     return bad_request(f"Object has invalid type: {obj}")
 
 
+@logged_task
 async def cfg_tasklist(args: TaskArgs) -> QwebResult:
     """Sets tasklist for object or environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     env = get_request_object_optional(args.ctx, "env", Environment)
     reqargs = args.req.request_context.request_args.copy()
@@ -61,9 +61,9 @@ async def cfg_tasklist(args: TaskArgs) -> QwebResult:
     return bad_request(f"Object has invalid type: {obj}")
 
 
+@logged_task
 async def cfg_from_app(args: TaskArgs) -> QwebResult:
     """Sets config from app for object or environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     app = get_request_object(args.ctx, "app", ApplicationObject)
     env = get_request_object_optional(args.ctx, "env", Environment)

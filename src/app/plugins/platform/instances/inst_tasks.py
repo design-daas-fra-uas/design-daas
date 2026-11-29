@@ -9,7 +9,7 @@ from app.kernel.results import QwebResult
 from app.daas.common.ctx import (
     get_backend_component,
     get_request_object,
-    log_task_arguments,
+    logged_task,
 )
 from app.kernel.results import ok
 
@@ -29,57 +29,57 @@ class InstanceTask(Enum):
     INST_VMINVOKE_TEST_SSH = "INST_VMINVOKE_TEST_SSH"
 
 
+@logged_task
 async def vminvoke_app(args: TaskArgs) -> QwebResult:
     """Invokes app command"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     reqargs = args.req.request_context.request_args
     return await entity.inst_vminvoke_app(reqargs["cmd"], reqargs["args"])
 
 
+@logged_task
 async def vminvoke_cmd(args: TaskArgs) -> QwebResult:
     """Invokes command"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     reqargs = args.req.request_context.request_args
     return await entity.inst_vminvoke_cmd(reqargs["cmd"], reqargs["args"])
 
 
+@logged_task
 async def vminvoke_ssh(args: TaskArgs) -> QwebResult:
     """Invokes ssh command"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     reqargs = args.req.request_context.request_args
     return await entity.inst_vminvoke_ssh(reqargs["cmd"], reqargs["args"])
 
 
+@logged_task
 async def vminvoke_action(args: TaskArgs) -> QwebResult:
     """Invokes action command"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     reqargs = args.req.request_context.request_args
     return await entity.inst_vminvoke_action(reqargs["cmd"], reqargs["args"])
 
 
+@logged_task
 async def vminvoke_resolution(args: TaskArgs) -> QwebResult:
     """Invokes resolution command"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     reqargs = args.req.request_context.request_args
     return await entity.inst_vminvoke_resolution(reqargs["cmd"], reqargs["args"])
 
 
+@logged_task
 async def vminvoke_ospackage(args: TaskArgs) -> QwebResult:
     """Invokes ospackage command"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     reqargs = args.req.request_context.request_args
     return await entity.inst_vminvoke_ospackage(reqargs["cmd"], reqargs["args"])
 
 
+@logged_task
 async def vminvoke_upload(args: TaskArgs) -> QwebResult:
     """Invokes upload command"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     absfile = await _upload_tmpfile(args)
     reqargs = args.req.request_context.request_args
@@ -87,23 +87,23 @@ async def vminvoke_upload(args: TaskArgs) -> QwebResult:
     return await entity.inst_vminvoke_upload(absfile, run)
 
 
+@logged_task
 async def vminvoke_list(args: TaskArgs) -> QwebResult:
     """Invokes list command"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", list)
     return ok(await _enumerate_instances(entity))
 
 
+@logged_task
 async def vminvoke_test_icmp(args: TaskArgs) -> QwebResult:
     """Invokes icmp test command"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     return await entity.inst_vminvoke_test_icmp()
 
 
+@logged_task
 async def vminvoke_test_ssh(args: TaskArgs) -> QwebResult:
     """Invokes ssh test command"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     return await entity.inst_vminvoke_test_ssh()
 

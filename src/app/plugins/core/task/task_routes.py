@@ -5,19 +5,9 @@ from app.daas.common.enums import BackendName, LayerName
 from app.plugins.core.task.task_layer import ServiceObject
 from app.plugins.core.task.task_tasks import TaskTask
 from app.qweb.blueprints.blueprint_handler import BlueprintHandler
-from app.qweb.blueprints.blueprint_info import (
-    AuthenticationMode,
-    ConcurrencyMode,
-    BlueprintInfo,
-    api_route,
-)
-from app.qweb.processing.processor import (
-    ApiProcessorAction,
-    ProcessorType,
-)
+from app.qweb.blueprints.blueprint_info import api_route
 from app.qweb.service.service_context import LayerObject
 
-perf_args = ["counter", "timestamp"]
 backends = [BackendName.DB.value]
 infos = [
     api_route(

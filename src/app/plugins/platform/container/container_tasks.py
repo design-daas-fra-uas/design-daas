@@ -14,7 +14,7 @@ from app.daas.common.ctx import (
     create_response_url_stop,
     get_request_object,
     get_request_object_optional,
-    log_task_arguments,
+    logged_task,
 )
 from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
@@ -37,9 +37,9 @@ class ContainerTask(Enum):
     CONT_IMAGE_CLONE = "CONT_IMAGE_CLONE"
 
 
+@logged_task
 async def image_create(args: TaskArgs) -> QwebResult:
     """Creates new container object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", ContainerObject)
     reqargs = args.req.request_context.request_args.copy()
     reqargs["id_owner"] = args.user.id_user
@@ -49,9 +49,9 @@ async def image_create(args: TaskArgs) -> QwebResult:
     return bad_request("object already exists")
 
 
+@logged_task
 async def image_create_root(args: TaskArgs) -> QwebResult:
     """Creates new container object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", ContainerObject)
     reqargs = args.req.request_context.request_args.copy()
     reqargs["id_owner"] = args.user.id_user
@@ -61,9 +61,9 @@ async def image_create_root(args: TaskArgs) -> QwebResult:
     return bad_request("object already exists")
 
 
+@logged_task
 async def image_clone(args: TaskArgs) -> QwebResult:
     """Clones into new container object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     old = get_request_object(args.ctx, "old", ContainerObject)
     entity = get_request_object_optional(args.ctx, "new", ContainerObject)
     reqargs = args.req.request_context.request_args.copy()
@@ -79,24 +79,24 @@ async def image_clone(args: TaskArgs) -> QwebResult:
     return bad_request("object already exists")
 
 
+@logged_task
 async def image_build(args: TaskArgs) -> QwebResult:
     """Builds specified docker image"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", ContainerObject)
     return await entity.image_build()
 
 
+@logged_task
 async def image_delete(args: TaskArgs) -> QwebResult:
     """Deletes specified docker image"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", ContainerObject)
     return await entity.image_delete()
 
 
+@logged_task
 async def image_list(args: TaskArgs) -> QwebResult:
     """Lists docker image"""
     # TODO: Add detailed sorting for users and daas objects
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     api = get_services().containers
     reqargs = args.req.request_context.request_args.copy()
     detailed = reqargs.get("detailed", "") != ""
@@ -105,9 +105,9 @@ async def image_list(args: TaskArgs) -> QwebResult:
     return ok(dictlist)
 
 
+@logged_task
 async def container_start(args: TaskArgs) -> QwebResult:
     """Starts specified image as container"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", ContainerObject)
     reqargs = args.req.request_context.request_args
     connect = reqargs.get("connect", "") != ""
@@ -117,9 +117,9 @@ async def container_start(args: TaskArgs) -> QwebResult:
     return bad_request("No instance")
 
 
+@logged_task
 async def container_stop(args: TaskArgs) -> QwebResult:
     """Stops specified image as container"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     if isinstance(entity.app, ContainerObject):
         stopped = await entity.app.stop(entity, True)
@@ -127,10 +127,10 @@ async def container_stop(args: TaskArgs) -> QwebResult:
     return bad_request("Invalid instance type")
 
 
+@logged_task
 async def container_list(args: TaskArgs) -> QwebResult:
     """Lists containers"""
     # TODO: Add detailed sorting for users and daas objects
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     api = get_services().containers
     reqargs = args.req.request_context.request_args.copy()
     detailed = reqargs.get("detailed", "") != ""
@@ -139,10 +139,10 @@ async def container_list(args: TaskArgs) -> QwebResult:
     return ok(dictlist)
 
 
+@logged_task
 async def container_logs(args: TaskArgs) -> QwebResult:
     """Returns container logs"""
     # TODO: Add detailed sorting for users and daas objects
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     api = get_services().containers
     entity = get_request_object(args.ctx, "entity", ContainerObject)
     tag = await entity.get_container_tag()
@@ -152,16 +152,16 @@ async def container_logs(args: TaskArgs) -> QwebResult:
     return QwebResult(400, {}, code, f"{info}{err}")
 
 
+@logged_task
 async def image_inspect(args: TaskArgs) -> QwebResult:
     """Retrieves info from specified docker image"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", ContainerObject)
     return await entity.status_container()
 
 
+@logged_task
 async def daemon_info(args: TaskArgs) -> QwebResult:
     """Retrieves info from utilized docker daemon"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     api = get_services().containers
     data = await api.daemon_info()
     return ok(data)

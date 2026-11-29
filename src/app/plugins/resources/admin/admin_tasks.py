@@ -13,7 +13,7 @@ from app.qweb.common.common import TaskArgs
 from app.qweb.common.enums import ScheduledTaskFilter
 from app.qweb.common.qweb_tools import get_backend_component, get_service
 from app.kernel.results import QwebResult
-from app.daas.common.ctx import get_request_object_optional, log_task_arguments
+from app.daas.common.ctx import get_request_object_optional, logged_task
 from app.qweb.service.service_context import ServiceComponent
 from app.qweb.service.service_tasks import QwebTaskManager
 from app.kernel.results import bad_request, ok
@@ -40,9 +40,9 @@ class AdminTask(Enum):
     ADMIN_DELETE_USER_DATA = "ADMIN_DELETE_USER_DATA"
 
 
+@logged_task
 async def admin_monitoring_info(args: TaskArgs) -> QwebResult:
     """Returns monitoring info object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     userid = args.user.id_user
     mon = MonitoringInfoTool()
     detailed = False
@@ -61,9 +61,9 @@ async def admin_monitoring_info(args: TaskArgs) -> QwebResult:
     return ok(info_all.tojson())
 
 
+@logged_task
 async def admin_monitoring_info_tasks(args: TaskArgs) -> QwebResult:
     """Returns monitoring info tasks"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     reqargs = args.req.request_context.request_args
     userid = _requested_owner(reqargs, args.user.id_user)
@@ -71,9 +71,9 @@ async def admin_monitoring_info_tasks(args: TaskArgs) -> QwebResult:
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def admin_monitoring_info_apps(args: TaskArgs) -> QwebResult:
     """Returns app infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     reqargs = args.req.request_context.request_args
     userid = _requested_owner(reqargs, args.user.id_user)
@@ -81,9 +81,9 @@ async def admin_monitoring_info_apps(args: TaskArgs) -> QwebResult:
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def admin_monitoring_info_files(args: TaskArgs) -> QwebResult:
     """Returns file infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     reqargs = args.req.request_context.request_args
     userid = _requested_owner(reqargs, args.user.id_user)
@@ -91,9 +91,9 @@ async def admin_monitoring_info_files(args: TaskArgs) -> QwebResult:
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def admin_monitoring_info_sockets(args: TaskArgs) -> QwebResult:
     """Returns socket infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     reqargs = args.req.request_context.request_args
     userid = _requested_owner(reqargs, args.user.id_user)
@@ -101,18 +101,18 @@ async def admin_monitoring_info_sockets(args: TaskArgs) -> QwebResult:
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def admin_monitoring_info_host(args: TaskArgs) -> QwebResult:
     """Returns host infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     include_hostinfo = True
     mon = MonitoringInfoTool()
     taskinfo = await mon.create_monitoring_info_host(include_hostinfo)
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def admin_monitoring_info_objects(args: TaskArgs) -> QwebResult:
     """Returns object infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     reqargs = args.req.request_context.request_args
     userid = _requested_owner(reqargs, args.user.id_user)
@@ -120,9 +120,9 @@ async def admin_monitoring_info_objects(args: TaskArgs) -> QwebResult:
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def admin_monitoring_info_utilization(args: TaskArgs) -> QwebResult:
     """Returns utilization infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     reqargs = args.req.request_context.request_args
     userid = _requested_owner(reqargs, args.user.id_user)
@@ -130,9 +130,9 @@ async def admin_monitoring_info_utilization(args: TaskArgs) -> QwebResult:
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def admin_monitoring_info_limits(args: TaskArgs) -> QwebResult:
     """Returns resource limit infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     reqargs = args.req.request_context.request_args
     userid = _requested_owner(reqargs, args.user.id_user)
@@ -140,9 +140,9 @@ async def admin_monitoring_info_limits(args: TaskArgs) -> QwebResult:
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def admin_assign_obj_to_user(args: TaskArgs) -> QwebResult:
     """Assigns obj to user"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", DaasObject)
     reqargs = args.req.request_context.request_args
     userid = int(reqargs["owner"])
@@ -156,9 +156,9 @@ async def admin_assign_obj_to_user(args: TaskArgs) -> QwebResult:
     return bad_request("No object", 3)
 
 
+@logged_task
 async def admin_assign_app(args: TaskArgs) -> QwebResult:
     """Assigns app to user"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", Application)
     reqargs = args.req.request_context.request_args
     userid = int(reqargs["owner"])
@@ -172,17 +172,17 @@ async def admin_assign_app(args: TaskArgs) -> QwebResult:
     return bad_request("No app", 3)
 
 
+@logged_task
 async def admin_tasklist(args: TaskArgs) -> QwebResult:
     """Returns task list"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     reqargs = args.req.request_context.request_args
     dicts = await _get_filtered_tasks(reqargs)
     return ok(dicts)
 
 
+@logged_task
 async def admin_task_stop(args: TaskArgs) -> QwebResult:
     """Stops task"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mancomp: QwebTaskManager = await get_service(ServiceComponent.TASK, QwebTaskManager)
     reqargs = args.req.request_context.request_args
     dicts = await _get_filtered_tasks(reqargs)
@@ -193,6 +193,7 @@ async def admin_task_stop(args: TaskArgs) -> QwebResult:
     return ok()
 
 
+@logged_task
 async def admin_delete_user_data(args: TaskArgs) -> QwebResult:
     """
     Removes everything a user owns, before their account is deleted in the
@@ -204,7 +205,6 @@ async def admin_delete_user_data(args: TaskArgs) -> QwebResult:
     rest behind, and answers 400 with every failure; the frontend then keeps
     the account so the admin can retry.
     """
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     reqargs = args.req.request_context.request_args
     userid = _requested_owner(reqargs, 0)
     if userid <= 0:

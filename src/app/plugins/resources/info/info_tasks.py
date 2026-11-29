@@ -6,7 +6,7 @@ from app.daas.resources.info.monitoring import MonitoringInfo, MonitoringInfoToo
 from app.daas.resources.info.status import SystemStatusTool
 from app.qweb.common.common import TaskArgs
 from app.kernel.results import QwebResult
-from app.daas.common.ctx import log_task_arguments
+from app.daas.common.ctx import logged_task
 from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 from app.qweb.service.runtime_access import current_runtime
@@ -29,9 +29,9 @@ class InfoTask(Enum):
     INFO_SYSTEM_STATUS = "INFO_SYSTEM_STATUS"
 
 
+@logged_task
 async def dashboard_info(args: TaskArgs) -> QwebResult:
     """Returns dashboard info"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     sys = get_services().info
     info = await sys.get_dashboard_info(args.user.id_user)
     if info is not None:
@@ -39,9 +39,9 @@ async def dashboard_info(args: TaskArgs) -> QwebResult:
     return bad_request("Dashbaordinfo was empty")
 
 
+@logged_task
 async def monitoring_info(args: TaskArgs) -> QwebResult:
     """Returns monitoring info object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
 
     userid = args.user.id_user
     mon = MonitoringInfoTool()
@@ -61,88 +61,88 @@ async def monitoring_info(args: TaskArgs) -> QwebResult:
     return ok(info_all.tojson())
 
 
+@logged_task
 async def monitoring_info_tasks(args: TaskArgs) -> QwebResult:
     """Returns monitoring info tasks"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     userid = args.user.id_user
     mon = MonitoringInfoTool()
     taskinfo = await mon.create_monitoring_info_tasks(userid)
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def monitoring_info_apps(args: TaskArgs) -> QwebResult:
     """Returns app infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     userid = args.user.id_user
     mon = MonitoringInfoTool()
     taskinfo = await mon.create_monitoring_info_apps(userid)
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def monitoring_info_files(args: TaskArgs) -> QwebResult:
     """Returns file infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     userid = args.user.id_user
     mon = MonitoringInfoTool()
     taskinfo = await mon.create_monitoring_info_files(userid)
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def monitoring_info_sockets(args: TaskArgs) -> QwebResult:
     """Returns socket infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     userid = args.user.id_user
     mon = MonitoringInfoTool()
     taskinfo = await mon.create_monitoring_info_websockets(userid)
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def monitoring_info_host(args: TaskArgs) -> QwebResult:
     """Returns host infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     include_hostinfo = True
     taskinfo = await mon.create_monitoring_info_host(include_hostinfo)
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def monitoring_info_objects(args: TaskArgs) -> QwebResult:
     """Returns object infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     userid = args.user.id_user
     taskinfo = await mon.create_monitoring_info_objects(True, userid)
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def monitoring_info_utilization(args: TaskArgs) -> QwebResult:
     """Returns utilization infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     userid = args.user.id_user
     taskinfo = await mon.create_monitoring_info_utilization(userid)
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def monitoring_info_limits(args: TaskArgs) -> QwebResult:
     """Returns resource limit infos"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     userid = args.user.id_user
     taskinfo = await mon.create_monitoring_info_limit(userid)
     return ok(taskinfo.tojson())
 
 
+@logged_task
 async def quota_info(args: TaskArgs) -> QwebResult:
     """Returns the caller's limits next to their current usage"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     mon = MonitoringInfoTool()
     return ok(await mon.create_quota_info(args.user.id_user))
 
 
+@logged_task
 async def system_status(args: TaskArgs) -> QwebResult:
     """Returns the health of every part of the stack"""
 
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     config_folder = current_runtime().cfg_qweb.quart.config_folder
     return ok(await SystemStatusTool(config_folder).collect())

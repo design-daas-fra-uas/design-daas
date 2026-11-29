@@ -10,7 +10,7 @@ from app.daas.common.ctx import (
     create_response_url_stop,
     get_request_object,
     get_request_object_optional,
-    log_task_arguments,
+    logged_task,
 )
 from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
@@ -35,9 +35,9 @@ class VMTask(Enum):
     VM_CLONE = "VM_CLONE"
 
 
+@logged_task
 async def vmcreate(args: TaskArgs) -> QwebResult:
     """Create vm object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", MachineObject)
     reqargs = args.req.request_context.request_args.copy()
     reqargs["id_owner"] = args.user.id_user
@@ -47,9 +47,9 @@ async def vmcreate(args: TaskArgs) -> QwebResult:
     return bad_request("object already exists")
 
 
+@logged_task
 async def vmclone(args: TaskArgs) -> QwebResult:
     """Clones vm object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     old = get_request_object(args.ctx, "old", MachineObject)
     entity = get_request_object_optional(args.ctx, "new", MachineObject)
     reqargs = args.req.request_context.request_args.copy()
@@ -65,9 +65,9 @@ async def vmclone(args: TaskArgs) -> QwebResult:
     return bad_request("object already exists")
 
 
+@logged_task
 async def vmdelete(args: TaskArgs) -> QwebResult:
     """Deletes vm object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     deleted = await entity.baseimage_delete()
     if deleted is True:
@@ -75,9 +75,9 @@ async def vmdelete(args: TaskArgs) -> QwebResult:
     return bad_request("Object not deleted")
 
 
+@logged_task
 async def vmstart(args: TaskArgs) -> QwebResult:
     """Starts vm object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     reqargs = args.req.request_context.request_args
     connect = reqargs.get("connect", "") != ""
@@ -87,9 +87,9 @@ async def vmstart(args: TaskArgs) -> QwebResult:
     return bad_request("No instance")
 
 
+@logged_task
 async def vmstop(args: TaskArgs) -> QwebResult:
     """Starts vm object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     if isinstance(entity.app, MachineObject):
         stopped = await entity.app.stop(entity, True)
@@ -97,69 +97,69 @@ async def vmstop(args: TaskArgs) -> QwebResult:
     return bad_request("Invalid instance type")
 
 
+@logged_task
 async def vmconfig_get(args: TaskArgs) -> QwebResult:
     """Retrieves vm configuration"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     return await entity.vmconfig_get()
 
 
+@logged_task
 async def vmconfig_set_pre_install(args: TaskArgs) -> QwebResult:
     """Sets vm configuration (pre)"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     reqargs = args.req.request_context.request_args
     return await entity.vmconfig_set_pre_install(reqargs)
 
 
+@logged_task
 async def vmconfig_set_post_install(args: TaskArgs) -> QwebResult:
     """Sets vm configuration (post)"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     reqargs = args.req.request_context.request_args
     return await entity.vmconfig_set_post_install(reqargs)
 
 
+@logged_task
 async def vmsnapshot_list(args: TaskArgs) -> QwebResult:
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     return await entity.vmsnapshot_list()
 
 
+@logged_task
 async def vmsnapshot_create(args: TaskArgs) -> QwebResult:
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     reqargs = args.req.request_context.request_args
     return await entity.vmsnapshot_create(reqargs["snapname"], reqargs["desc"])
 
 
+@logged_task
 async def vmsnapshot_rollback(args: TaskArgs) -> QwebResult:
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     reqargs = args.req.request_context.request_args
     return await entity.vmsnapshot_rollback(reqargs["snapname"])
 
 
+@logged_task
 async def vmstatus(args: TaskArgs) -> QwebResult:
     """Get vm status from proxmox api"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     data = await entity.status()
     return ok(data)
 
 
+@logged_task
 async def vmtemplate_convert(args: TaskArgs) -> QwebResult:
     """Converts vm object to template via proxmox api"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", MachineObject)
     reqargs = args.req.request_context.request_args
     return await entity.vmtemplate_convert(reqargs["disk"])
 
 
+@logged_task
 async def vmlist(args: TaskArgs) -> QwebResult:
     """Configure dhcp"""
     # TODO: Add detailed sorting for users and daas objects
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     api = get_services().hypervisor
     response, data = await api.list_vms(api.node)
     if response.status == 200 and "data" in data:

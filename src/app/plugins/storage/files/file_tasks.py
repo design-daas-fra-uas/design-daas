@@ -13,7 +13,7 @@ from app.daas.common.ctx import (
     get_backend_component,
     get_request_object,
     get_request_object_optional,
-    log_task_arguments,
+    logged_task,
 )
 from app.kernel.results import bad_request, ok, server_error
 
@@ -40,9 +40,9 @@ class FileTask(Enum):
     APP_UPDATE_SHARED = "APP_UPDATE_SHARED"
 
 
+@logged_task
 async def files_create(args: TaskArgs) -> QwebResult:
     """Creates file object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", File)
     if entity is not None:
         return bad_request("File exists")
@@ -63,9 +63,9 @@ async def files_create(args: TaskArgs) -> QwebResult:
     return server_error("File exists", 2)
 
 
+@logged_task
 async def files_create_shared(args: TaskArgs) -> QwebResult:
     """Creates shared file object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", File)
     if entity is not None:
         return bad_request("File exists")
@@ -86,9 +86,9 @@ async def files_create_shared(args: TaskArgs) -> QwebResult:
     return server_error("File exists", 2)
 
 
+@logged_task
 async def files_update(args: TaskArgs) -> QwebResult:
     """Updates file object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", File)
     if entity is None:
         return bad_request("No file")
@@ -109,9 +109,9 @@ async def files_update(args: TaskArgs) -> QwebResult:
     return server_error("File exists", 2)
 
 
+@logged_task
 async def files_update_shared(args: TaskArgs) -> QwebResult:
     """Updates shared file object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", File)
     if entity is None:
         return bad_request("No file")
@@ -132,18 +132,18 @@ async def files_update_shared(args: TaskArgs) -> QwebResult:
     return server_error("File exists", 2)
 
 
+@logged_task
 async def files_get(args: TaskArgs) -> QwebResult:
     """Retrieves file object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", File)
     if entity is not None:
         return ok(entity.get_data())
     return bad_request("No file")
 
 
+@logged_task
 async def files_list(args: TaskArgs) -> QwebResult:
     """Lists file objects"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     dbase = await _get_dbase()
     userid = args.user.id_user
     reqargs = args.req.request_context.request_args
@@ -158,9 +158,9 @@ async def files_list(args: TaskArgs) -> QwebResult:
     return ok(filelist)
 
 
+@logged_task
 async def files_delete(args: TaskArgs) -> QwebResult:
     """Deletes file object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", File)
     if entity is None:
         return bad_request("No file")
@@ -174,9 +174,9 @@ async def files_delete(args: TaskArgs) -> QwebResult:
     return bad_request(msg)
 
 
+@logged_task
 async def files_delete_shared(args: TaskArgs) -> QwebResult:
     """Deletes shared file object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", File)
     if entity is None:
         return bad_request("No file")
@@ -190,9 +190,9 @@ async def files_delete_shared(args: TaskArgs) -> QwebResult:
     return bad_request(msg)
 
 
+@logged_task
 async def app_create(args: TaskArgs) -> QwebResult:
     """Creates app object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", Application)
     dbase = await _get_dbase()
     reqargs = args.req.request_context.request_args
@@ -204,9 +204,9 @@ async def app_create(args: TaskArgs) -> QwebResult:
     return server_error("App exists", 2)
 
 
+@logged_task
 async def app_create_shared(args: TaskArgs) -> QwebResult:
     """Creates shared app object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", Application)
     dbase = await _get_dbase()
     reqargs = args.req.request_context.request_args
@@ -218,9 +218,9 @@ async def app_create_shared(args: TaskArgs) -> QwebResult:
     return server_error("App exists", 2)
 
 
+@logged_task
 async def app_update(args: TaskArgs) -> QwebResult:
     """Updates app object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", Application)
     dbase = await _get_dbase()
     reqargs = args.req.request_context.request_args
@@ -232,9 +232,9 @@ async def app_update(args: TaskArgs) -> QwebResult:
     return server_error("No app", 2)
 
 
+@logged_task
 async def app_update_shared(args: TaskArgs) -> QwebResult:
     """Updates shared app object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", Application)
     dbase = await _get_dbase()
     reqargs = args.req.request_context.request_args
@@ -246,18 +246,18 @@ async def app_update_shared(args: TaskArgs) -> QwebResult:
     return server_error("No app", 2)
 
 
+@logged_task
 async def app_get(args: TaskArgs) -> QwebResult:
     """Retrieves app object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", Application)
     if entity is not None:
         return ok(entity.get_data())
     return bad_request("No app")
 
 
+@logged_task
 async def app_list(args: TaskArgs) -> QwebResult:
     """Lists app objects"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     dbase = await _get_dbase()
     userid = args.user.id_user
     reqargs = args.req.request_context.request_args
@@ -272,9 +272,9 @@ async def app_list(args: TaskArgs) -> QwebResult:
     return ok(filelist)
 
 
+@logged_task
 async def app_delete(args: TaskArgs) -> QwebResult:
     """Deletes app object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", Application)
     if entity is None:
         return bad_request("No app")
@@ -286,9 +286,9 @@ async def app_delete(args: TaskArgs) -> QwebResult:
     return bad_request(msg)
 
 
+@logged_task
 async def app_delete_shared(args: TaskArgs) -> QwebResult:
     """Deletes shared app object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", Application)
     if entity is None:
         return bad_request("No app")

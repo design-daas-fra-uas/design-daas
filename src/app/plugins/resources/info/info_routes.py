@@ -2,17 +2,10 @@
 
 from app.daas.common.enums import BackendName
 from app.plugins.resources.info.info_tasks import InfoTask
-from app.qweb.blueprints.blueprint_info import (
-    AuthenticationMode,
-    ConcurrencyMode,
-    BlueprintInfo,
-    api_route,
-)
-from app.qweb.processing.processor import ApiProcessorAction, ProcessorType
+from app.qweb.blueprints.blueprint_info import api_route
 from quart import Blueprint
 from app.qweb.blueprints.blueprint_handler import BlueprintHandler
 
-perf_args = ["counter", "timestamp"]
 backends = [BackendName.INFO.value, BackendName.DB.value]
 
 infos = [

@@ -6,7 +6,7 @@ from app.daas.common.ctx import (
     create_response_url_start,
     get_request_object,
     get_request_object_optional,
-    log_task_arguments,
+    logged_task,
 )
 from app.daas.objects.object_machine import choose_template_root
 from app.daas.objects.base_object import DaasBaseObject
@@ -51,9 +51,9 @@ class PhasesTask(Enum):
     PHASES_BASEIMAGE_CREATE_FROM_APP = "PHASES_BASEIMAGE_CREATE_FROM_APP"
 
 
+@logged_task
 async def baseimage_create(args: TaskArgs) -> QwebResult:
     """Creates object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", DaasBaseObject)
     reqargs = args.req.request_context.request_args.copy()
     reqargs["id_owner"] = args.user.id_user
@@ -67,9 +67,9 @@ async def baseimage_create(args: TaskArgs) -> QwebResult:
     return bad_request("object not created")
 
 
+@logged_task
 async def baseimage_clone(args: TaskArgs) -> QwebResult:
     """Clones object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     old = get_request_object(args.ctx, "old", DaasBaseObject)
     entity = get_request_object_optional(args.ctx, "new", DaasBaseObject)
     reqargs = args.req.request_context.request_args.copy()
@@ -89,27 +89,27 @@ async def baseimage_clone(args: TaskArgs) -> QwebResult:
     return bad_request("object already exists")
 
 
+@logged_task
 async def baseimage_finalize(args: TaskArgs) -> QwebResult:
     """Finalizes object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", DaasBaseObject)
     if isinstance(entity, MachineObject | ContainerObject):
         return await entity.baseimage_finalize()
     return bad_request("LayerObject has invalid type")
 
 
+@logged_task
 async def baseimage_delete(args: TaskArgs) -> QwebResult:
     """Deletes object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", DaasBaseObject)
     if isinstance(entity, MachineObject | ContainerObject):
         return await entity.baseimage_delete()
     return bad_request("LayerObject has invalid type")
 
 
+@logged_task
 async def baseimage_start(args: TaskArgs) -> QwebResult:
     """Starts object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", DaasBaseObject)
     reqargs = args.req.request_context.request_args.copy()
     connect = reqargs.get("connect", "") != ""
@@ -120,9 +120,9 @@ async def baseimage_start(args: TaskArgs) -> QwebResult:
     return bad_request("No instance")
 
 
+@logged_task
 async def baseimage_stop(args: TaskArgs) -> QwebResult:
     """Stops object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object_optional(args.ctx, "entity", InstanceObject)
     reqargs = args.req.request_context.request_args.copy()
     force = reqargs.get("force", "") != ""
@@ -133,18 +133,18 @@ async def baseimage_stop(args: TaskArgs) -> QwebResult:
     return bad_request("No instance", 2)
 
 
+@logged_task
 async def baseimage_status(args: TaskArgs) -> QwebResult:
     """Returns current status of object"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", DaasBaseObject)
     if isinstance(entity, MachineObject | ContainerObject):
         return await entity.baseimage_status()
     return bad_request("LayerObject has invalid type")
 
 
+@logged_task
 async def baseimage_list(args: TaskArgs) -> QwebResult:
     """Returns current status of objects"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     reqargs = args.req.request_context.request_args.copy()
     userid = args.user.id_user
     detailed = "detailed" in reqargs and reqargs["detailed"] != ""
@@ -157,9 +157,9 @@ async def baseimage_list(args: TaskArgs) -> QwebResult:
     return ok(objs)
 
 
+@logged_task
 async def baseimage_clone_from_app(args: TaskArgs) -> QwebResult:
     """Clones object from app"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     app = get_request_object(args.ctx, "app", ApplicationObject)
     old = get_request_object_optional(args.ctx, "old", DaasBaseObject)
     tpl = get_request_object_optional(args.ctx, "template", DaasBaseObject)
@@ -197,9 +197,9 @@ async def baseimage_clone_from_app(args: TaskArgs) -> QwebResult:
     return bad_request("No app", 5)
 
 
+@logged_task
 async def baseimage_create_from_app(args: TaskArgs) -> QwebResult:
     """Creates object from app"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     app = get_request_object(args.ctx, "app", ApplicationObject)
     entity = get_request_object_optional(args.ctx, "new", DaasBaseObject)
     reqargs = args.req.request_context.request_args.copy()

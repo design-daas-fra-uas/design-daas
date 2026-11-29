@@ -11,7 +11,7 @@ from app.daas.common.ctx import (
     create_response_url_start,
     get_request_object,
     get_request_object_optional,
-    log_task_arguments,
+    logged_task,
 )
 from app.kernel.results import bad_request
 
@@ -29,9 +29,9 @@ class EnvironmentTask(Enum):
     PHASES_ENVS_GET = "PHASES_ENVS_GET"
 
 
+@logged_task
 async def environment_create(args: TaskArgs) -> QwebResult:
     """Creates environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     env = get_request_object_optional(args.ctx, "env", Environment)
     reqargs = args.req.request_context.request_args.copy()
@@ -44,9 +44,9 @@ async def environment_create(args: TaskArgs) -> QwebResult:
     return bad_request("Env already exists")
 
 
+@logged_task
 async def environment_get(args: TaskArgs) -> QwebResult:
     """Returns environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     env = get_request_object(args.ctx, "env", Environment)
     reqargs = args.req.request_context.request_args.copy()
@@ -59,9 +59,9 @@ async def environment_get(args: TaskArgs) -> QwebResult:
     return bad_request("No env")
 
 
+@logged_task
 async def environments_get(args: TaskArgs) -> QwebResult:
     """Returns environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     entity = get_request_object(args.ctx, "entity", DaasBaseObject)
     reqargs = args.req.request_context.request_args.copy()
     reqargs["id_owner"] = args.user.id_user
@@ -72,9 +72,9 @@ async def environments_get(args: TaskArgs) -> QwebResult:
     return bad_request("No envs")
 
 
+@logged_task
 async def environment_finalize(args: TaskArgs) -> QwebResult:
     """Finalizes environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     env = get_request_object(args.ctx, "env", Environment)
     reqargs = args.req.request_context.request_args.copy()
@@ -86,9 +86,9 @@ async def environment_finalize(args: TaskArgs) -> QwebResult:
     return bad_request("Env not finalized")
 
 
+@logged_task
 async def environment_delete(args: TaskArgs) -> QwebResult:
     """Deletes environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     env = get_request_object_optional(args.ctx, "env", Environment)
     reqargs = args.req.request_context.request_args.copy()
@@ -101,9 +101,9 @@ async def environment_delete(args: TaskArgs) -> QwebResult:
     return bad_request("No env")
 
 
+@logged_task
 async def environment_start(args: TaskArgs) -> QwebResult:
     """Starts environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     env = get_request_object(args.ctx, "env", Environment)
     reqargs = args.req.request_context.request_args.copy()
@@ -126,9 +126,9 @@ async def environment_start(args: TaskArgs) -> QwebResult:
     return bad_request("No env")
 
 
+@logged_task
 async def environment_run(args: TaskArgs) -> QwebResult:
     """Runs environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     env = get_request_object(args.ctx, "env", Environment)
     reqargs = args.req.request_context.request_args.copy()
@@ -147,9 +147,9 @@ async def environment_run(args: TaskArgs) -> QwebResult:
     return bad_request("No env")
 
 
+@logged_task
 async def environment_stop(args: TaskArgs) -> QwebResult:
     """Deletes environment"""
-    log_task_arguments(args.ctx, args.req, args.info, args.user)
     obj = get_request_object(args.ctx, "obj", DaasBaseObject)
     env = get_request_object_optional(args.ctx, "env", Environment)
     reqargs = args.req.request_context.request_args.copy()
