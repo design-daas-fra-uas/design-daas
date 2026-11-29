@@ -149,13 +149,3 @@ class ContainerConfigBase(ContainerEnvironmentBase):
         if ret is not None and ret.response_code == 200:
             return True
         return False
-
-    async def _get_inst_by_env(
-        self, env: Optional[Environment]
-    ) -> Optional[InstanceObject]:
-
-        dbase = await get_services().database()
-        if env is None:
-            return await dbase.get_instance_by_objid(self.id)
-        else:
-            return await dbase.get_instance_by_envid(env.id)

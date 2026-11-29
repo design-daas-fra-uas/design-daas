@@ -91,3 +91,31 @@ class ObjectApiMixin:
 
         dbase = await get_services().database()
         return await dbase.update_daas_object(self)
+
+    async def environment_finalize(self, env: Environment, args: dict) -> QwebResult:
+        if await self.env_finalize(env, args):
+            return ok()
+        return bad_request("Env not finalized")
+
+    async def environment_delete(self, env: Environment, args: dict) -> QwebResult:
+        if await self.env_delete(env, args):
+            return ok(vars(env))
+        return bad_request("Env not deleted")
+
+    async def environment_get(self, name: str, args: dict) -> QwebResult:
+        env = await self.env_get(name, args)
+        if env is not None:
+            return ok(vars(env))
+        return bad_request("No env")
+
+    async def environments_get(self, args: dict) -> QwebResult:
+        envs = await self.envs_get(args)
+        return ok([vars(env) for env in envs])
+
+    def describe(self) -> str:
+        """Class name and identity, used by __repr__ of the object classes"""
+        return (
+            f"{self.__class__.__qualname__}"
+            f"(id={self.id},name={self.id_user},"
+            f"obj_type={self.object_type},os_type={self.os_type})"
+        )

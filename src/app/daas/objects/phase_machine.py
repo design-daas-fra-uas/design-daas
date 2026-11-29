@@ -3,13 +3,14 @@
 from dataclasses import dataclass
 from app.daas.common.model import DaasObject
 from app.daas.objects.base_machine import MachineBase, choose_template_root
+from app.daas.objects.shared import SharedObjectMixin
 from app.daas.services import get_services
 
 DEFAULT_KEYBOARD_LAYOUT = "de"
 
 
 @dataclass(kw_only=True)
-class MachinePhase(MachineBase):
+class MachinePhase(MachineBase, SharedObjectMixin):
     """Configuration for a virtualized object using Guacamole."""
 
     async def create(self, args: dict) -> tuple[int, str, str]:
@@ -157,14 +158,6 @@ class MachinePhase(MachineBase):
 
     async def _phase_new_check_limit(self) -> bool:
         return True
-
-    async def _phase_clone_check_args(self, args: dict) -> bool:
-        required = ["id", "newid", "name"]
-        for k in required:
-            if k not in args:
-                self._log_error(f"Required argument missing: {k}", 1)
-                return False
-        return await self._phase_new_check_id(args)
 
     async def _phase_new_check_args(self, args: dict) -> bool:
         required = [

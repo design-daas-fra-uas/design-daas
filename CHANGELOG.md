@@ -82,6 +82,14 @@ Versioning](https://semver.org/).
   the framework for them (77 imports). `Loggable` no longer needs the runtime: the traceback of an error log follows
   `set_error_traces(...)`, which the runtime sets at start. The old module paths still re-export the moved names.
 - `tools/check.py` runs every offline check in one command: format, lint, import, unit tests, layering, smoke self-test.
+- Tests for the object lifecycle (`app/daas/objects/test_object_lifecycle.py`, 41 tests) against in-memory fakes of the database and
+  the ports (`app/daas/testing/fakes.py`): start, stop, delete and the limits check for containers and VMs, environments, target
+  configuration, the clone argument check. Ten deliberate breakages of the code were all caught. Three differences between
+  container and machine objects are pinned on purpose (marked DIFFERENCE).
+- Ten methods that container and machine objects had word for word (`env_get`, `envs_get`, `env_stop`, `_get_inst_by_env`,
+  `_phase_clone_check_args`, `environment_finalize/delete/get`, `environments_get`, `__repr__`) are written once, in
+  `SharedObjectMixin` (`objects/shared.py`) and `ObjectApiMixin`; each object class keeps a one-line `__repr__` that points at the
+  shared one (a dataclass would replace an inherited one).
 - `tools/smoke.py --check-system` also calls `/monitoring/get_system_status` (read-only, admin).
 - Added `tools/metrics.py` (refactor metrics with a saved baseline) and `tools/smoke.py` (smoke test of the core user
   path against a running system, with a `--selftest` mode).

@@ -7,11 +7,12 @@ from app.daas.common.model import DaasObject
 from app.daas.objects.base_container import ContainerBase
 from app.daas.storage.filestore import Filestore
 from app.qweb.common.qweb_tools import get_backend_component
+from app.daas.objects.shared import SharedObjectMixin
 from app.daas.services import get_services
 
 
 @dataclass(kw_only=True)
-class ContainerPhase(ContainerBase):
+class ContainerPhase(ContainerBase, SharedObjectMixin):
     """Configuration for a containerized object using Guacamole."""
 
     async def create(self, args: dict) -> tuple[int, str, str]:
@@ -107,14 +108,6 @@ class ContainerPhase(ContainerBase):
                 )
                 return True
         return False
-
-    async def _phase_clone_check_args(self, args: dict) -> bool:
-        required = ["id", "newid", "name"]
-        for k in required:
-            if k not in args:
-                self._log_error(f"Required argument missing: {k}", 1)
-                return False
-        return await self._phase_new_check_id(args)
 
     async def _phase_new_check_args(self, args: dict) -> bool:
         required = ["id", "id_owner", "name", "cores", "memsize", "disksize"]

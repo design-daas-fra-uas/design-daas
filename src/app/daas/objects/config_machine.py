@@ -131,13 +131,3 @@ class MachineConfigBase(MachineEnvironmentBase):
             return True
         self._log_error(f"Task {ttype} failed: {ret}", 1)
         return False
-
-    async def _get_inst_by_env(
-        self, env: Optional[Environment]
-    ) -> Optional[InstanceObject]:
-
-        dbase = await get_services().database()
-        if env is None:
-            return await dbase.get_instance_by_objid(self.id)
-        else:
-            return await dbase.get_instance_by_envid(env.id)

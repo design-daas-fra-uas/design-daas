@@ -85,20 +85,6 @@ class ContainerEnvironmentBase(ContainerPhase):
         env.state = "environment-final"
         return await dbase.update_environment(env)
 
-    async def env_get(
-        self, name: str, args: Optional[dict] = None
-    ) -> Optional[Environment]:
-        """Returns specified environment"""
-        args = args if args is not None else {}
-
-        dbase = await get_services().database()
-        return await dbase.get_environment_by_name(self.id, name)
-
-    async def envs_get(self, args: dict) -> list[Environment]:
-
-        dbase = await get_services().database()
-        return await dbase.get_environments_by_object(self.id)
-
     async def env_delete(self, env: Environment, args: Optional[dict] = None) -> bool:
         """Deletesspecified environment"""
         args = args if args is not None else {}
@@ -119,19 +105,6 @@ class ContainerEnvironmentBase(ContainerPhase):
                 return True
         self._log_info(f"Environment {self.id_docker} ({env.name}) nopt deleted")
         return False
-
-    async def env_stop(
-        self, env: Environment, force: bool, args: Optional[dict] = None
-    ) -> bool:
-        """Stops environment instance"""
-        args = args if args is not None else {}
-
-        dbase = await get_services().database()
-        instance_env = await dbase.get_instance_by_envid(env.id)
-        await self._kill_object_tasks()
-        if instance_env is not None:
-            return await self.stop(instance_env, force)
-        return True
 
     async def env_start_prepare(
         self, env: Environment, userid: int, keep_connections: bool = False

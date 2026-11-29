@@ -19,42 +19,18 @@ from app.kernel.results import bad_request, ok
 class ContainerObject(ObjectApiMixin, ContainerConfigBase):
     """Configuration for a containerized app using Guacamole."""
 
+    # explicit: @dataclass would replace an inherited __repr__ with a field dump
+    __repr__ = ObjectApiMixin.describe
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         Loggable.__init__(self, LogTarget.OBJECT)
-
-    def __repr__(self):
-        return (
-            f"{self.__class__.__qualname__}"
-            f"(id={self.id},name={self.id_user},"
-            f"obj_type={self.object_type},os_type={self.os_type})"
-        )
 
     async def baseimage_finalize(self) -> QwebResult:
         self.object_state = "baseimage-final"
         if await self.update():
             return ok()
         return bad_request("Error during db update")
-
-    async def environment_finalize(self, env: Environment, args: dict) -> QwebResult:
-        if await self.env_finalize(env, args):
-            return ok()
-        return bad_request("Env not finalized")
-
-    async def environment_delete(self, env: Environment, args: dict) -> QwebResult:
-        if await self.env_delete(env, args):
-            return ok(vars(env))
-        return bad_request("Env not deleted")
-
-    async def environment_get(self, name: str, args: dict) -> QwebResult:
-        env = await self.env_get(name, args)
-        if env is not None:
-            return ok(vars(env))
-        return bad_request("No env")
-
-    async def environments_get(self, args: dict) -> QwebResult:
-        envs = await self.envs_get(args)
-        return ok([vars(env) for env in envs])
 
     async def environment_start(
         self,
