@@ -124,14 +124,10 @@ check_bridge() {
 check_bridge vmbr0 "192.168.123.$IP_PART/24"
 check_bridge vmbr1 "192.168.223.$IP_PART/24"
 
-if [[ "$DAAS_AUTH_MODE" == local ]]; then
-    info "Local authentication: every request runs as the default user"
-else
-    # The DaaS backend talks to the auth service directly on this host and
-    # logs in with the admin account to check permissions.
-    info "Remote authentication through the auth service (127.0.0.1:$AUTH_PORT)"
-    warn_default_secret ADMIN_PASSWORD
-fi
+# The DaaS backend talks to the auth service directly on this host and
+# logs in with the admin account to check permissions.
+info "Authentication through the auth service (127.0.0.1:$AUTH_PORT)"
+warn_default_secret ADMIN_PASSWORD
 
 # ============================================================
 step "Proxmox API account"
@@ -228,13 +224,8 @@ $LOCAL_HEADER
 db_pass = $(toml_string "$DAAS_DB_PASSWORD")
 EOF
 
-if [[ "$DAAS_AUTH_MODE" == remote ]]; then
-    write_file "$LOCAL_FOLDER/auth.toml" 600 <<EOF
+write_file "$LOCAL_FOLDER/auth.toml" 600 <<EOF
 $LOCAL_HEADER
-[auth]
-authenticator_type = "remote"
-enable_auth_endpoint = $DAAS_AUTH_CHECK_ENDPOINTS
-
 [auth.remote]
 url = "http://127.0.0.1:$AUTH_PORT"
 clientid = $(toml_string "$OAUTH_CLIENT_ID")
@@ -242,13 +233,6 @@ scope = "admin"
 username = $(toml_string "$ADMIN_EMAIL")
 password = $(toml_string "$ADMIN_PASSWORD")
 EOF
-else
-    write_file "$LOCAL_FOLDER/auth.toml" 600 <<EOF
-$LOCAL_HEADER
-[auth]
-authenticator_type = "local"
-EOF
-fi
 
 # ============================================================
 step "nginx"

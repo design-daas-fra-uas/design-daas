@@ -1,7 +1,6 @@
-"""DB Backend"""
+"""Auth backend"""
 
 from app.daas.adapter.adapter_http import HttpAdapterConfig
-from app.daas.auth.auth_daas_local import DaasLocalAuthenticator
 from app.daas.auth.auth_daas_remote import DaasRemoteAuthenticator
 from app.daas.common.enums import BackendName
 from app.qweb.auth.auth_qweb import QwebAuthenticatorBase
@@ -11,22 +10,19 @@ from app.qweb.service.service_context import QwebBackend
 
 # pylint: disable=too-few-public-methods
 class AuthBackend(QwebBackend):
-    """Auth backend"""
+    """Auth backend: every request is checked with the auth service"""
 
     cfg: QwebAuthenticatorConfig
     auth: QwebAuthenticatorBase
 
     def __init__(self, cfg: QwebAuthenticatorConfig):
         self.cfg = cfg
-        if self.cfg.authenticator_type == "remote":
-            self.cfg_http = HttpAdapterConfig(
-                verify_tls=self.cfg.enable_verify_tls,
-                logging=self.cfg.enable_logging,
-                logrequests=self.cfg.enable_log_requests,
-                logresults=self.cfg.enable_log_results,
-            )
-            self.auth = DaasRemoteAuthenticator(self.cfg, self.cfg_http)
-        else:
-            self.auth = DaasLocalAuthenticator(self.cfg)
-
+        # What the auth service answers can contain tokens, so results are never logged
+        self.cfg_http = HttpAdapterConfig(
+            verify_tls=self.cfg.enable_verify_tls,
+            logging=self.cfg.enable_logging,
+            logrequests=self.cfg.enable_logging,
+            logresults=False,
+        )
+        self.auth = DaasRemoteAuthenticator(self.cfg, self.cfg_http)
         QwebBackend.__init__(self, name=BackendName.AUTH.value, component=self.auth)

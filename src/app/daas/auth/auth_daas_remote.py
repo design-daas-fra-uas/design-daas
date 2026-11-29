@@ -47,28 +47,26 @@ class DaasRemoteAuthenticator(DaasAuthenticatorBase):
         """Verifies only user"""
 
         result = QwebUser()
-        if self.cfg_auth.enable_auth_token:
-            if (
-                info.auth_params == AuthenticationMode.TOKEN
-                or info.auth_params == AuthenticationMode.ALL
-            ):
-                result = await self.get_user_by_viewer_token(req)
-                if result.authenticated:
-                    return result
-
-        if self.config.enable_auth_user:
-            session = await self.client.session(req.bearer)
-            if session is not None:
-                result = QwebUser(
-                    id_user=session.user_id,
-                    name=session.name,
-                    authenticated=True,
-                    role=session.role,
-                )
-                self._log_request(
-                    f"200 ->   HTTP Remote Auth success for user '{result.id_user}'"
-                )
+        if (
+            info.auth_params == AuthenticationMode.TOKEN
+            or info.auth_params == AuthenticationMode.ALL
+        ):
+            result = await self.get_user_by_viewer_token(req)
+            if result.authenticated:
                 return result
+
+        session = await self.client.session(req.bearer)
+        if session is not None:
+            result = QwebUser(
+                id_user=session.user_id,
+                name=session.name,
+                authenticated=True,
+                role=session.role,
+            )
+            self._log_request(
+                f"200 ->   HTTP Remote Auth success for user '{result.id_user}'"
+            )
+            return result
         self._log_error("HTTP Remote Auth error", 1)
         return result
 
@@ -78,9 +76,6 @@ class DaasRemoteAuthenticator(DaasAuthenticatorBase):
         """Verifies endpoint"""
         result = QwebUser()
         user = await self.verify_user(req, info)
-        # Endpoint permissions disabled: a verified user is enough
-        if not self.config.enable_auth_endpoint:
-            return user
         if user.authenticated:
             # Admins are always allowed (the auth backend answers the same),
             # so the call is skipped for them
@@ -104,8 +99,8 @@ class DaasRemoteAuthenticator(DaasAuthenticatorBase):
 
     async def verify_permission(self, name: str, user: QwebUser) -> bool:
         """Asks the auth backend for one more permission of a verified user"""
-        # Same rules as verify_endpoint: off, or an admin, means allowed
-        if not self.config.enable_auth_endpoint or user.role == "admin":
+        # Same rule as verify_endpoint: admins are always allowed
+        if user.role == "admin":
             return True
         decision = await self.client.permission(name, user.id_user)
         if decision is not None and decision.allowed:
@@ -149,19 +144,17 @@ class DaasRemoteAuthenticator(DaasAuthenticatorBase):
         """Verify viewer token"""
 
         dbase = await get_services().database()
-        result = await self.return_default_user(False)
-        if self.cfg_auth.enable_auth_token:
-            reqargs = req.request_context.request_args
-            token = reqargs.get("token", "")
-            if token != "":
-                con = await dbase.get_guacamole_connection_by_token(token)
-                if con is not None:
-                    inst = await dbase.get_instance_by_conid(con.id)
-                    if inst is not None:
-                        result = QwebUser(inst.id_owner, "viewer", True)
-                        self._log_request(
-                            f"200 ->   Viewer token accepted for user '{result.id_user}'"
-                        )
+        result = QwebUser()
+        token = req.request_context.request_args.get("token", "")
+        if token != "":
+            con = await dbase.get_guacamole_connection_by_token(token)
+            if con is not None:
+                inst = await dbase.get_instance_by_conid(con.id)
+                if inst is not None:
+                    result = QwebUser(inst.id_owner, "viewer", True)
+                    self._log_request(
+                        f"200 ->   Viewer token accepted for user '{result.id_user}'"
+                    )
         return result
 
     def _log_request(self, msg: str) -> None:

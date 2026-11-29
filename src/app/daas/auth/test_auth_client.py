@@ -178,7 +178,7 @@ class AuthenticatorWithAFakeClientTest(AuthTestCase):
         silence(self.auth)
 
         async def no_viewer(req):
-            return await self.auth.return_default_user(False)
+            return QwebUser()
 
         self.auth.get_user_by_viewer_token = no_viewer
 

@@ -40,7 +40,7 @@ restart the backend (nginx is only reloaded).
 | `src/config/local/proxy.toml` | viewer address from `DAAS_PUBLIC_URL` |
 | `src/config/local/vm.toml` | node `HOST_NAME`, bridge addresses `192.168.{123,223,100,200}.HOST_NUMBER`, uplink `NET_DEVICE` (not with `STANDALONE`), `PVE_API_PASSWORD` |
 | `src/config/local/container.toml` | host address for the containers |
-| `src/config/local/auth.toml` | login through the auth service (`DAAS_AUTH_MODE`, `DAAS_AUTH_CHECK_ENDPOINTS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `OAUTH_CLIENT_ID`) |
+| `src/config/local/auth.toml` | login through the auth service (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `OAUTH_CLIENT_ID`) |
 | `src/config/local/db.toml` | `DAAS_DB_PASSWORD` |
 | Proxmox user `daas@pve` | created with the Administrator role when missing; its password is set to `PVE_API_PASSWORD` when that does not log in |
 | `/etc/nginx/ssl/` | local CA `daas-ca.crt` (once) + certificate for every public name (`DAAS_PUBLIC_URL`, `FRONTEND_PUBLIC_URL`, `AUTH_PUBLIC_URL`), see `mkcert.bash` |

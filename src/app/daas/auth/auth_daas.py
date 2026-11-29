@@ -10,7 +10,7 @@ from app.daas.common.model import (
     RessourceInfo,
 )
 from app.daas.objects.object_instance import InstanceObject
-from app.qweb.auth.auth_qweb import QwebAuthenticatorBase, QwebUser
+from app.qweb.auth.auth_qweb import QwebAuthenticatorBase
 from app.qweb.common.config import QwebAuthenticatorConfig
 from app.kernel.logging import LogTarget
 from app.daas.services import get_services
@@ -30,34 +30,30 @@ class DaasAuthenticatorBase(QwebAuthenticatorBase):
         self, entity: Optional[Any], owner: int, is_admin: bool = False
     ) -> bool:
         """Tests if owner has permissions to access entity properties"""
-        if self.cfg_auth.enable_entity_verification:
-            if isinstance(entity, DaasObject):
-                return await self.verify_object(entity, owner)
-            elif isinstance(entity, InstanceObject):
-                return await self.verify_instance(entity, owner)
-            elif isinstance(entity, Environment):
-                return await self.verify_environment(entity, owner)
-            elif isinstance(entity, File):
-                return await self.verify_file(entity, owner)
-            elif isinstance(entity, Application):
-                return await self.verify_app(entity, owner)
-            elif isinstance(entity, RessourceInfo):
-                return await self.verify_limit(entity, owner)
-            elif isinstance(entity, dict):
-                return await self.verify_dict(entity, owner)
-            elif isinstance(entity, list):
-                return await self.verify_list(entity, owner, is_admin)
-            if self.config.enable_log_entity_verification:
-                self._log_warn("Verifying ownership error: Invalid entity type")
-            return False
-        if self.config.enable_log_entity_verification:
-            self._log_info(f"Verifying ownership disabled: {True} for owner {owner}")
-        return True
+        if isinstance(entity, DaasObject):
+            return await self.verify_object(entity, owner)
+        elif isinstance(entity, InstanceObject):
+            return await self.verify_instance(entity, owner)
+        elif isinstance(entity, Environment):
+            return await self.verify_environment(entity, owner)
+        elif isinstance(entity, File):
+            return await self.verify_file(entity, owner)
+        elif isinstance(entity, Application):
+            return await self.verify_app(entity, owner)
+        elif isinstance(entity, RessourceInfo):
+            return await self.verify_limit(entity, owner)
+        elif isinstance(entity, dict):
+            return await self.verify_dict(entity, owner)
+        elif isinstance(entity, list):
+            return await self.verify_list(entity, owner, is_admin)
+        if self.config.enable_logging:
+            self._log_warn("Verifying ownership error: Invalid entity type")
+        return False
 
     async def verify_limit(self, entity: RessourceInfo, owner: int) -> bool:
         testid = entity.id_owner
         result = testid in (-1, 0, owner)
-        if self.config.enable_log_entity_verification:
+        if self.config.enable_logging:
             self._log_info(
                 f"Verifying ownership ( lmt): {result} for {owner} and {entity}"
             )
@@ -82,7 +78,7 @@ class DaasAuthenticatorBase(QwebAuthenticatorBase):
             else:
                 result = False
                 break
-        if self.config.enable_log_entity_verification:
+        if self.config.enable_logging:
             self._log_info(
                 f"Verifying ownership (list): {result} for {owner} and {entity}"
             )
@@ -90,7 +86,7 @@ class DaasAuthenticatorBase(QwebAuthenticatorBase):
 
     async def verify_dict(self, entity: dict, owner: int) -> bool:
         result = True
-        if self.config.enable_log_entity_verification:
+        if self.config.enable_logging:
             self._log_info(
                 f"Verifying ownership (dict): {result} for {owner} and {entity}"
             )
@@ -99,7 +95,7 @@ class DaasAuthenticatorBase(QwebAuthenticatorBase):
     async def verify_object(self, entity: DaasObject, owner: int) -> bool:
         testid = entity.id_owner
         result = testid in (0, owner)
-        if self.config.enable_log_entity_verification:
+        if self.config.enable_logging:
             self._log_info(
                 f"Verifying ownership ( obj): {result} for {owner} and {testid}"
             )
@@ -108,7 +104,7 @@ class DaasAuthenticatorBase(QwebAuthenticatorBase):
     async def verify_instance(self, entity: InstanceObject, owner: int) -> bool:
         testid = entity.app.id_owner
         result = testid in (0, owner)
-        if self.config.enable_log_entity_verification:
+        if self.config.enable_logging:
             self._log_info(
                 f"Verifying ownership (inst): {result} for {owner} and {testid}"
             )
@@ -121,7 +117,7 @@ class DaasAuthenticatorBase(QwebAuthenticatorBase):
         assert testobj is not None
         testid = testobj.id_owner
         result = testid in (0, owner)
-        if self.config.enable_log_entity_verification:
+        if self.config.enable_logging:
             self._log_info(
                 f"Verifying ownership (inst): {result} for {owner} and {testid}"
             )
@@ -130,7 +126,7 @@ class DaasAuthenticatorBase(QwebAuthenticatorBase):
     async def verify_file(self, entity: File, owner: int) -> bool:
         testid = entity.id_owner
         result = testid in (0, owner)
-        if self.config.enable_log_entity_verification:
+        if self.config.enable_logging:
             self._log_info(
                 f"Verifying ownership (file): {result} for {owner} and {testid}"
             )
@@ -149,18 +145,11 @@ class DaasAuthenticatorBase(QwebAuthenticatorBase):
             testfile = await dbase.get_file(entity.id_file)
             if testfile is not None:
                 result = testfile.id_owner in (0, owner)
-        if self.config.enable_log_entity_verification:
+        if self.config.enable_logging:
             self._log_info(
                 f"Verifying ownership ( app): {result} for {owner} and {testid}"
             )
         return result
-
-    async def return_default_user(self, authenticated: bool = True) -> QwebUser:
-        return QwebUser(
-            self.config.local.default_userid,
-            self.config.local.default_username,
-            authenticated,
-        )
 
     async def initialize(self) -> bool:
         """Initialize component"""

@@ -1,7 +1,7 @@
 """Qweb config"""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from app.qweb.common.tomlfile import read_toml_with_local
 
@@ -19,14 +19,6 @@ DEFAULT_RECURSIONS = 3000
 DEFAULT_DATA_PATH = "data"
 DEFAULT_CERTFILE = "data/keys/cert.pem"
 DEFAULT_KEYFILE = "data/keys/key.pem"
-
-DEFAULT_LAUTH_ID = 5
-DEFAULT_LAUTH_NAME = "default_user"
-DEFAULT_RAUTH_URL = "http://auth.yourdomain"
-DEFAULT_RAUTH_CLIENTID = ""
-DEFAULT_RAUTH_SCOPE = ""
-DEFAULT_RAUTH_USERNAME = ""
-DEFAULT_RAUTH_PASSWORD = ""
 
 
 @dataclass
@@ -112,40 +104,49 @@ class QwebConfig:
 
 
 @dataclass
-class QwebLocalAuthenticatorConfig:
-    """Qweb local auth config parameters"""
-
-    default_userid: int
-    default_username: str
-
-
-@dataclass
 class QwebRemoteAuthenticatorConfig:
-    """Qweb remote auth config parameters"""
+    """How the backend reaches the auth service (the Java backend)"""
 
-    url: str
-    clientid: str
-    scope: str
-    username: str
-    password: str
+    url: str = "http://127.0.0.1:8080"
+    clientid: str = ""
+    scope: str = "admin"
+    username: str = ""
+    password: str = ""
 
 
 @dataclass
 class QwebAuthenticatorConfig:
     """Qweb auth config parameters"""
 
-    authenticator_type: str
-    enable_auth_user: bool
-    enable_auth_token: bool
-    enable_auth_endpoint: bool
-    enable_entity_verification: bool
-    enable_verify_tls: bool
-    enable_logging: bool
-    enable_log_entity_verification: bool
-    enable_log_requests: bool
-    enable_log_results: bool
-    local: QwebLocalAuthenticatorConfig
-    remote: QwebRemoteAuthenticatorConfig
+    remote: QwebRemoteAuthenticatorConfig = field(
+        default_factory=QwebRemoteAuthenticatorConfig
+    )
+    # Check the TLS certificate of the auth service (only matters for https)
+    enable_verify_tls: bool = True
+    # Log requests to the auth service and every ownership check
+    enable_logging: bool = False
+
+
+# Keys of earlier versions of auth.toml. They are ignored (a config/local/auth.toml written by an
+# older installer still has some of them), and the section [auth.local] is gone with the local mode.
+RETIRED_AUTH_KEYS = (
+    "authenticator_type",
+    "enable_auth_user",
+    "enable_auth_token",
+    "enable_auth_endpoint",
+    "enable_entity_verification",
+    "enable_log_entity_verification",
+    "enable_log_requests",
+    "enable_log_results",
+    "local",
+)
+
+
+def auth_config_from_section(section: dict) -> QwebAuthenticatorConfig:
+    """The auth config of the [auth] table of auth.toml; retired keys are skipped"""
+    values = {k: v for k, v in section.items() if k not in RETIRED_AUTH_KEYS}
+    remote = QwebRemoteAuthenticatorConfig(**values.pop("remote", {}))
+    return QwebAuthenticatorConfig(remote=remote, **values)
 
 
 class ConfigReader:
@@ -185,8 +186,7 @@ class ConfigReader:
 
     def create_auth_config_toml(self, file: str):
         """Creates auth config from file"""
-        conf = self._read_toml(file)
-        return QwebAuthenticatorConfig(**conf["auth"])
+        return auth_config_from_section(self._read_toml(file)["auth"])
 
     def create_qweb_config_defaults(self):
         """Provides default config"""
@@ -236,26 +236,7 @@ class ConfigReader:
 
     def create_auth_config_defaults(self):
         """Provides default auth config"""
-        return QwebAuthenticatorConfig(
-            authenticator_type="local",
-            enable_auth_user=True,
-            enable_auth_token=True,
-            enable_auth_endpoint=True,
-            enable_entity_verification=True,
-            enable_verify_tls=False,
-            enable_logging=True,
-            enable_log_entity_verification=True,
-            enable_log_requests=True,
-            enable_log_results=True,
-            local=QwebLocalAuthenticatorConfig(DEFAULT_LAUTH_ID, DEFAULT_LAUTH_NAME),
-            remote=QwebRemoteAuthenticatorConfig(
-                url=DEFAULT_RAUTH_URL,
-                clientid=DEFAULT_RAUTH_CLIENTID,
-                scope=DEFAULT_RAUTH_SCOPE,
-                username=DEFAULT_RAUTH_USERNAME,
-                password=DEFAULT_RAUTH_PASSWORD,
-            ),
-        )
+        return QwebAuthenticatorConfig()
 
     def _read_toml(self, file: str) -> dict[str, Any]:
         """Creates config from file"""

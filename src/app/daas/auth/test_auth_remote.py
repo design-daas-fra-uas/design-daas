@@ -20,7 +20,6 @@ from app.qweb.blueprints.blueprint_info import (
 )
 from app.qweb.common.config import (
     QwebAuthenticatorConfig,
-    QwebLocalAuthenticatorConfig,
     QwebRemoteAuthenticatorConfig,
 )
 from app.qweb.processing.processor import (
@@ -144,8 +143,6 @@ def silence(obj, depth=0):
 
 
 class AuthTestCase(unittest.IsolatedAsyncioTestCase):
-    endpoint_checks = True
-
     async def asyncSetUp(self):
         self.service = FakeAuthService()
         app = web.Application()
@@ -155,17 +152,6 @@ class AuthTestCase(unittest.IsolatedAsyncioTestCase):
         await web.TCPSite(self.runner, "127.0.0.1", 0).start()
         port = self.runner.addresses[0][1]
         cfg = QwebAuthenticatorConfig(
-            authenticator_type="remote",
-            enable_auth_user=True,
-            enable_auth_token=True,
-            enable_auth_endpoint=self.endpoint_checks,
-            enable_entity_verification=True,
-            enable_verify_tls=False,
-            enable_logging=False,
-            enable_log_entity_verification=False,
-            enable_log_requests=False,
-            enable_log_results=False,
-            local=QwebLocalAuthenticatorConfig(5, "default_user"),
             remote=QwebRemoteAuthenticatorConfig(
                 f"http://127.0.0.1:{port}", "test-client", "admin", "svc@x", "pw"
             ),
@@ -177,7 +163,7 @@ class AuthTestCase(unittest.IsolatedAsyncioTestCase):
 
         async def no_viewer_token(req):
             # the database is not part of this test: no viewer token was given
-            return await self.auth.return_default_user(False)
+            return QwebUser()
 
         self.auth.get_user_by_viewer_token = no_viewer_token
 
@@ -309,15 +295,6 @@ class VerifyEndpointTest(AuthTestCase):
         self.assertEqual(auths, ["Bearer OWN1", "Bearer OWN2"])
 
 
-class EndpointChecksOffTest(AuthTestCase):
-    endpoint_checks = False
-
-    async def test_a_verified_user_is_enough(self):
-        user = await self.auth.verify_endpoint(request_with("tok-ann"), route())
-        self.assertEqual(user, QwebUser(7, "ann", True, "user"))
-        self.assertEqual(self.service.of("/permissions/"), [])
-
-
 class VerifyPermissionTest(AuthTestCase):
     async def test_allow_deny_and_admin(self):
         self.service.permissions[("vm_start_vm", 7)] = allow()
@@ -327,13 +304,6 @@ class VerifyPermissionTest(AuthTestCase):
         admin = QwebUser(1, "root", True, "admin")
         self.assertTrue(await self.auth.verify_permission("anything", admin))
         self.assertEqual(len(self.service.of("/permissions/")), 2)
-
-    async def test_everything_is_allowed_when_endpoint_checks_are_off(self):
-        self.auth.config.enable_auth_endpoint = False
-        self.assertTrue(
-            await self.auth.verify_permission("x", QwebUser(7, "ann", True, "user"))
-        )
-        self.assertEqual(self.service.requests, [])
 
 
 class EndpointSyncTest(AuthTestCase):

@@ -1,28 +1,18 @@
-# Authentication. Read by AuthPlugin -> QwebAuthenticatorConfig
-# (app/qweb/common/config.py).
-
+# Authentication. Every request is checked with the auth service (the Java
+# backend): the user of the token, the endpoint permissions and the owner of the
+# objects it uses. Read by AuthPlugin -> QwebAuthenticatorConfig
+# (app/qweb/common/config.py). A key that is missing uses the default shown here.
 [auth]
-# "local": every request runs as [auth.local] default user
-# "remote": tokens are checked against the OAuth backend in [auth.remote]
-authenticator_type = "remote"
-enable_auth_user = true
-enable_auth_token = true
-enable_auth_endpoint = false
-# Check that loaded objects belong to the requesting user
-enable_entity_verification = true
-enable_verify_tls = false
+# Check the TLS certificate of the auth service (only matters for https)
+enable_verify_tls = true
+# Log requests to the auth service and every ownership check
 enable_logging = false
-enable_log_entity_verification = false
-enable_log_requests = false
-enable_log_results = false
-
-[auth.local]
-default_userid = 5
-default_username = "default_user"
 
 [auth.remote]
 url = "http://127.0.0.1:8080"
+# How the backend logs in to the auth service for the permission checks and the
+# endpoint list (see the README); the installer writes them to config/local/auth.toml
 clientid = "test-client"
 scope = "admin"
 username = "admin@design.local"
-password = ""  # set by the installer in config/local/auth.toml (not in git)
+password = ""

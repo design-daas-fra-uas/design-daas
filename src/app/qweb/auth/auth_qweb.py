@@ -33,9 +33,7 @@ class QwebAuthenticatorBase(Loggable):
         Loggable.__init__(self, LogTarget.AUTH)
 
     def __repr__(self):
-        return (
-            f"{self.__class__.__qualname__}" f"(type={self.config.authenticator_type})"
-        )
+        return f"{self.__class__.__qualname__}" "()"
 
     @abstractmethod
     async def initialize(self) -> bool:

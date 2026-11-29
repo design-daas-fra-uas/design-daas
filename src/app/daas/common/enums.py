@@ -55,7 +55,6 @@ class ConfigSections(Enum):
     SAMPLES = "samples"
     LOG = "log"
     AUTH = "auth"
-    AUTH_LOCAL = "local"
     AUTH_REMOTE = "remote"
     HOST_DNS = "host_dns"
     HOST_SSH = "host_ssh"

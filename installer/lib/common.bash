@@ -282,16 +282,10 @@ load_stack_env() {
     [[ "$AUTH_PUBLIC_URL" == "$FRONTEND_PUBLIC_URL/auth" ]] \
         || warn "AUTH_PUBLIC_URL ($AUTH_PUBLIC_URL) is not FRONTEND_PUBLIC_URL/auth: nginx serves the auth service only there (leave AUTH_PUBLIC_URL empty unless you run your own proxy)"
 
-    export DAAS_AUTH_MODE="${DAAS_AUTH_MODE:-remote}"
-    export DAAS_AUTH_CHECK_ENDPOINTS="${DAAS_AUTH_CHECK_ENDPOINTS:-false}"
     export OAUTH_CLIENT_ID="${OAUTH_CLIENT_ID:-test-client}"
     export AUTH_PORT="${AUTH_PORT:-8080}"
     export AUTH_PROFILE="${AUTH_PROFILE:-prod}"
 
-    [[ "$DAAS_AUTH_MODE" == remote || "$DAAS_AUTH_MODE" == local ]] \
-        || die "DAAS_AUTH_MODE must be 'remote' or 'local' (got '$DAAS_AUTH_MODE')"
-    [[ "$DAAS_AUTH_CHECK_ENDPOINTS" == true || "$DAAS_AUTH_CHECK_ENDPOINTS" == false ]] \
-        || die "DAAS_AUTH_CHECK_ENDPOINTS must be 'true' or 'false'"
     [[ "$AUTH_PORT" =~ ^[0-9]+$ ]] || die "AUTH_PORT must be a number (got '$AUTH_PORT')"
 
     debug "FQDN=$FQDN DAAS=$DAAS_PUBLIC_URL FRONTEND=$FRONTEND_PUBLIC_URL AUTH=$AUTH_PUBLIC_URL"

@@ -24,9 +24,8 @@ class QwebDummyAuthenticator(QwebAuthenticatorBase):
     async def verify_user(self, req: ProcessorRequest, info: BlueprintInfo) -> QwebUser:
         """Verifies only user"""
         result = QwebUser(id_user=DUMMY_USER, name="dummy", authenticated=True)
-        if self.config.enable_auth_user:
-            self._log_info(f"Dummy Auth for bearer {info.url}")
-            await self._sleep(DELAY_AUTH)
+        self._log_info(f"Dummy Auth for bearer {info.url}")
+        await self._sleep(DELAY_AUTH)
         return result
 
     async def verify_endpoint(
@@ -35,6 +34,4 @@ class QwebDummyAuthenticator(QwebAuthenticatorBase):
         """Verifies only endpoint"""
         result = QwebUser(id_user=DUMMY_USER, name="dummy", authenticated=True)
         self._log_info(f"Dummy Auth for endpoint {info.url}")
-        if self.config.enable_auth_endpoint:
-            await self._sleep(DELAY_AUTH)
         return result

@@ -25,6 +25,9 @@ UP = "up"
 DOWN = "down"
 DISABLED = "disabled"
 
+# Where the auth service listens when auth.toml does not say
+DEFAULT_AUTH_URL = "http://127.0.0.1:8080"
+
 
 @dataclass
 class ComponentStatus:
@@ -61,9 +64,7 @@ class SystemStatusTool(Loggable):
 
     async def _auth_status(self) -> ComponentStatus:
         auth = read_toml_with_local(f"{self.config_folder}/auth.toml").get("auth", {})
-        if auth.get("authenticator_type") != "remote":
-            return ComponentStatus("auth", "service", DISABLED, "local authentication")
-        url = f"{auth['remote']['url']}/actuator/health"
+        url = f"{auth.get('remote', {}).get('url', DEFAULT_AUTH_URL)}/actuator/health"
         try:
             timeout = aiohttp.ClientTimeout(total=3)
             async with aiohttp.ClientSession(timeout=timeout) as session:
