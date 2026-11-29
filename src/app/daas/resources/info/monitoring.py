@@ -4,16 +4,11 @@ Monitoring information
 
 from dataclasses import asdict, dataclass
 from typing import Optional
-from app.daas.common.enums import BackendName
 from app.daas.common.model import RessourceInfo
-from app.daas.proxy.proxy_registry import ProxyRegistry
 from app.daas.resources.info.infotools import create_taskinfo_result
 from app.daas.resources.info.objectinfo import Objectinfo
 from app.daas.resources.info.hostinfo import HostRessources
 from app.qweb.common.enums import ScheduledTaskFilter
-from app.qweb.common.qweb_tools import get_backend_component, get_service
-from app.qweb.service.service_context import ServiceComponent
-from app.qweb.service.service_tasks import QwebTaskManager
 from app.daas.services import get_services
 
 
@@ -284,7 +279,7 @@ class MonitoringInfoTool:
         self,
         userid: int = 0,
     ) -> MonitoringInfoWebsockets:
-        reg = await get_backend_component(BackendName.PROXY, ProxyRegistry)
+        reg = get_services().proxy
         active = reg.get_active_connections(userid)
         closed = reg.get_closed_connections(userid)
         return MonitoringInfoWebsockets(active, closed)
@@ -354,7 +349,7 @@ class MonitoringInfoTool:
         self, userid: int = 0
     ) -> MonitoringInfoTasks:
         """Create taskinfo"""
-        taskman = await get_service(ServiceComponent.TASK, QwebTaskManager)
+        taskman = get_services().tasks
 
         tasks_running_ret = []
         tasklist_ret = []

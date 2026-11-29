@@ -3,13 +3,8 @@
 from enum import Enum
 from typing import Any, Optional
 from app.qweb.common.enums import ScheduledTaskFilter
-from app.qweb.common.qweb_tools import get_service
-from app.qweb.service.service_tasks import QwebTaskManager
-from app.qweb.service.service_context import (
-    LayerObject,
-    QwebObjectLayer,
-    ServiceComponent,
-)
+from app.qweb.service.service_context import LayerObject, QwebObjectLayer
+from app.daas.services import get_services
 
 
 class ServiceObject(Enum):
@@ -27,7 +22,7 @@ class ServiceObjectLayer(QwebObjectLayer):
     async def get_object(self, obj: LayerObject, args: dict) -> Optional[Any]:
         """Retrieves entity from service component"""
         result = None
-        mancomp = await get_service(ServiceComponent.TASK, QwebTaskManager)
+        mancomp = get_services().tasks
 
         if obj.objtype == ServiceObject.TASK.value:
             taskid = args["id_task"]

@@ -3,19 +3,15 @@
 import asyncio
 from dataclasses import dataclass
 from datetime import datetime
-from app.daas.common.enums import BackendName
 from app.daas.common.model import DaasObject
 from app.daas.objects.object_instance import InstanceObject
-from app.plugins.platform.messaging.messaging_backend import MessagingBackend
 from app.qweb.common.common import SystemTaskArgs
-from app.qweb.common.qweb_tools import get_backend, get_backend_component
 from app.kernel.logging import LogTarget, Loggable
 from app.kernel.results import QwebResult
 from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 from app.daas.objects.object_container import ContainerObject
 from app.daas.objects.object_machine import MachineObject
-from app.daas.proxy.proxy_extensions import ProxyExtensions
 
 
 @dataclass
@@ -35,10 +31,8 @@ class PostbootTask(Loggable):
         self.use_qmsg = False
 
     async def prepare(self):
-        qmsg = await get_backend(BackendName.MESSAGING, MessagingBackend)
-        if qmsg is not None:
-            if qmsg.cfg_main.enable_message_queue:
-                self.use_qmsg = True
+        if get_services().instances.message_queue_enabled:
+            self.use_qmsg = True
 
     async def run(self) -> QwebResult:
 
@@ -142,9 +136,7 @@ class PostbootTask(Loggable):
     async def _add_printer(self, instance: InstanceObject):
 
         self._log_info(f"Adding printer for {instance.host}")
-        extensions = await get_backend_component(
-            BackendName.EXTENSIONS, ProxyExtensions
-        )
+        extensions = get_services().extensions
         owner = instance.app.id_owner
         # The desktop's printer forwards to the owner's queue on the print
         # service, so that queue must exist before the first job

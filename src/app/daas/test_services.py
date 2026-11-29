@@ -10,10 +10,11 @@ from app.daas.node.nodecontrol import NodeController
 from app.daas.ports.container_runtime import ContainerRuntime
 from app.daas.ports.host_network import HostNetwork
 from app.daas.ports.hypervisor import Hypervisor
+from app.daas.composition import build_services
 from app.daas.services import (
+    set_services_factory,
     ServiceUnavailable,
     Services,
-    build_services,
     get_services,
     set_services,
 )
@@ -102,9 +103,35 @@ class ServicesTest(unittest.TestCase):
 
     def test_without_a_runtime_and_without_set_the_error_is_clear(self):
         set_services(None)
-        with mock.patch.object(module, "_runtime_backends", lambda: FakeBackends()):
-            with self.assertRaises(ServiceUnavailable):
-                get_services().hypervisor
+        set_services_factory(None)
+        with self.assertRaises(ServiceUnavailable):
+            get_services()
+
+    def test_without_set_the_registered_factory_builds_the_services(self):
+        set_services(None)
+        fake = Services(hypervisor=FakeHypervisor())
+        set_services_factory(lambda: fake)
+        self.addCleanup(set_services_factory, None)
+        self.addCleanup(set_services, None)
+        self.assertIs(get_services(), fake)
+
+    def test_every_service_is_missing_until_given(self):
+        services = Services()
+        for name in (
+            "files",
+            "ceph",
+            "proxy",
+            "extensions",
+            "tasks",
+            "instances",
+            "db_manager",
+            "settings",
+        ):
+            with self.subTest(name):
+                with self.assertRaises(ServiceUnavailable):
+                    getattr(services, name)
+        marker = object()
+        self.assertIs(Services(files=marker).files, marker)
 
 
 class DatabaseSeamTest(unittest.IsolatedAsyncioTestCase):

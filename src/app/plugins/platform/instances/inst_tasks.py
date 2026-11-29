@@ -1,17 +1,12 @@
 """Instance Tasks"""
 
 from enum import Enum
-from app.daas.common.enums import BackendName
 from app.daas.objects.object_instance import InstanceObject
-from app.daas.storage.filestore import Filestore
 from app.qweb.common.common import TaskArgs
 from app.kernel.results import QwebResult
-from app.daas.common.ctx import (
-    get_backend_component,
-    get_request_object,
-    logged_task,
-)
+from app.daas.common.ctx import get_request_object, logged_task
 from app.kernel.results import ok
+from app.daas.services import get_services
 
 
 class InstanceTask(Enum):
@@ -113,7 +108,7 @@ async def _upload_tmpfile(args: TaskArgs) -> str:
     file = reqargs["file"]
     name = file.filename
     userid = args.user.id_user
-    store = get_backend_component(args.ctx, BackendName.FILE.value, Filestore)
+    store = get_services().files
     await store.upload_user_file_tmp(reqargs["file"], name, userid)
     return await store.get_user_file_tmp(name, userid)
 

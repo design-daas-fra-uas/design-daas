@@ -8,7 +8,6 @@ import functools
 from typing import Optional, Protocol, TypeAlias
 from collections.abc import Awaitable, Callable
 from quart import Websocket
-from app.daas.common.enums import BackendName
 from app.daas.common.model import GuacamoleConnection, Instance
 from app.daas.proxy.streams import (
     GuacamoleSocketStream,
@@ -19,11 +18,9 @@ from app.daas.proxy.handshake import (
     ClientConfiguration,
     perform_guacd_handshake,
 )
-from app.qweb.common.qweb_tools import get_backend_component
 from app.kernel.logging import LogTarget, Loggable
 from app.daas.proxy.proxy_types import SocketTuple, WebsocketStats
 from app.daas.services import get_services
-from app.daas.proxy.proxy_registry import ProxyRegistry
 
 socket_tuples: dict[str, SocketTuple] = {}
 logger = Loggable(LogTarget.PROXY)
@@ -57,7 +54,7 @@ class ResizeHandler(Protocol):
 async def new_guacd_connection() -> GuacamoleSocketStream:
     """Create a new connection to guacd."""
 
-    reg = await get_backend_component(BackendName.PROXY, ProxyRegistry)
+    reg = get_services().proxy
     connstring = reg.config.guacd
     host, port = connstring.split(":")  # host:port, no IPv6
     guacd_reader, guacd_writer = await asyncio.open_connection(host, port)
@@ -73,7 +70,7 @@ async def proxy_guacamole_ws(
 ):
     """Create a Guacamole tunnel from the client WebSocket to guacd."""
 
-    reg = await get_backend_component(BackendName.PROXY, ProxyRegistry)
+    reg = get_services().proxy
 
     client_conf = ClientConfiguration.from_params(client_ws.args)
     client_socket = GuacamoleSocketWs(client_ws)

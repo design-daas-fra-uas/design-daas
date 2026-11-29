@@ -4,14 +4,10 @@ import subprocess
 import asyncio
 from websockets.asyncio.client import ClientConnection
 from datetime import datetime
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from quart import Websocket
 from quart.utils import run_sync
 from app.daas.adapter.adapter_ssh import SshAdapter
-from app.daas.common.enums import BackendName
-from app.daas.proxy.proxy_registry import ProxyRegistry
-from app.plugins.platform.messaging.messaging_backend import MessagingBackend
-from app.qweb.common.qweb_tools import get_backend, get_backend_component
 from app.kernel.logging import LogTarget, Loggable
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.common.model import GuacamoleConnection
@@ -74,7 +70,7 @@ class ProxyExtensions(Loggable):
         audio_proc: subprocess.Popen,
     ):
         """Proxies incoming websocket data to instance microphone sink"""
-        reg = await get_backend_component(BackendName.PROXY, ProxyRegistry)
+        reg = get_services().proxy
         new_tuple = await self._create_socket_tuple(
             conid, inst, con, audio_proc, client_ws
         )
@@ -112,7 +108,7 @@ class ProxyExtensions(Loggable):
         backend_ws: ClientConnection,
     ):
         """Proxifies client_ws and backend_ws"""
-        reg = await get_backend_component(BackendName.PROXY, ProxyRegistry)
+        reg = get_services().proxy
         new_tuple = await self._create_socket_tuple(
             conid, inst, con, backend_ws, client_ws
         )
@@ -270,9 +266,7 @@ class ProxyExtensions(Loggable):
         serviceip = self.config.service_ip
         if serviceip == "":
             serviceip = await self._get_service_ip(self.config.update_service_ip)
-        hub = await get_backend(BackendName.MESSAGING, MessagingBackend)
-        cfg = replace(hub.cfg_ssh, sshhost=serviceip)
-        return SshAdapter(cfg)
+        return get_services().instances.ssh_adapter(serviceip)
 
     async def _get_service_ip(self, update: bool) -> str:
         """Returns ip of configured  service container"""

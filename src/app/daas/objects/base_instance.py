@@ -1,16 +1,13 @@
 """Baseclass for ObjectInstance"""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
 import asyncio
 from quart.utils import run_sync
 from app.daas.adapter.adapter_ssh import SshAdapter
-from app.daas.common.enums import BackendName
 from app.daas.common.model import GuacamoleConnection, Instance
-from app.daas.messaging.instance_channel import AgentInstanceChannel, HubQueue
-from app.plugins.platform.messaging.messaging_backend import MessagingBackend
-from app.qweb.common.qweb_tools import get_backend
+from app.daas.messaging.instance_channel import AgentInstanceChannel
 from app.kernel.logging import LogTarget, Loggable
 from app.kernel.results import CommandResult
 from app.daas.services import get_services
@@ -26,23 +23,17 @@ class InstanceObjectBase(Instance):
 
     async def create_adapter_local(self) -> SshAdapter:
         """Create Adapter for a specific instance"""
-        hub = await get_backend(BackendName.MESSAGING, MessagingBackend)
-        return SshAdapter(hub.cfg_ssh)
+        return get_services().instances.ssh_adapter()
 
     async def create_adapter(self, adr: str) -> SshAdapter:
         """Create Adapter for a specific instance"""
-        hub = await get_backend(BackendName.MESSAGING, MessagingBackend)
-        cfg = replace(hub.cfg_ssh, sshhost=adr)
-        return SshAdapter(cfg)
+        return get_services().instances.ssh_adapter(adr)
 
     async def needs_pstools(self):
         result = False
         if self.app.os_type in ("win10", "win11"):
             result = True
         return result
-
-    async def get_backend(self) -> MessagingBackend:
-        return await get_backend(BackendName.MESSAGING, MessagingBackend)
 
     async def get_connection_info(self) -> dict:
         con = await self._get_connection()
@@ -55,8 +46,7 @@ class InstanceObjectBase(Instance):
         }
 
     async def check_online_state(self) -> bool:
-        qmsg = await self.get_backend()
-        method = qmsg.cfg_main.test_method_online_state
+        method = get_services().instances.online_test_method
         if method == "queue":
             online = (await self._channel()).is_online(self.host)
             if online:
@@ -73,14 +63,7 @@ class InstanceObjectBase(Instance):
 
     async def _channel(self) -> AgentInstanceChannel:
         """The channel to instances: ssh, plus the message queue when it is enabled"""
-        hub = await get_backend(BackendName.MESSAGING, MessagingBackend)
-        cfg = hub.cfg_ssh
-        return AgentInstanceChannel(
-            lambda adr: SshAdapter(replace(cfg, sshhost=adr)),
-            HubQueue(hub.component),
-            hub.cfg_main.enable_message_queue,
-            cfg.logresult,
-        )
+        return get_services().instances.channel()
 
     async def _invoke_instance(
         self,
@@ -183,12 +166,12 @@ class InstanceObjectBase(Instance):
     async def __log_request(
         self, cmd: str, args: list, code: int, str_out: str, str_err: str, diff_s: float
     ):
-        hub = await get_backend(BackendName.MESSAGING, MessagingBackend)
+        instances = get_services().instances
         header = "INST-S:"
-        if hub.cfg_main.enable_message_queue:
+        if instances.message_queue_enabled:
             header = "INST-R:"
         msg = f"{header} {code:3} -> {diff_s*1000:7.1f}ms CMD={cmd},ARGS={args}"
-        if hub.cfg_ssh.logresult:
+        if instances.log_ssh_results:
             if str_out.endswith("\n"):
                 str_out = str_out[:-1]
             if str_err.endswith("\n"):

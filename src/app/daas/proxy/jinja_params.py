@@ -1,12 +1,9 @@
 from dataclasses import dataclass
 
-from app.daas.common.enums import BackendName
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.proxy.config import ViewerConfig
-from app.plugins.platform.proxy.proxy_backend import ProxyBackend
-from app.qweb.common.qweb_tools import get_backend
 from app.qweb.logging.logging import LoggerConfig
-from app.qweb.service.service_runtime import get_qweb_runtime
+from app.daas.services import get_services
 
 
 @dataclass
@@ -53,10 +50,9 @@ class JinjaParamsViewer:
 
 async def get_jinja_params_viewer() -> JinjaParamsViewer:
     """Create Jinja params for the viewer"""
-    runtime = get_qweb_runtime()
-    proxy = await get_backend(BackendName.PROXY, ProxyBackend)
-    cfg_log: LoggerConfig = runtime.cfg_log
-    cfg_viewer: ViewerConfig = proxy.cfg_proxy
+    settings = get_services().settings
+    cfg_log: LoggerConfig = settings.log
+    cfg_viewer: ViewerConfig = settings.viewer
 
     return JinjaParamsViewer(
         log_enabled=1 if cfg_log.log_web_enabled else 0,
@@ -81,8 +77,7 @@ async def get_jinja_params_instance(
     instance: InstanceObject, token: str, referrer: str = ""
 ) -> JinjaParamsInstance:
     """Create Jinja params for the instance"""
-    proxy = await get_backend(BackendName.PROXY, ProxyBackend)
-    cfg_viewer: ViewerConfig = proxy.cfg_proxy
+    cfg_viewer: ViewerConfig = get_services().settings.viewer
     ref = referrer
     id_inst = instance.id
     hostproto = cfg_viewer.viewer_protocol

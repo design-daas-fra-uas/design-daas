@@ -2,20 +2,18 @@
 
 from datetime import datetime
 from enum import Enum
-from app.daas.common.enums import BackendName
 from app.daas.common.model import Application, File
 from app.daas.db.database import Database
 from app.daas.objects.object_application import ApplicationObject
-from app.daas.storage.filestore import Filestore
 from app.qweb.common.common import TaskArgs
 from app.kernel.results import QwebResult
 from app.daas.common.ctx import (
-    get_backend_component,
     get_request_object,
     get_request_object_optional,
     logged_task,
 )
 from app.kernel.results import bad_request, ok, server_error
+from app.daas.services import get_services
 
 
 class FileTask(Enum):
@@ -46,7 +44,7 @@ async def files_create(args: TaskArgs) -> QwebResult:
     entity = get_request_object_optional(args.ctx, "entity", File)
     if entity is not None:
         return bad_request("File exists")
-    api = get_backend_component(args.ctx, BackendName.FILE.value, Filestore)
+    api = get_services().files
     dbase = await _get_dbase()
     reqargs = args.req.request_context.request_args
     name = f"{reqargs['id']}.file"
@@ -69,7 +67,7 @@ async def files_create_shared(args: TaskArgs) -> QwebResult:
     entity = get_request_object_optional(args.ctx, "entity", File)
     if entity is not None:
         return bad_request("File exists")
-    api = get_backend_component(args.ctx, BackendName.FILE.value, Filestore)
+    api = get_services().files
     dbase = await _get_dbase()
     reqargs = args.req.request_context.request_args
     name = f"{reqargs['id']}.file"
@@ -92,7 +90,7 @@ async def files_update(args: TaskArgs) -> QwebResult:
     entity = get_request_object(args.ctx, "entity", File)
     if entity is None:
         return bad_request("No file")
-    api = get_backend_component(args.ctx, BackendName.FILE.value, Filestore)
+    api = get_services().files
     dbase = await _get_dbase()
     reqargs = args.req.request_context.request_args
     name = f"{reqargs['id']}.file"
@@ -115,7 +113,7 @@ async def files_update_shared(args: TaskArgs) -> QwebResult:
     entity = get_request_object(args.ctx, "entity", File)
     if entity is None:
         return bad_request("No file")
-    api = get_backend_component(args.ctx, BackendName.FILE.value, Filestore)
+    api = get_services().files
     dbase = await _get_dbase()
     reqargs = args.req.request_context.request_args
     name = f"{reqargs['id']}.file"
@@ -164,7 +162,7 @@ async def files_delete(args: TaskArgs) -> QwebResult:
     entity = get_request_object_optional(args.ctx, "entity", File)
     if entity is None:
         return bad_request("No file")
-    api = get_backend_component(args.ctx, BackendName.FILE.value, Filestore)
+    api = get_services().files
     dbase = await _get_dbase()
     store_delete = await api.delete_user_file_upload(entity.id, entity.id_owner)
     db_delete = await dbase.delete_file(entity.id)
@@ -180,7 +178,7 @@ async def files_delete_shared(args: TaskArgs) -> QwebResult:
     entity = get_request_object_optional(args.ctx, "entity", File)
     if entity is None:
         return bad_request("No file")
-    api = get_backend_component(args.ctx, BackendName.FILE.value, Filestore)
+    api = get_services().files
     dbase = await _get_dbase()
     store_delete = await api.delete_user_file_shared(entity.id, 0)
     db_delete = await dbase.delete_file(entity.id)

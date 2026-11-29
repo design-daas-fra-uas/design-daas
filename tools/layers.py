@@ -14,6 +14,7 @@ below it:
                web framework)                   framework
     framework  app/qweb                         kernel, framework
     plugins    app/plugins                      everything
+    composition app/daas/composition             everything (the one place that builds the services)
     agent      app/inst                         (not checked: runs inside the instances)
 
 Imports that break the rules and existed when the rule was introduced are listed in
@@ -40,6 +41,7 @@ PY_REPO = "design-daas"
 # (layer, path prefixes without .py); the longest matching prefix wins
 LAYERS = [
     ("kernel", ["app/kernel"]),
+    ("composition", ["app/daas/composition"]),
     ("ports", ["app/daas/ports"]),
     (
         "core",
@@ -76,6 +78,7 @@ ALLOWED = {
     "web": {"kernel", "ports", "core", "adapters", "web", "framework"},
     "framework": {"kernel", "framework"},
     "plugins": None,  # everything
+    "composition": None,  # the composition root may know every concrete class
 }
 
 

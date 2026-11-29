@@ -3,10 +3,7 @@
 import websockets
 from enum import Enum
 from quart import websocket
-from app.daas.common.enums import BackendName
-from app.daas.proxy.proxy_extensions import ProxyExtensions
 from app.qweb.common.common import TaskArgs
-from app.qweb.common.qweb_tools import get_backend_component
 from app.kernel.results import QwebResult
 from app.kernel.results import bad_request
 from app.daas.services import get_services
@@ -23,7 +20,7 @@ async def printer_ws(args: TaskArgs):
     """Forward all printer traffic to docker service"""
 
     dbase = await get_services().database()
-    extensions = await get_backend_component(BackendName.EXTENSIONS, ProxyExtensions)
+    extensions = get_services().extensions
     reqargs = args.req.request_context.request_args
     token = reqargs["token"]
     con = await dbase.get_guacamole_connection_by_token(token)
@@ -55,7 +52,7 @@ async def audio_ws(args: TaskArgs):
     """Forward all audio traffic to docker service"""
 
     dbase = await get_services().database()
-    extensions = await get_backend_component(BackendName.EXTENSIONS, ProxyExtensions)
+    extensions = get_services().extensions
     reqargs = args.req.request_context.request_args
     token = reqargs["token"]
 

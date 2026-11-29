@@ -2,7 +2,6 @@
 
 from typing import Optional, TypeVar, Type
 from app.daas.db.db_filter import And, Eq, Filter, Or
-from app.daas.common.enums import BackendName
 from app.daas.common.model import (
     DaaSEntity,
     DaasObject,
@@ -16,11 +15,10 @@ from app.daas.db.db_manager import DatabaseManager
 from app.daas.db.db_model import Colnames, ORMEntity, ORMObject, Tablenames
 from app.daas.objects.object_application import ApplicationObject
 from app.daas.objects.object_instance import InstanceObject
-from app.plugins.core.db.db_backend import DatabaseBackend
 from app.kernel.logging import LogTarget, Loggable
-from app.qweb.service.service_runtime import get_qweb_runtime
 from app.daas.objects.object_container import ContainerObject
 from app.daas.objects.object_machine import MachineObject
+from app.daas.services import get_services
 
 T = TypeVar("T", bound="DaaSEntity")
 
@@ -34,16 +32,10 @@ class RepositoryBase(Loggable):
         self.connected = False
 
     async def _get_manager(self) -> DatabaseManager:
-        runtime = get_qweb_runtime()
-        dbase = runtime.backends.get(BackendName.DB.value)
-        assert dbase is not None
-        if isinstance(dbase, DatabaseBackend) and dbase.component is not None:
-            return dbase.component
-        raise ValueError("DatabaseManager not available")
+        return get_services().db_manager
 
     async def _get_config(self, name: str) -> dict:
-        runtime = get_qweb_runtime()
-        return runtime._read_toml_file(name)
+        return get_services().settings.read_config(name)
 
     async def _connect(self) -> bool:
         self.dbman = await self._get_manager()

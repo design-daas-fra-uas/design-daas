@@ -1,20 +1,16 @@
 """Info Tasks"""
 
 from enum import Enum
-from app.daas.common.enums import BackendName
 from app.daas.common.model import Application, DaasObject
 from app.daas.db.database import Database
 from app.daas.objects.object_application import ApplicationObject
 from app.daas.objects.object_container import ContainerObject
 from app.daas.objects.object_machine import MachineObject
 from app.daas.resources.info.monitoring import MonitoringInfo, MonitoringInfoTool
-from app.daas.storage.filestore import Filestore
 from app.qweb.common.common import TaskArgs
 from app.qweb.common.enums import ScheduledTaskFilter
-from app.qweb.common.qweb_tools import get_backend_component, get_service
 from app.kernel.results import QwebResult
 from app.daas.common.ctx import get_request_object_optional, logged_task
-from app.qweb.service.service_context import ServiceComponent
 from app.qweb.service.service_tasks import QwebTaskManager
 from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
@@ -183,7 +179,7 @@ async def admin_tasklist(args: TaskArgs) -> QwebResult:
 @logged_task
 async def admin_task_stop(args: TaskArgs) -> QwebResult:
     """Stops task"""
-    mancomp: QwebTaskManager = await get_service(ServiceComponent.TASK, QwebTaskManager)
+    mancomp: QwebTaskManager = get_services().tasks
     reqargs = args.req.request_context.request_args
     dicts = await _get_filtered_tasks(reqargs)
     for x in dicts:
@@ -232,7 +228,7 @@ async def admin_delete_user_data(args: TaskArgs) -> QwebResult:
 
 async def _stop_user_tasks(userid: int, failed: list[str]) -> int:
     """Stops the user's running tasks; returns how many were stopped"""
-    mancomp: QwebTaskManager = await get_service(ServiceComponent.TASK, QwebTaskManager)
+    mancomp: QwebTaskManager = get_services().tasks
     tasks = await mancomp.get_scheduled_tasks(ScheduledTaskFilter.RUNNING)
     count = 0
     for task in (await mancomp.filter_tasks(tasks, userid, "", "")).values():
@@ -280,7 +276,7 @@ async def _delete_user_objects(dbase: Database, userid: int, failed: list[str]) 
 
 async def _delete_user_files(dbase: Database, userid: int, failed: list[str]) -> int:
     """Deletes the user's uploaded files on disk and in the database"""
-    filestore = await get_backend_component(BackendName.FILE, Filestore)
+    filestore = get_services().files
     count = 0
     for file in await dbase.get_user_files(userid):
         on_disk = await filestore.delete_user_file_upload(file.id, userid)
@@ -314,7 +310,7 @@ async def _get_filtered_tasks(reqargs: dict) -> list[dict]:
             flt = ScheduledTaskFilter.RUNNING
         elif reqargs["state"] == ScheduledTaskFilter.FINAL.value:
             flt = ScheduledTaskFilter.FINAL
-    mancomp: QwebTaskManager = await get_service(ServiceComponent.TASK, QwebTaskManager)
+    mancomp: QwebTaskManager = get_services().tasks
     tasks = await mancomp.get_scheduled_tasks(flt)
     filtered = await mancomp.filter_tasks(tasks, userid, objid, instid)
     return [v.to_json() for _, v in filtered.items()]

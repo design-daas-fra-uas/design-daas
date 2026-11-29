@@ -2,13 +2,11 @@
 
 import os
 from dataclasses import dataclass
-from app.daas.common.enums import BackendName
 from app.daas.objects.base_instance import InstanceObjectBase
 
-from app.daas.storage.filestore import Filestore
-from app.qweb.common.qweb_tools import get_backend_component
 from app.kernel.results import QwebResult
 from app.kernel.results import bad_request
+from app.daas.services import get_services
 
 DEFAULT_TIMEOUTS = 3
 
@@ -48,7 +46,7 @@ class InstancePhase(InstanceObjectBase):
         Uploads src into the instance's tmp folder (as filename when given)
         and runs it when run is set
         """
-        store = await get_backend_component(BackendName.FILE, Filestore)
+        store = get_services().files
         win = await self.needs_pstools()
         dst = await store.get_filename_instance(src, win, "tmp")
         path = os.path.dirname(dst)

@@ -8,9 +8,8 @@ from typing import Optional
 from app.daas.common.model import DaasObject, Environment, RessourceInfo
 from app.daas.objects.object_instance import InstanceObject
 from app.plugins.platform.phases.enums import PhasesSystemTask
-from app.qweb.common.qweb_tools import get_service, run_system_task
+from app.qweb.common.qweb_tools import run_system_task
 from app.kernel.results import QwebResult
-from app.qweb.service.service_context import ServiceComponent
 from app.qweb.service.service_tasks import QwebTaskManager, ScheduledTask
 from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
@@ -380,9 +379,7 @@ class DaasBaseObject(DaasObject):
         )
 
     async def _kill_object_tasks(self):
-        mancomp: QwebTaskManager = await get_service(
-            ServiceComponent.TASK, QwebTaskManager
-        )
+        mancomp: QwebTaskManager = get_services().tasks
         insttasks = await mancomp.get_tasks_by_object(self.id)
         for task in insttasks:
             if task.running:

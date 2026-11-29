@@ -10,20 +10,38 @@ classes will receive their services explicitly when they are redesigned (step
 P7). Until then every access goes through this one typed seam.
 """
 
-from typing import TYPE_CHECKING, Any, Awaitable, Callable, Optional, Type, TypeVar
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Optional, TypeVar
 
-from app.daas.common.enums import BackendName
 from app.daas.ports.container_runtime import ContainerRuntime
 from app.daas.ports.host_network import HostNetwork
 from app.daas.ports.hypervisor import Hypervisor
-from app.qweb.service.runtime_access import current_runtime
 
 if TYPE_CHECKING:
     from app.daas.db.database import Database
+    from app.daas.db.db_manager import DatabaseManager
+    from app.daas.messaging.instance_access import InstanceAccess
+    from app.daas.proxy.proxy_extensions import ProxyExtensions
+    from app.daas.proxy.proxy_registry import ProxyRegistry
+    from app.daas.storage.cephstore import Cephstore
+    from app.daas.storage.filestore import Filestore
+    from app.qweb.service.service_tasks import QwebTaskManager
     from app.daas.resources.info.sysinfo import Systeminfo
     from app.daas.resources.limits.ressource_limits import RessourceLimits
 
 T = TypeVar("T")
+
+
+@dataclass
+class Settings:
+    """Values of the configuration that the domain needs to read"""
+
+    log: Any  # LoggerConfig: which parts write logs
+    data_root: str  # folder that relative host paths of volumes start at
+    config_folder: str
+    read_config: Callable[[str], dict]  # content of a config file by name
+    viewer: Any = None  # ViewerConfig of the proxy
+    vm_config: Any = None  # ProxmoxApiConfig
 
 
 class ServiceUnavailable(LookupError):
@@ -44,6 +62,14 @@ class Services:
         database: Optional[Callable[[], Awaitable[Any]]] = None,
         limits: Optional["RessourceLimits"] = None,
         info: Optional["Systeminfo"] = None,
+        files: Optional["Filestore"] = None,
+        ceph: Optional["Cephstore"] = None,
+        proxy: Optional["ProxyRegistry"] = None,
+        extensions: Optional["ProxyExtensions"] = None,
+        tasks: Optional["QwebTaskManager"] = None,
+        instances: Optional["InstanceAccess"] = None,
+        db_manager: Optional["DatabaseManager"] = None,
+        settings: Optional[Settings] = None,
     ):
         self._hypervisor = hypervisor
         self._containers = containers
@@ -51,6 +77,14 @@ class Services:
         self._database = database
         self._limits = limits
         self._info = info
+        self._files = files
+        self._ceph = ceph
+        self._proxy = proxy
+        self._extensions = extensions
+        self._tasks = tasks
+        self._instances = instances
+        self._db_manager = db_manager
+        self._settings = settings
 
     @property
     def hypervisor(self) -> Hypervisor:
@@ -77,6 +111,46 @@ class Services:
         """System and object information"""
         return self._need("info", self._info)
 
+    @property
+    def files(self) -> "Filestore":
+        """The local file store (installers, docker folders)"""
+        return self._need("files", self._files)
+
+    @property
+    def ceph(self) -> "Cephstore":
+        """The CephFS store"""
+        return self._need("ceph", self._ceph)
+
+    @property
+    def proxy(self) -> "ProxyRegistry":
+        """The registry of viewer connections"""
+        return self._need("proxy", self._proxy)
+
+    @property
+    def extensions(self) -> "ProxyExtensions":
+        """Printing and microphone for instances"""
+        return self._need("extensions", self._extensions)
+
+    @property
+    def tasks(self) -> "QwebTaskManager":
+        """The manager of running tasks"""
+        return self._need("tasks", self._tasks)
+
+    @property
+    def instances(self) -> "InstanceAccess":
+        """How to reach the instances (ssh, message queue)"""
+        return self._need("instances", self._instances)
+
+    @property
+    def db_manager(self) -> "DatabaseManager":
+        """The shared database connection manager"""
+        return self._need("db_manager", self._db_manager)
+
+    @property
+    def settings(self) -> Settings:
+        """Configuration values"""
+        return self._need("settings", self._settings)
+
     async def database(self) -> "Database":
         """The connected database facade. Every caller gets its own, like the
         old get_database(Database) gave; they all share one connection manager.
@@ -92,28 +166,6 @@ class Services:
         return service
 
 
-def _component(backends: Any, name: BackendName, port: Type[T]) -> Optional[T]:
-    backend = backends.get(name.value)
-    component = getattr(backend, "component", None)
-    return component if isinstance(component, port) else None
-
-
-def build_services(backends: Any) -> Services:
-    """The composition root: the adapters of the registered backends as services"""
-    # The internal services are concrete classes; they are imported here, in the
-    # composition root, so the code that uses them does not have to
-    from app.daas.resources.info.sysinfo import Systeminfo
-    from app.daas.resources.limits.ressource_limits import RessourceLimits
-
-    return Services(
-        hypervisor=_component(backends, BackendName.VM, Hypervisor),
-        containers=_component(backends, BackendName.CONTAINER, ContainerRuntime),
-        host_network=_component(backends, BackendName.NODE, HostNetwork),
-        limits=_component(backends, BackendName.LIMITS, RessourceLimits),
-        info=_component(backends, BackendName.INFO, Systeminfo),
-    )
-
-
 async def _connected_database() -> "Database":
     """The one place that knows the Database class: it imports it here, so the
     domain code does not (database and objects import each other)."""
@@ -124,12 +176,15 @@ async def _connected_database() -> "Database":
     return dbase
 
 
-def _runtime_backends() -> Any:
-
-    return current_runtime().backends
-
-
 _current: Optional[Services] = None
+_factory: Optional[Callable[[], Services]] = None
+
+
+def set_services_factory(factory: Optional[Callable[[], Services]]) -> None:
+    """The composition root registers how to build the services; get_services
+    calls it on first use when nothing was set explicitly"""
+    global _factory
+    _factory = factory
 
 
 def set_services(services: Optional[Services]) -> None:
@@ -142,5 +197,7 @@ def get_services() -> Services:
     """The services of the running backend (built from its backends on first use)"""
     global _current
     if _current is None:
-        _current = build_services(_runtime_backends())
+        if _factory is None:
+            raise ServiceUnavailable("The services were not set up")
+        _current = _factory()
     return _current

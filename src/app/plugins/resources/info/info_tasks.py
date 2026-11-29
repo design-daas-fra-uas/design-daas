@@ -9,7 +9,6 @@ from app.kernel.results import QwebResult
 from app.daas.common.ctx import logged_task
 from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
-from app.qweb.service.runtime_access import current_runtime
 
 
 class InfoTask(Enum):
@@ -144,5 +143,5 @@ async def quota_info(args: TaskArgs) -> QwebResult:
 async def system_status(args: TaskArgs) -> QwebResult:
     """Returns the health of every part of the stack"""
 
-    config_folder = current_runtime().cfg_qweb.quart.config_folder
+    config_folder = get_services().settings.config_folder
     return ok(await SystemStatusTool(config_folder).collect())

@@ -28,7 +28,7 @@ from app.daas.ports.container_runtime import (
     ImageInfo,
 )
 from app.kernel.logging import LogTarget, Loggable
-from app.qweb.service.service_runtime import get_qweb_runtime
+from app.daas.services import get_services
 
 NO_DOCKER = CommandResult(1, "", "No docker env")
 
@@ -116,8 +116,7 @@ class DockerRequest(Loggable):
 
     def _data_root(self) -> str:
         """Folder of relative host paths of volumes"""
-        runtime = get_qweb_runtime()
-        return f"{runtime.cfg_qweb.sys.root_path}/{runtime.cfg_qweb.sys.data_path}"
+        return get_services().settings.data_root
 
     async def _start_service(self, cfg: ContainerConfigDocker) -> CommandResult:
         """Starts a service container based on its image"""

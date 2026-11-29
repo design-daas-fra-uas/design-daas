@@ -10,7 +10,6 @@ from app.daas.common.ctx import (
     get_request_object,
     get_request_object_optional,
 )
-from app.daas.common.enums import BackendName
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.object_container import ContainerObject
 from app.daas.objects.object_machine import MachineObject
@@ -22,10 +21,7 @@ from app.daas.proxy.jinja_params import (
     get_jinja_params_instance,
     get_jinja_params_viewer,
 )
-from app.daas.proxy.proxy_registry import ProxyRegistry
-from app.daas.storage.filestore import Filestore
 from app.qweb.common.common import TaskArgs
-from app.qweb.common.qweb_tools import get_backend_component
 from app.kernel.logging import LogTarget, Loggable
 from app.kernel.results import QwebResult
 from app.kernel.results import bad_request, forbidden, not_found, ok
@@ -129,8 +125,8 @@ async def viewer_info(args: TaskArgs) -> QwebResult:
     entity = get_request_object_optional(args.ctx, "entity", InstanceObject)
     if entity is not None and entity.id_con is not None:
         conn = await dbase.get_guacamole_connection(entity.id_con)
-        reg = await get_backend_component(BackendName.PROXY, ProxyRegistry)
-        store = await get_backend_component(BackendName.FILE, Filestore)
+        reg = get_services().proxy
+        store = get_services().files
 
         reqargs["id"] = reqargs["id_instance"]
 

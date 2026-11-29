@@ -9,13 +9,9 @@ import logging
 from typing import Optional
 import psutil
 
-from app.daas.common.enums import BackendName
 from app.daas.storage.cephstore import Cephstore
 from app.daas.storage.filestore import Filestore
-from app.plugins.platform.vm.vm_backend import VmBackend
-from app.plugins.storage.ceph.ceph_backend import CephBackend
-from app.plugins.storage.files.file_backend import FileBackend
-from app.qweb.service.service_runtime import get_qweb_runtime
+from app.daas.services import get_services
 
 
 # pylint:disable=too-many-instance-attributes
@@ -110,22 +106,13 @@ class Hostinfo:
         return await self.__get_diskinfo(folder_pub)
 
     async def _get_backend_ceph(self) -> Cephstore:
-        runtime = get_qweb_runtime()
-        backend = runtime.backends.get(BackendName.CEPH.value)
-        assert backend is not None and isinstance(backend, CephBackend)
-        return backend.component
+        return get_services().ceph
 
     async def _get_backend_files(self) -> Filestore:
-        runtime = get_qweb_runtime()
-        backend = runtime.backends.get(BackendName.FILE.value)
-        assert backend is not None and isinstance(backend, FileBackend)
-        return backend.component
+        return get_services().files
 
     async def _get_backend_vmconfig(self):
-        runtime = get_qweb_runtime()
-        backend = runtime.backends.get(BackendName.VM.value)
-        assert backend is not None and isinstance(backend, VmBackend)
-        return backend.component.config_prox
+        return get_services().settings.vm_config
 
     # pylint:disable=import-outside-toplevel
     async def __read_host_disksize_iso(self) -> Optional[PathSize]:

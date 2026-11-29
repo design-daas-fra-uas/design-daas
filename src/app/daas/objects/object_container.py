@@ -8,10 +8,7 @@ from app.daas.objects.base_object import DaasBaseObject
 from app.daas.objects.object_instance import InstanceObject
 from app.kernel.results import QwebResult, bad_request, ok
 from app.daas.services import get_services
-from app.daas.common.enums import BackendName
 from app.daas.common.model import DaasObject, Environment, File
-from app.daas.storage.filestore import Filestore
-from app.qweb.common.qweb_tools import get_backend_component
 from app.daas.objects.shared import SharedObjectMixin
 from datetime import datetime
 from typing import Optional
@@ -133,14 +130,14 @@ class ContainerObject(
         return True
 
     async def _phase_clone_create_files(self, old: DaasObject) -> bool:
-        api = await get_backend_component(BackendName.FILE, Filestore)
+        api = get_services().files
         self.os_installer = await api.copy_user_dockerfile(
             old.os_installer, self.id_owner, self.id
         )
         return self.os_installer != ""
 
     async def _phase_new_create_files(self, args: dict) -> bool:
-        api = await get_backend_component(BackendName.FILE, Filestore)
+        api = get_services().files
         if "dockerfile" in args:
             dockerfile = args["dockerfile"]
             if dockerfile is not None and dockerfile != "":
@@ -199,7 +196,7 @@ class ContainerObject(
 
         dbase = await get_services().database()
         api = get_services().containers
-        store = await get_backend_component(BackendName.FILE, Filestore)
+        store = get_services().files
         userid = args["id_owner"]
 
         # Check env
@@ -255,7 +252,7 @@ class ContainerObject(
 
         dbase = await get_services().database()
         api = get_services().containers
-        store = await get_backend_component(BackendName.FILE, Filestore)
+        store = get_services().files
         userid = args["id_owner"]
         old = await self.env_get(env.name, args)
         if old is not None:
@@ -277,7 +274,7 @@ class ContainerObject(
 
         dbase = await get_services().database()
         api = get_services().containers
-        store = await get_backend_component(BackendName.FILE, Filestore)
+        store = get_services().files
         instance_env = await dbase.get_instance_by_envid(env.id)
         if instance_env is not None and keep_connections is False:
             await self.stop(instance_env, True)
@@ -362,7 +359,7 @@ class ContainerObject(
         env: Optional[Environment],
         args: Optional[dict] = None,
     ) -> bool:
-        store = await get_backend_component(BackendName.FILE, Filestore)
+        store = get_services().files
         instance = await self._get_inst_by_env(env)
         self._log_info("Copy installers:")
 

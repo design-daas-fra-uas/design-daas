@@ -4,10 +4,7 @@ Helepr component to do tedious object initialization
 
 import secrets
 from app.daas.common.ctx import remove_args
-from app.daas.common.enums import BackendName
 from app.daas.common.model import GuacamoleConnection
-from app.daas.proxy.proxy_registry import ProxyRegistry
-from app.qweb.common.qweb_tools import get_backend_component
 from app.daas.services import get_services
 
 DEFAULT_INSTANCE_RESOLUTION = "1280x800"
@@ -130,7 +127,7 @@ async def __get_empty_connection_dict(
     hostname: str,
 ) -> dict:
 
-    proxy = await get_backend_component(BackendName.PROXY, ProxyRegistry)
+    proxy = get_services().proxy
     dbase = await get_services().database()
     instance = await dbase.get_instance_by_id(id_instance)
     if instance is None:
@@ -183,7 +180,7 @@ async def __get_empty_connection_dict(
 async def generate_connection_url(id_instance: str):
     """Generates Endpoint URL for viewer clients"""
 
-    proxy = await get_backend_component(BackendName.PROXY, ProxyRegistry)
+    proxy = get_services().proxy
     full_url = (
         f"{proxy.config.viewer_protocol}://"
         + f"{proxy.config.viewer_host}:{proxy.config.viewer_port}"
