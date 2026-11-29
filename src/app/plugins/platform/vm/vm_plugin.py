@@ -33,9 +33,16 @@ class VmPlugin(PluginBase):
         self,
     ):
         cfgfile_db = self.read_toml_file(ConfigFile.VM)
-        self.cfg_api = ProxmoxApiConfig(**cfgfile_db[ConfigSections.VM_API.value])
-        self.cfg_rest = ProxmoxRestConfig(**cfgfile_db[ConfigSections.VM_REST.value])
-        self.cfg_http = HttpAdapterConfig(**cfgfile_db[ConfigSections.VM_HTTP.value])
+        self.cfg_api = ProxmoxApiConfig(
+            **cfgfile_db.get(ConfigSections.VM_API.value, {})
+        )
+        self.cfg_rest = ProxmoxRestConfig(
+            **cfgfile_db.get(ConfigSections.VM_REST.value, {})
+        )
+        # Proxmox uses a self-signed certificate unless the file says otherwise
+        self.cfg_http = HttpAdapterConfig(
+            **{"verify_tls": False, **cfgfile_db.get(ConfigSections.VM_HTTP.value, {})}
+        )
         self.backend = VmBackend(self.cfg_api, self.cfg_rest, self.cfg_http)
         self.systasks = []
         self.apitasks = [

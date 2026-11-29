@@ -29,15 +29,20 @@ class QHubConfigBackend:
     Holds the RabbitMQ connection details and operational parameters.
     """
 
-    rabbitmq_host: str = "10.23.42.7"
-    host_timeout: int = 5
-    cleanup_time: int = 5
-    reconnect_time_client: int = 5
-    reconnect_time_server: int = 5
-    wait_time_ms: int = 100
-    wait_time_total_ms: int = 30000
-    log_heartbeats: bool = True
-    log_topic: str = "daas.adapter.qmsg"
+    # RabbitMQ runs as the service container daas-0-rabbit, bound to the docker0 address
+    rabbitmq_host: str = "172.17.0.1"
+    # Seconds without heartbeat until an instance counts as offline
+    host_timeout: int = 2
+    # Seconds
+    cleanup_time: int = 2
+    reconnect_time_client: int = 1
+    reconnect_time_server: int = 1
+    # Poll interval and total wait for RPC replies
+    wait_time_ms: int = 1000
+    wait_time_total_ms: int = 1200000  # 20 min (apt install libreoffice takes > 5 min)
+    # One line per instance per second when true
+    log_heartbeats: bool = False
+    log_topic: str = "qmsg"
 
 
 class QHubBackend(Loggable):

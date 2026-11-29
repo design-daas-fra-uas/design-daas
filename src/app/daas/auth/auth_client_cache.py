@@ -30,6 +30,8 @@ class CachingAuthClient:
         self._monotonic = monotonic
         # (endpoint, user id) -> (expires at, decision)
         self._cache: dict[tuple[str, int], tuple[float, PermissionDecision]] = {}
+        # user id -> (expires at, is an admin)
+        self._admins: dict[int, tuple[float, bool]] = {}
 
     async def session(self, bearer: str) -> Optional[AuthSession]:
         return await self._inner.session(bearer)
@@ -38,6 +40,16 @@ class CachingAuthClient:
         self, endpoints: list[dict]
     ) -> Optional[EndpointSyncResult]:
         return await self._inner.sync_endpoints(endpoints)
+
+    async def is_admin(self, user_id: int) -> bool:
+        now = self._monotonic()
+        cached = self._admins.get(user_id)
+        if cached is not None and cached[0] > now:
+            return cached[1]
+        answer = await self._inner.is_admin(user_id)
+        # "No" can also mean "the service did not answer": only a yes is kept for long
+        self._admins[user_id] = (now + (self._ttl if answer else 5), answer)
+        return answer
 
     async def permission(
         self, endpoint: str, user_id: int

@@ -11,14 +11,17 @@ from app.kernel.results import CommandResult
 class SshAdapterConfig:
     """Config for SshAdapter"""
 
-    sshuser: str
-    sshhost: str
-    sshport: int
-    sshopt_timeout: int
-    sshopt_strictcheck: str
-    sshopt_nohostauth: str
-    logcmd: bool
-    logresult: bool
+    # Without a host (the default) commands run on this machine: "localhost" as the user of
+    # the backend is not reached over ssh but run directly
+    sshuser: str = "root"
+    sshhost: str = "localhost"
+    sshport: int = 22
+    # Seconds
+    sshopt_timeout: int = 1
+    sshopt_strictcheck: str = "no"
+    sshopt_nohostauth: str = "yes"
+    logcmd: bool = True
+    logresult: bool = False
 
 
 class SshAdapter(Loggable):

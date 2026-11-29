@@ -3,7 +3,8 @@
 import os
 import logging
 import logging.config
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Optional
 from app.kernel.logging import LogTarget, Loggable  # noqa: F401  (re-exported)
 
 # Filter that adds the request id to every record (request_id.py)
@@ -40,59 +41,61 @@ LOG_SWITCHES = {
 }
 
 
+# Every log that can have a file of its own: data/logs/<name>.log
+ALL_TARGETS = [target.value for target in LOG_SWITCHES.values()]
+
+
 @dataclass(kw_only=True)
 class LoggerConfig:
-    """Config for logging"""
+    """Config for logging. A key that is not set uses the value shown here."""
 
     enabled: bool = True
+    # Minimum level for every log file and the console, debug.log included
+    log_level: str = "INFO"
+    # Relative to the data folder
+    log_dir: str = "logs"
+    # The logs that get a file of their own (names in ALL_TARGETS); None = all of them
+    log_targets: Optional[list] = None
+    # debug.log and error.log collect the lines of every log
+    log_debug: bool = True
+    log_error: bool = True
+    # Also print to the console (journalctl -u daas), except these logs
+    log_console: bool = True
+    log_console_exclude: list = field(default_factory=lambda: ["db"])
+    log_hypercorn: bool = False
+    # What the viewer page in the browser logs (sent to its JavaScript)
+    log_web_enabled: bool = True
+    log_web_resize: bool = False
+    log_web_tunnel: bool = False
+    log_web_client: bool = True
+    log_web_watcher: bool = True
+    log_web_switcher: bool = False
+    log_web_summary: bool = True
+    # The format of a line
+    log_prefix: str = "%(asctime)s-%(levelname)1.1s-%(name)-9.9s [%(request_id)s]:"
+    log_message: str = "%(message)s"
+    log_details: str = ""
+    log_date: str = "%H:%M:%S"
+    log_encode: str = "utf-8"
     console_target: str = "console"
     debug_target: str = "debug"
     error_target: str = "error"
-    log_hypercorn: bool = False
-    log_web_enabled: bool = False
-    log_web_resize: bool = False
-    log_web_tunnel: bool = False
-    log_web_client: bool = False
-    log_web_watcher: bool = False
-    log_web_switcher: bool = False
-    log_web_summary: bool = False
-    log_any: bool = False
-    log_db: bool = False
-    log_sys: bool = False
-    log_node: bool = False
-    log_qweb: bool = False
-    log_runtime: bool = False
-    log_proc: bool = False
-    log_layers: bool = False
-    log_plugin: bool = False
-    log_auth: bool = False
-    log_proxy: bool = False
-    log_websocket: bool = False
-    log_inst: bool = False
-    log_tasks: bool = False
-    log_files_local: bool = False
-    log_files_ceph: bool = False
-    log_frontend: bool = False
-    log_objects: bool = False
-    log_limits: bool = False
-    log_backend: bool = False
-    log_container: bool = False
-    log_automation: bool = False
-    log_vm: bool = False
-    log_adapter_qmsg: bool = False
-    log_adapter_ssh: bool = False
-    log_adapter_http: bool = False
-    log_error: bool = False
-    log_debug: bool = False
-    log_console: bool = False
-    log_console_exclude: list
-    log_dir: str = "logs"
-    log_level: str = "DEBUG"
-    log_prefix: str = "[%(asctime)s][API][%(levelname)-5.5s][%(request_id)s]:"
-    log_message: str = "%(message)s"
-    log_details: str = "[%(name)s:%(lineno)d]"
-    log_date: str = "%Y-%m-%d %H:%M:%S"
-    log_encode: str = "utf-8"
+
+
+def logger_config_from_section(section: dict) -> LoggerConfig:
+    """The LoggerConfig of the [log] table of logging.toml.
+
+    An older logging.toml switched every log on or off with its own key
+    (log_db = true, ...): those keys become the list of logs."""
+    values = dict(section)
+    flags = [key for key in LOG_SWITCHES if key in values]
+    if flags and "log_targets" not in values:
+        values["log_targets"] = [
+            LOG_SWITCHES[key].value for key in LOG_SWITCHES if values.get(key, False)
+        ]
+    for key in flags:
+        values.pop(key)
+    return LoggerConfig(**values)
 
 
 class QwebLogManager:
@@ -139,11 +142,12 @@ class QwebLogManager:
         return result
 
     def _create_target_list(self) -> list[str]:
-        return [
-            target.value
-            for switch, target in LOG_SWITCHES.items()
-            if getattr(self.cfg, switch)
-        ]
+        if self.cfg.log_targets is None:
+            return list(ALL_TARGETS)
+        unknown = [name for name in self.cfg.log_targets if name not in ALL_TARGETS]
+        if unknown:
+            raise ValueError(f"Unknown log names in log_targets: {unknown}")
+        return list(self.cfg.log_targets)
 
     def _ensure_folders(self):
         if os.path.exists(self.cfg.log_dir) is False:

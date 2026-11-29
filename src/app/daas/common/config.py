@@ -27,5 +27,7 @@ class InstanceControllerConfig:
     are in [inst_ssh] (SshAdapterConfig).
     """
 
-    enable_message_queue: bool
-    test_method_online_state: str
+    # Run commands through the agent's message queue (true) or over SSH
+    enable_message_queue: bool = True
+    # How to detect that an instance is online: "queue" (RabbitMQ heartbeat) or "icmp" (ping)
+    test_method_online_state: str = "queue"

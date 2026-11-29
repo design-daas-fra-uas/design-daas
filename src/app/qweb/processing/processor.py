@@ -105,7 +105,7 @@ class ProcessorBase(ABC, Loggable):
         Loggable.__init__(self, LogTarget.PROC)
         self._log_info("Processor initialized")
         self.cfg_quart = QuartConfig("", "", "", "", "")
-        self.cfg_proc = QuartProcessorConfig("https", "cluster.daas-design.de", 443)
+        self.cfg_proc = QuartProcessorConfig()
         self.template_args = {}
 
     def set_configs(self, cfg_quart: QuartConfig, cfg_proc: QuartProcessorConfig):

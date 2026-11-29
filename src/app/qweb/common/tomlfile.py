@@ -14,12 +14,12 @@ def read_toml_with_local(fullname: str) -> dict[str, Any]:
     """
     Reads fullname and merges config/local/<same name> over it, key by key
     (tables are merged, other values replaced). Returns {} when fullname
-    does not exist.
+    does not exist (a file that only exists in local/ is read, too).
     """
-    if not os.path.exists(fullname):
-        return {}
-    with open(file=fullname, mode="rb") as pointer:
-        data = tomllib.load(pointer)
+    data: dict[str, Any] = {}
+    if os.path.exists(fullname):
+        with open(file=fullname, mode="rb") as pointer:
+            data = tomllib.load(pointer)
     local = os.path.join(
         os.path.dirname(fullname), LOCAL_FOLDER, os.path.basename(fullname)
     )

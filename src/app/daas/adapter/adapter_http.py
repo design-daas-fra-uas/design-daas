@@ -17,10 +17,10 @@ class HttpAdapterConfig:
     HttpAdapterConfig
     """
 
-    verify_tls: bool
-    logging: bool
-    logrequests: bool
-    logresults: bool
+    verify_tls: bool = True
+    logging: bool = True
+    logrequests: bool = True
+    logresults: bool = False
 
 
 # pylint: disable=too-few-public-methods

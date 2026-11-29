@@ -103,6 +103,7 @@ class FakeClient:
     def __init__(self, decisions=None, session=None):
         self.decisions = decisions or {}
         self.sessions = session or {}
+        self.admins = {1}
         self.calls = 0
 
     async def session(self, bearer):
@@ -114,6 +115,10 @@ class FakeClient:
 
     async def sync_endpoints(self, endpoints):
         return EndpointSyncResult(1, 0, 0)
+
+    async def is_admin(self, user_id):
+        self.admin_calls = getattr(self, "admin_calls", 0) + 1
+        return user_id in self.admins
 
 
 class CachingTest(unittest.IsolatedAsyncioTestCase):
@@ -210,3 +215,19 @@ class AuthenticatorWithAFakeClientTest(AuthTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IsAdminTest(unittest.IsolatedAsyncioTestCase):
+    async def test_the_answer_is_reused_and_a_no_is_asked_again_soon(self):
+        now = [1000.0]
+        inner = FakeClient()
+        cache = CachingAuthClient(inner, 30, lambda: now[0])
+        self.assertTrue(await cache.is_admin(1))
+        self.assertTrue(await cache.is_admin(1))
+        self.assertFalse(await cache.is_admin(7))
+        self.assertFalse(await cache.is_admin(7))
+        self.assertEqual(inner.admin_calls, 2)
+        now[0] += 6  # a no is kept for 5 s only (it may be an error)
+        await cache.is_admin(7)
+        await cache.is_admin(1)
+        self.assertEqual(inner.admin_calls, 3)

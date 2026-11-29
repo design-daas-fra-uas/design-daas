@@ -1,106 +1,124 @@
 """Qweb config"""
 
 import os
+import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Optional
+from urllib.parse import urlsplit
 from app.qweb.common.tomlfile import read_toml_with_local
 
-DEFAULT_PORT = 5000
-DEFAULT_HOST = "0.0.0.0"
-DEFAULT_EXT_PORT = 443
-DEFAULT_EXT_HOST = "cluster.daas-design.de"
-DEFAULT_EXT_PROTO = "https"
-DEFAULT_DEBUG = True
-DEFAULT_TESTING = True
-DEFAULT_TIMINGS = True
-DEFAULT_ARGS = True
-DEFAULT_EXCEPTIONS = True
-DEFAULT_RECURSIONS = 3000
-DEFAULT_DATA_PATH = "data"
-DEFAULT_CERTFILE = "data/keys/cert.pem"
-DEFAULT_KEYFILE = "data/keys/key.pem"
+# Where the backend is reached from outside (behind nginx) when qweb.toml does not say
+DEFAULT_PUBLIC_URL = "https://pve.cluster.local"
+
+
+def split_public_url(url: str) -> tuple[str, str, int]:
+    """'https://host:8443' -> ('https', 'host', 8443); the port defaults to 443 / 80"""
+    parts = urlsplit(url)
+    proto = parts.scheme or "https"
+    return proto, parts.hostname or "", parts.port or (443 if proto == "https" else 80)
+
+
+def default_cors_origins(public_url: str) -> list:
+    """Any page of the host of the public URL (the frontend is on another port)"""
+    proto, host, _ = split_public_url(public_url)
+    return [re.compile(rf"^{proto}://{re.escape(host)}(:\d+)?$")]
 
 
 @dataclass
 class BlueprintHandlerConfig:
     """Quart service config parameters"""
 
-    enable_debugging: bool
-    enable_testing: bool
-    enable_timings: bool
-    enable_exceptions_echo: bool
-    enable_args_echo: bool
-    recursion_limit: int
+    # Error traces in the log (never in the answer, see exceptions_echo)
+    enable_debugging: bool = False
+    # Registers the TestPlugin and its /test/* routes
+    enable_testing: bool = False
+    enable_timings: bool = False
+    # Echo exceptions / request args in API responses (needs enable_debugging)
+    enable_exceptions_echo: bool = False
+    enable_args_echo: bool = False
+    recursion_limit: int = 10000
 
 
 @dataclass
 class QwebSysConfig:
     """Qweb system parameters"""
 
-    root_path: str
-    data_path: str
+    root_path: str = field(default_factory=os.getcwd)
+    # Runtime data folder, relative to src/
+    data_path: str = "data"
+    # Public URL of the backend (behind nginx), used in the viewer pages and links
+    public_url: str = DEFAULT_PUBLIC_URL
 
 
 @dataclass
 class QuartConfig:
     """Quart config parameters"""
 
-    root_path: str
-    config_folder: str
-    webroot_folder: str
-    static_folder: str
-    template_folder: str
+    root_path: str = field(default_factory=os.getcwd)
+    config_folder: str = "config"
+    webroot_folder: str = "app/webroot"
+    static_folder: str = "app/webroot/static"
+    template_folder: str = "app/webroot/templates"
 
 
 @dataclass
 class QuartRunConfig:
     """Quart run config parameters"""
 
-    port: int
-    host: str
-    debug: bool
+    # nginx proxies to this address
+    port: int = 5000
+    host: str = "127.0.0.1"
+    debug: bool = False
 
 
 @dataclass
 class QuartProcessorConfig:
-    """Quart processor config parameters"""
+    """Quart processor config parameters: the public URL as the viewer templates need it"""
 
-    hostproto: str
-    hostip: str
-    hostport: int
+    hostproto: str = "https"
+    hostip: str = "pve.cluster.local"
+    hostport: int = 443
+
+    @classmethod
+    def from_url(cls, url: str) -> "QuartProcessorConfig":
+        proto, host, port = split_public_url(url)
+        return cls(hostproto=proto, hostip=host, hostport=port)
 
 
 @dataclass
 class CorsConfig:
     """Cors config parameters"""
 
-    enabled: bool
-    allow_origin: list[str]
-    allow_headers: list[str]
-    allow_methods: list[str]
-    allow_credentials: bool
+    enabled: bool = True
+    # The origins (frontend URLs) that may call the backend from a browser. Not set:
+    # any page of the host in sys.public_url (the frontend is on another port)
+    allow_origin: Optional[list] = None
+    allow_headers: list[str] = field(default_factory=lambda: ["*"])
+    allow_methods: list[str] = field(default_factory=lambda: ["*"])
+    allow_credentials: bool = False
 
 
 @dataclass
 class SslConfig:
     """Ssl config parameters"""
 
-    enabled: bool
-    certfile: str
-    keyfile: str
+    enabled: bool = True
+    # Relative to the data folder
+    certfile: str = "keys/cert.pem"
+    keyfile: str = "keys/key.pem"
 
 
 @dataclass
 class QwebConfig:
     """Qweb config parameters"""
 
-    sys: QwebSysConfig
-    quart: QuartConfig
-    handler: BlueprintHandlerConfig
-    run: QuartRunConfig
-    cors: CorsConfig
-    proc: QuartProcessorConfig
-    ssl: SslConfig
+    sys: QwebSysConfig = field(default_factory=QwebSysConfig)
+    quart: QuartConfig = field(default_factory=QuartConfig)
+    handler: BlueprintHandlerConfig = field(default_factory=BlueprintHandlerConfig)
+    run: QuartRunConfig = field(default_factory=QuartRunConfig)
+    cors: CorsConfig = field(default_factory=CorsConfig)
+    proc: QuartProcessorConfig = field(default_factory=QuartProcessorConfig)
+    ssl: SslConfig = field(default_factory=SslConfig)
 
 
 @dataclass
@@ -174,19 +192,28 @@ class ConfigReader:
     def create_qweb_config_toml(self, file: str):
         """Creates qweb config from file"""
         conf = self._read_toml(file)
-        sys = QwebSysConfig(**conf["sys"], root_path=os.getcwd())
-        ssl = SslConfig(**conf["ssl"])
+        sys_section = dict(conf.get("sys", {}))
+        # Older files gave the public URL as protocol, host and port in [template_args]
+        legacy = conf.get("template_args")
+        if legacy and "public_url" not in sys_section:
+            sys_section["public_url"] = (
+                f"{legacy['hostproto']}://{legacy['hostip']}:{legacy['hostport']}"
+            )
+        sys = QwebSysConfig(**sys_section)
+        ssl = SslConfig(**conf.get("ssl", {}))
         if ssl.keyfile.startswith("/") is False:
             ssl.keyfile = f"{sys.data_path}/{ssl.keyfile}"
         if ssl.certfile.startswith("/") is False:
             ssl.certfile = f"{sys.data_path}/{ssl.certfile}"
+        cors = CorsConfig(**conf.get("cors", {}))
+        cors.allow_origin = cors.allow_origin or default_cors_origins(sys.public_url)
         return QwebConfig(
             sys=sys,
-            cors=CorsConfig(**conf["cors"]),
-            handler=BlueprintHandlerConfig(**conf["handler"]),
-            run=QuartRunConfig(**conf["run"]),
-            quart=QuartConfig(**conf["quart"], root_path=sys.root_path),
-            proc=QuartProcessorConfig(**conf["template_args"]),
+            cors=cors,
+            handler=BlueprintHandlerConfig(**conf.get("handler", {})),
+            run=QuartRunConfig(**conf.get("run", {})),
+            quart=QuartConfig(**conf.get("quart", {})),
+            proc=QuartProcessorConfig.from_url(sys.public_url),
             ssl=ssl,
         )
 
@@ -196,49 +223,7 @@ class ConfigReader:
 
     def create_qweb_config_defaults(self):
         """Provides default config"""
-        return QwebConfig(
-            cors=CorsConfig(
-                enabled=True,
-                allow_origin=["*"],
-                allow_headers=["*"],
-                allow_methods=["*"],
-                allow_credentials=False,
-            ),
-            sys=QwebSysConfig(
-                root_path=os.getcwd(),
-                data_path=DEFAULT_DATA_PATH,
-            ),
-            handler=BlueprintHandlerConfig(
-                enable_debugging=DEFAULT_DEBUG,
-                enable_testing=DEFAULT_TESTING,
-                enable_timings=DEFAULT_TIMINGS,
-                enable_args_echo=DEFAULT_ARGS,
-                enable_exceptions_echo=DEFAULT_EXCEPTIONS,
-                recursion_limit=DEFAULT_RECURSIONS,
-            ),
-            run=QuartRunConfig(
-                debug=DEFAULT_DEBUG,
-                host=DEFAULT_HOST,
-                port=DEFAULT_PORT,
-            ),
-            proc=QuartProcessorConfig(
-                hostproto=DEFAULT_EXT_PROTO,
-                hostip=DEFAULT_EXT_HOST,
-                hostport=DEFAULT_EXT_PORT,
-            ),
-            quart=QuartConfig(
-                root_path=os.getcwd(),
-                config_folder="config",
-                webroot_folder=f"{DEFAULT_DATA_PATH}/webroot",
-                template_folder=f"{DEFAULT_DATA_PATH}/webroot/templates",
-                static_folder=f"{DEFAULT_DATA_PATH}/webroot/static",
-            ),
-            ssl=SslConfig(
-                enabled=True,
-                certfile=DEFAULT_CERTFILE,
-                keyfile=DEFAULT_KEYFILE,
-            ),
-        )
+        return QwebConfig()
 
     def create_auth_config_defaults(self):
         """Provides default auth config"""

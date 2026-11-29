@@ -61,3 +61,6 @@ class AuthClient(Protocol):
         self, endpoints: list[dict]
     ) -> Optional[EndpointSyncResult]:
         """Tell the service which endpoints exist; None if it did not accept them"""
+
+    async def is_admin(self, user_id: int) -> bool:
+        """Is the user an admin? False when the service says no or gives no answer"""

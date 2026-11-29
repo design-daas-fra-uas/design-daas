@@ -14,7 +14,8 @@ class NodeControllerConfig:
     """Config for node requests (prefixmac comes from vm.toml [vm_api])"""
 
     prefixmac: str
-    dnsmasqhosts: str
+    # Fixed DHCP entries per VM: one line added for every VM the backend starts
+    dnsmasqhosts: str = "/etc/dnsmasq.d/pve-hosts.conf"
 
 
 class NodeController(Loggable):

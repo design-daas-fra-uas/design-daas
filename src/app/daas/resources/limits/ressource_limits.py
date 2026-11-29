@@ -6,28 +6,87 @@ from app.daas.common.model import RessourceInfo
 from app.daas.db.database import Database
 from app.daas.resources.info.hostinfo import Hostinfo
 from app.daas.resources.info.objectinfo import Objectinfo
+from app.daas.services import ServiceUnavailable, get_services
 from app.kernel.logging import LogTarget, Loggable
+
+UNLIMITED = -1
+
+# What a user may use when nobody set a limit for them: a share of the server
+USER_MAX_VMS = 2
+USER_MAX_IMAGES = 5
+USER_MAX_OBJECTS = 10
+USER_CPU_DIVISOR = 4  # a quarter of the CPUs (at least 2)
+USER_MEMORY_DIVISOR = 4  # a quarter of the memory
+USER_DISK_DIVISOR = 10  # a tenth of the disk
 
 
 @dataclass
 class RessourceLimitsConfig:
-    """Config for RessourceLimits"""
+    """Overrides of the limits. A value that is not set comes from the server:
+    the system limit is what the server has, a user without an own limit gets a
+    share of it, an admin has no limit of their own. -1 means no limit.
+    Memory and disk are in bytes."""
 
-    sys_max_vms: int
-    sys_max_img: int
-    sys_max_obj: int
-    sys_cpu_max: int
-    sys_mem_max: int
-    sys_dsk_max: int
-    flb_max_vms: int
-    flb_max_img: int
-    flb_max_obj: int
-    flb_cpu_max: int
-    flb_mem_max: int
-    flb_dsk_max: int
-    enable_overcommit: bool
-    enable_fallback_userlimit: bool
-    log_verification: bool
+    sys_max_vms: Optional[int] = None
+    sys_max_img: Optional[int] = None
+    sys_max_obj: Optional[int] = None
+    sys_cpu_max: Optional[int] = None
+    sys_mem_max: Optional[int] = None
+    sys_dsk_max: Optional[int] = None
+    flb_max_vms: Optional[int] = None
+    flb_max_img: Optional[int] = None
+    flb_max_obj: Optional[int] = None
+    flb_cpu_max: Optional[int] = None
+    flb_mem_max: Optional[int] = None
+    flb_dsk_max: Optional[int] = None
+    log_verification: bool = False
+
+
+# Keys of the earlier limits.toml: both are always on now
+RETIRED_LIMIT_KEYS = ("enable_overcommit", "enable_fallback_userlimit")
+
+
+def _pick(override: Optional[int], derived: int) -> int:
+    return derived if override is None else override
+
+
+def system_limit(host, cfg: RessourceLimitsConfig) -> RessourceInfo:
+    """What the whole system may use: the server's CPUs, memory and disk"""
+    cpus, memory, disk = _host_values(host)
+    return RessourceInfo(
+        -1,
+        _pick(cfg.sys_max_vms, UNLIMITED),
+        _pick(cfg.sys_max_img, UNLIMITED),
+        _pick(cfg.sys_max_obj, UNLIMITED),
+        _pick(cfg.sys_cpu_max, cpus),
+        _pick(cfg.sys_mem_max, memory),
+        _pick(cfg.sys_dsk_max, disk),
+    )
+
+
+def default_user_limit(host, cfg: RessourceLimitsConfig) -> RessourceInfo:
+    """What a user without an own limit may use: a share of the server"""
+    cpus, memory, disk = _host_values(host)
+    share = lambda total, divisor: total if total == UNLIMITED else total // divisor
+    return RessourceInfo(
+        -1,
+        _pick(cfg.flb_max_vms, USER_MAX_VMS),
+        _pick(cfg.flb_max_img, USER_MAX_IMAGES),
+        _pick(cfg.flb_max_obj, USER_MAX_OBJECTS),
+        _pick(
+            cfg.flb_cpu_max,
+            cpus if cpus == UNLIMITED else max(2, cpus // USER_CPU_DIVISOR),
+        ),
+        _pick(cfg.flb_mem_max, share(memory, USER_MEMORY_DIVISOR)),
+        _pick(cfg.flb_dsk_max, share(disk, USER_DISK_DIVISOR)),
+    )
+
+
+def _host_values(host) -> tuple[int, int, int]:
+    """CPUs, memory and data disk of the server; no limit when it is not known"""
+    if host is None:
+        return UNLIMITED, UNLIMITED, UNLIMITED
+    return host.max_cpus, host.max_memory, host.max_disk_space_data
 
 
 class RessourceLimits(Loggable):
@@ -49,44 +108,56 @@ class RessourceLimits(Loggable):
         """Initializes system"""
         await self.objtool.initialize()
         await self.dbase.connect()
-        limits = await self.dbase.get_all_limits()
-        for limit in limits:
-            await self.put_user_limit(limit.id_owner, limit)
-
-        self.limit_fallback = RessourceInfo(
-            -1,
-            self.config.flb_max_vms,
-            self.config.flb_max_img,
-            self.config.flb_max_obj,
-            self.config.flb_cpu_max,
-            self.config.flb_mem_max,
-            self.config.flb_dsk_max,
-        )
-        self.limit_system = RessourceInfo(
-            -1,
-            self.config.sys_max_vms,
-            self.config.sys_max_img,
-            self.config.sys_max_obj,
-            self.config.sys_cpu_max,
-            self.config.sys_mem_max,
-            self.config.sys_dsk_max,
+        host = await self.hosttool.read_host_ressources()
+        if host is None:
+            self._log_warn("Server resources not available: no system limit")
+        self.limit_fallback = default_user_limit(host, self.config)
+        self.limit_system = system_limit(host, self.config)
+        self.overcommitted = await self.__exceeds_host(host)
+        self.initialized = True
+        self._log_info(
+            f"Initialized: system {self.limit_system}, "
+            f"user default {self.limit_fallback}, Overcommit={self.overcommitted}"
         )
 
-        self.initialized = await self.verify_configured_limit()
-        if self.initialized:
-            self._log_info(f"Initialized with: Overcommit={self.overcommitted}")
+    async def __exceeds_host(self, host) -> bool:
+        """A configured system limit above what the server has"""
+        if host is None or self.limit_system is None:
+            return False
+        server = RessourceInfo(
+            -1,
+            UNLIMITED,
+            UNLIMITED,
+            UNLIMITED,
+            host.max_cpus,
+            host.max_memory,
+            host.max_disk_space_data,
+        )
+        return not await self.__verify_limits(self.limit_system, server)
 
     async def get_user_limit(self, userid: int) -> Optional[RessourceInfo]:
-        """Returns specified user limits if available"""
+        """The limit of a user: their own entry, else none for an admin, else the default"""
+        limit, _ = await self.get_user_limit_with_source(userid)
+        return limit
+
+    async def get_user_limit_with_source(
+        self, userid: int
+    ) -> tuple[Optional[RessourceInfo], str]:
+        """The limit of a user and where it comes from: "user", "admin" or "fallback" (the default)"""
         limit = await self.dbase.get_limit(userid)
         if limit is not None:
             self._log_info(f"Userlimit found for {userid}")
-            return limit
-        if self.config.enable_fallback_userlimit:
-            self._log_warn(f"Userlimit not found for {userid}. Using fallback")
-            return self.limit_fallback
-        self._log_warn(f"Userlimit not found for {userid}")
-        return None
+            return limit, "user"
+        if await self.__is_admin(userid):
+            return RessourceInfo(userid, *([UNLIMITED] * 6)), "admin"
+        self._log_info(f"No own limit for {userid}: using the default")
+        return self.limit_fallback, "fallback"
+
+    async def __is_admin(self, userid: int) -> bool:
+        try:
+            return await get_services().auth.is_admin(userid)
+        except ServiceUnavailable:
+            return False
 
     async def remove_user_limit(self, userid: int) -> Optional[RessourceInfo]:
         """Removes specified user limits if available"""
@@ -158,31 +229,6 @@ class RessourceLimits(Loggable):
         self._log_debug(f"Verify sysres: {sys_res}")
         self._log_debug(f"Verify demand: {demand}")
         return await self.__verify_limits(sys_res, self.limit_system)
-
-    async def verify_configured_limit(self) -> bool:
-        """Verfies configured system limit"""
-        if self.limit_system is None:
-            self.__log_verification("Systemlimit not available")
-            return False
-        hostres = await self.hosttool.read_host_ressources()
-        objres = await self.objtool.get_objectinfo_system()
-        if hostres is not None and objres is not None:
-            info_host = RessourceInfo(
-                -1,
-                -1,
-                -1,
-                -1,
-                hostres.max_cpus,
-                hostres.max_memory,
-                hostres.max_disk_space_data,
-            )
-            verified = await self.__verify_limits(self.limit_system, info_host)
-            if verified is False and self.config.enable_overcommit is True:
-                self.overcommitted = True
-                return True
-            return verified
-        self._log_info(f"Required ressources not vailable: {hostres},{objres}")
-        return False
 
     async def __verify_limits(
         self, demand: RessourceInfo, limit: RessourceInfo

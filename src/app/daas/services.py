@@ -13,6 +13,7 @@ P7). Until then every access goes through this one typed seam.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Awaitable, Callable, Optional, TypeVar
 
+from app.daas.ports.auth_client import AuthClient
 from app.daas.ports.container_runtime import ContainerRuntime
 from app.daas.ports.host_network import HostNetwork
 from app.daas.ports.hypervisor import Hypervisor
@@ -70,6 +71,7 @@ class Services:
         instances: Optional["InstanceAccess"] = None,
         db_manager: Optional["DatabaseManager"] = None,
         settings: Optional[Settings] = None,
+        auth: Optional[AuthClient] = None,
     ):
         self._hypervisor = hypervisor
         self._containers = containers
@@ -85,6 +87,7 @@ class Services:
         self._instances = instances
         self._db_manager = db_manager
         self._settings = settings
+        self._auth = auth
 
     @property
     def hypervisor(self) -> Hypervisor:
@@ -145,6 +148,11 @@ class Services:
     def db_manager(self) -> "DatabaseManager":
         """The shared database connection manager"""
         return self._need("db_manager", self._db_manager)
+
+    @property
+    def auth(self) -> AuthClient:
+        """Asks the auth service about users (is this user an admin?)"""
+        return self._need("auth", self._auth)
 
     @property
     def settings(self) -> Settings:

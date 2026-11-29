@@ -21,9 +21,7 @@ backend), except `logging.toml log_dir` and the docker `-v` volumes in
 | `vm.toml` | `VmPlugin` | Proxmox API, node, storages, network bridges |
 | `node.toml` | `NodePlugin` | dnsmasq DHCP entries, local SSH |
 | `messaging.toml` | `MessagingPlugin` / `InstancePlugin` | RabbitMQ + SSH to instances |
-| `proxy.toml` | `ProxyPlugin` | guacd, viewer URL, reconnect timings |
 | `ceph.toml` | `CephPlugin` | CephFS mounts (disabled by default) |
-| `limits.toml` | `LimitPlugin` | system-wide and per-user resource limits |
 
 ## Local overrides: `config/local/` (not in git)
 
@@ -42,11 +40,9 @@ Manual edits in `config/local/` are overwritten on the next
 
 | Override | Keys | From `installer/daas.env` |
 |---|---|---|
-| `local/qweb.toml` | `[template_args] hostproto`, `hostip`, `hostport` | scheme, host, port of `DAAS_PUBLIC_URL` |
-| `local/proxy.toml` | `[viewer] viewer_protocol`, `viewer_host`, `viewer_port` | scheme, host, port of `DAAS_PUBLIC_URL` |
+| `local/qweb.toml` | `[sys] public_url` | `DAAS_PUBLIC_URL` (also the viewer address and the default CORS host) |
 | `local/vm.toml` | `[vm_rest] apipass` | `PVE_API_PASSWORD` (Proxmox account `daas@pve`) |
-| | `[vm_api] node`, `hostIp` | `HOST_NAME`, `192.168.123.HOST_NUMBER` |
-| | `[vm_api] bridge_cidr_{daas,inst,ceph,cluster}` | `192.168.{123,223,100,200}.HOST_NUMBER/24` |
+| | `[vm_api] node`, `host_number` | `HOST_NAME`, `HOST_NUMBER` (the four bridge addresses `192.168.{123,223,100,200}.N/24` follow from it) |
 | | `[vm_api] bridge_gw_daas`, `bridge_adapter_daas` | `192.168.123.1` / `NET_DEVICE`, empty when `STANDALONE` |
 | `local/db.toml` | `[db] db_pass` | `DAAS_DB_PASSWORD` (PostgreSQL superuser) |
 | `local/auth.toml` | `[auth.remote] url`, `clientid`, `scope`, `username`, `password` | `http://127.0.0.1:AUTH_PORT`, `OAUTH_CLIENT_ID`, `admin`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |

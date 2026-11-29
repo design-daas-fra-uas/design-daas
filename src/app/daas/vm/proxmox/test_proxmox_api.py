@@ -320,3 +320,24 @@ class ErrorsTest(ProxmoxTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProxmoxConfigDefaultsTest(unittest.TestCase):
+    def test_addresses_follow_host_number(self):
+        cfg = ProxmoxApiConfig(host_number=21)
+        self.assertEqual(cfg.hostIp, "192.168.123.21")
+        self.assertEqual(cfg.bridge_cidr_inst, "192.168.223.21/24")
+        self.assertEqual(cfg.bridge_cidr_ceph, "192.168.100.21/24")
+        self.assertEqual(cfg.bridge_cidr_cluster, "192.168.200.21/24")
+
+    def test_explicit_address_wins(self):
+        cfg = ProxmoxApiConfig(hostIp="10.0.0.5", bridge_cidr_daas="10.0.0.5/16")
+        self.assertEqual(cfg.hostIp, "10.0.0.5")
+        self.assertEqual(cfg.bridge_cidr_daas, "10.0.0.5/16")
+        self.assertEqual(cfg.bridge_cidr_inst, "192.168.223.11/24")
+
+    def test_old_vm_toml_still_loads(self):
+        cfg = ProxmoxApiConfig(
+            node="pve1", hostIp="192.168.123.11", prefixip="192.168.223"
+        )
+        self.assertEqual(cfg.node, "pve1")

@@ -18,11 +18,15 @@ def _reply(response) -> Optional[HypervisorResponse]:
 
 @dataclass
 class ProxmoxRestConfig:
-    apiuser: str
-    apipass: str
-    apiurl: str
-    sessionurl: str
-    session_lifetime: int
+    """Proxmox API account of the backend (created by installer/daas/configure.bash)"""
+
+    apiuser: str = "daas@pve"
+    # Set by the installer in config/local/vm.toml (not in git)
+    apipass: str = ""
+    apiurl: str = "https://127.0.0.1:8006/api2/json"
+    sessionurl: str = "access/ticket"
+    # Seconds before the API ticket is renewed
+    session_lifetime: int = 3600
 
 
 class ProxmoxRestRequest(Loggable):

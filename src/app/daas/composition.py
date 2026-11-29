@@ -64,6 +64,7 @@ def build_services(backends: Any, runtime: Any = None) -> Services:
         tasks=task_manager if isinstance(task_manager, QwebTaskManager) else None,
         instances=InstanceAccess(messaging) if messaging is not None else None,
         settings=settings,
+        auth=getattr(_component(backends, BackendName.AUTH, object), "client", None),
     )
 
 

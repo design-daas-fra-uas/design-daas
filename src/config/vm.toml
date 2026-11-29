@@ -1,52 +1,20 @@
-# Proxmox. Read by VmPlugin -> ProxmoxRestConfig / HttpAdapterConfig /
-# ProxmoxApiConfig (app/daas/vm/proxmox/, app/daas/adapter/adapter_http.py).
-
-[vm_rest]
-# Proxmox API account of the backend, created by installer/daas/configure.bash
-apiuser = "daas@pve"
-apipass = ""  # set by the installer in config/local/vm.toml (not in git)
-apiurl = "https://127.0.0.1:8006/api2/json"
-sessionurl = "access/ticket"
-# Seconds before the API ticket is renewed
-session_lifetime = 3600
-
-[vm_http]
-logging = true
-# Proxmox uses a self-signed certificate
-verify_tls = false
-logrequests = true
-logresults = false
+# Proxmox. Read by VmPlugin. Every key has a default (app/daas/vm/proxmox/); the installer
+# writes the host values to config/local/vm.toml (not in git, see README.md).
+#
+# [vm_rest]  Proxmox API account of the backend (apiuser, apipass, apiurl, session_lifetime)
+#            apipass: set by the installer
+# [vm_http]  verify_tls (false: Proxmox uses a self-signed certificate), logging,
+#            logrequests, logresults
+# [vm_api]   node (name of the Proxmox node)
+#            host_number (last part of the host address; default 11): gives
+#              192.168.123.N DaaS network (vmbr0)
+#              192.168.223.N instance network (vmbr1), dnsmasq hands out these addresses
+#              192.168.100.N Ceph network (vmbr8)
+#              192.168.200.N cluster network (vmbr9)
+#            bridge_gw_daas, bridge_adapter_daas (uplink port; empty = none)
+#            main_folder, storage_iso, storage_img, storage_ceph (folders of the storages)
+#            An address (hostIp, bridge_cidr_*) can still be set to override the derived one.
 
 [vm_api]
-# Default only: the installer writes the host value to config/local/ (see README.md)
 node = "pve"
-# Default only: the installer writes the host value to config/local/ (see README.md)
-hostIp = "192.168.123.11"
-# Instance network (vmbr1); dnsmasq hands out these addresses
-prefixip = "192.168.223"
-prefixmac = "de:ad:be:ef:00"
-
-# Storages created by the backend on startup as folders under main_folder
-main_folder = "/home"
-storage_iso = "daas-iso"
-storage_img = "daas-img"
-storage_ceph = "daas-ceph"
-
-# Bridges created by the backend on startup if missing.
-# The cidr/gw/adapter values of vmbr0 and the cidr of the others are set by
-# installer/daas/configure.bash. An empty adapter means no physical port;
-# only vmbr0 can have one, the others are internal.
-# DaaS network (vmbr0)
-bridge_name_daas = "vmbr0"
-bridge_cidr_daas = "192.168.123.11/24"
-bridge_gw_daas = ""
-bridge_adapter_daas = ""
-# Instance network (vmbr1)
-bridge_name_inst = "vmbr1"
-bridge_cidr_inst = "192.168.223.11/24"
-# Ceph network (vmbr8)
-bridge_name_ceph = "vmbr8"
-bridge_cidr_ceph = "192.168.100.11/24"
-# Cluster network (vmbr9)
-bridge_name_cluster = "vmbr9"
-bridge_cidr_cluster = "192.168.200.11/24"
+host_number = 11

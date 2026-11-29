@@ -14,7 +14,9 @@ from app.plugins.platform.proxy.proxy_tasks import (
     viewer_set_screen,
     viewer_template,
 )
+from app.qweb.common.config import split_public_url
 from app.qweb.service.service_plugin import LoadOrder, PluginBase
+from app.qweb.service.service_runtime import get_qweb_runtime
 
 
 class ProxyPlugin(PluginBase):
@@ -23,8 +25,17 @@ class ProxyPlugin(PluginBase):
     def __init__(
         self,
     ):
-        cfgfile_db = self.read_toml_file(ConfigFile.PROXY)
-        self.cfg_proxy = ViewerConfig(**cfgfile_db[ConfigSections.PROXY_VIEWER.value])
+        # The viewer is reached at the public URL of qweb.toml; proxy.toml (older installs,
+        # config/local/proxy.toml) may still say otherwise
+        proto, host, port = split_public_url(get_qweb_runtime().cfg_qweb.sys.public_url)
+        cfgfile = self.read_toml_file(ConfigFile.PROXY)
+        section = {
+            "viewer_protocol": proto,
+            "viewer_host": host,
+            "viewer_port": port,
+            **cfgfile.get(ConfigSections.PROXY_VIEWER.value, {}),
+        }
+        self.cfg_proxy = ViewerConfig(**section)
         self.backend = ProxyBackend(self.cfg_proxy)
         self.systasks = []
         self.apitasks = [

@@ -227,20 +227,14 @@ class MonitoringInfoTool:
 
     async def create_quota_info(self, userid: int) -> dict:
         """
-        The user's limits (limits.toml fallback or their own entry) next to
-        what they use now. "used" is computed exactly like the check before a
-        new object or instance is started (RessourceLimits.verify_demand_against_user):
-        a row at its limit means the next start of that kind exceeds it, which
-        is refused unless limits.toml enable_overcommit is set.
+        The user's limits (their own entry, none for an admin, or the default
+        share of the server) next to what they use now. "used" is computed
+        exactly like the check before a new object or instance is started
+        (RessourceLimits.verify_demand_against_user): a row at its limit means
+        the next start of that kind exceeds it, which is refused.
         """
         limiter = get_services().limits
-        own = await limiter.dbase.get_limit(userid)
-        if own is not None:
-            limit, source = own, "user"
-        elif limiter.config.enable_fallback_userlimit:
-            limit, source = limiter.limit_fallback, "fallback"
-        else:
-            limit, source = None, "none"
+        limit, source = await limiter.get_user_limit_with_source(userid)
         infotool = Objectinfo()
         await infotool.initialize()
         used = await infotool.get_objectinfo_user(userid)
@@ -254,7 +248,7 @@ class MonitoringInfoTool:
         ]
         return {
             "source": source,
-            "overcommit": limiter.config.enable_overcommit,
+            "overcommit": limiter.overcommitted,
             "items": [
                 {
                     "key": key,

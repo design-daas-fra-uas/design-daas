@@ -10,6 +10,7 @@ from app.plugins.platform.node.node_tasks import (
     configure_dhcp,
     configure_iptables,
 )
+from app.daas.vm.proxmox.ProxmoxApi import MAC_PREFIX
 from app.qweb.service.service_plugin import LoadOrder, PluginBase
 
 
@@ -20,13 +21,12 @@ class NodePlugin(PluginBase):
         self,
     ):
         cfgfile_db = self.read_toml_file(ConfigFile.NODE)
-        self.cfg_ssh = SshAdapterConfig(**cfgfile_db[ConfigSections.HOST_SSH.value])
+        self.cfg_ssh = SshAdapterConfig(
+            **cfgfile_db.get(ConfigSections.HOST_SSH.value, {})
+        )
         # One MAC prefix for Proxmox and dnsmasq: both must match
-        prefixmac = self.read_toml_file(ConfigFile.VM)[ConfigSections.VM_API.value][
-            "prefixmac"
-        ]
         self.cfg_dns = NodeControllerConfig(
-            prefixmac=prefixmac, **cfgfile_db[ConfigSections.HOST_DNS.value]
+            prefixmac=MAC_PREFIX, **cfgfile_db.get(ConfigSections.HOST_DNS.value, {})
         )
         self.backend = NodeBackend(self.cfg_dns, self.cfg_ssh)
         self.systasks = []

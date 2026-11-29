@@ -5,28 +5,27 @@ from dataclasses import dataclass
 class ViewerConfig:
     """Config data for viewer"""
 
-    guacd: str
+    guacd: str = "127.0.0.1:4822"
     """
-    Connection to the Guacd proxy.
-    Example value: `"GUACD=192.0.2.1:4822"`
-    """
-
-    viewer_protocol: str
-    """
-    The viewer protocol (http or https)
+    Connection to the Guacd proxy (the service container daas-0-guacd).
     """
 
-    viewer_host: str
+    viewer_protocol: str = "https"
     """
-    The viewer hostname or ip
-    """
-
-    viewer_port: int
-    """
-    The viewer port
+    The viewer protocol (http or https); from the public URL of qweb.toml
     """
 
-    token_length: int
+    viewer_host: str = "pve.cluster.local"
+    """
+    The viewer hostname or ip; from the public URL of qweb.toml
+    """
+
+    viewer_port: int = 443
+    """
+    The viewer port; from the public URL of qweb.toml
+    """
+
+    token_length: int = 32
     """
     Length of security token for the connection
     """

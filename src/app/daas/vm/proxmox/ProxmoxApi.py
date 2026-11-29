@@ -11,31 +11,50 @@ from app.daas.vm.proxmox.ProxmoxConfigStore import (
 )
 from app.kernel.logging import LogTarget, Loggable
 
+# One MAC prefix for Proxmox and dnsmasq: both must match
+MAC_PREFIX = "de:ad:be:ef:00"
 
-@dataclass
+
+@dataclass(kw_only=True)
 class ProxmoxApiConfig:
     """
-    Config for Proxmox
+    Config for Proxmox. The addresses of the host come from one number (the last
+    part of its address on every network): `host_number = 11` gives 192.168.123.11
+    on the DaaS network, 192.168.223.11 on the instance network and so on. An
+    address that is set explicitly wins, so older vm.toml files keep working.
     """
 
-    node: str
-    hostIp: str
-    prefixip: str
-    main_folder: str
-    storage_iso: str
-    storage_img: str
-    storage_ceph: str
-    bridge_name_daas: str
-    bridge_cidr_daas: str
-    bridge_gw_daas: str
-    bridge_adapter_daas: str
-    bridge_name_inst: str
-    bridge_cidr_inst: str
-    bridge_name_ceph: str
-    bridge_cidr_ceph: str
-    bridge_name_cluster: str
-    bridge_cidr_cluster: str
-    prefixmac: str
+    node: str = "pve"
+    host_number: int = 11
+    hostIp: str = ""
+    # Instance network (vmbr1); dnsmasq hands out these addresses
+    prefixip: str = "192.168.223"
+    prefixmac: str = MAC_PREFIX
+    # Storages are folders under main_folder, created by the backend on startup
+    main_folder: str = "/home"
+    storage_iso: str = "daas-iso"
+    storage_img: str = "daas-img"
+    storage_ceph: str = "daas-ceph"
+    # Bridges created on startup if missing. An empty adapter means no physical port;
+    # only the DaaS bridge can have one, the others are internal.
+    bridge_name_daas: str = "vmbr0"
+    bridge_cidr_daas: str = ""
+    bridge_gw_daas: str = ""
+    bridge_adapter_daas: str = ""
+    bridge_name_inst: str = "vmbr1"
+    bridge_cidr_inst: str = ""
+    bridge_name_ceph: str = "vmbr8"
+    bridge_cidr_ceph: str = ""
+    bridge_name_cluster: str = "vmbr9"
+    bridge_cidr_cluster: str = ""
+
+    def __post_init__(self):
+        n = self.host_number
+        self.hostIp = self.hostIp or f"192.168.123.{n}"
+        self.bridge_cidr_daas = self.bridge_cidr_daas or f"192.168.123.{n}/24"
+        self.bridge_cidr_inst = self.bridge_cidr_inst or f"{self.prefixip}.{n}/24"
+        self.bridge_cidr_ceph = self.bridge_cidr_ceph or f"192.168.100.{n}/24"
+        self.bridge_cidr_cluster = self.bridge_cidr_cluster or f"192.168.200.{n}/24"
 
 
 # pylint: disable=too-many-arguments

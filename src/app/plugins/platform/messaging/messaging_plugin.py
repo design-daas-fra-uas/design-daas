@@ -14,13 +14,13 @@ class MessagingPlugin(PluginBase):
     def __init__(self):
         cfgfile_db = self.read_toml_file(ConfigFile.MESSAGING)
         self.cfg_main = InstanceControllerConfig(
-            **cfgfile_db[ConfigSections.MESSAGING.value]
+            **cfgfile_db.get(ConfigSections.MESSAGING.value, {})
         )
         self.cfg_queue = QHubConfigBackend(
-            **cfgfile_db[ConfigSections.MESSAGING_QUEUE.value]
+            **cfgfile_db.get(ConfigSections.MESSAGING_QUEUE.value, {})
         )
         self.cfg_ssh = SshAdapterConfig(
-            **cfgfile_db[ConfigSections.MESSAGING_SSH.value]
+            **cfgfile_db.get(ConfigSections.MESSAGING_SSH.value, {})
         )
         self.backend = MessagingBackend(self.cfg_main, self.cfg_queue, self.cfg_ssh)
         self.systasks = []

@@ -1,67 +1,17 @@
 # Logging. Read by QwebServiceRuntime -> LoggerConfig (app/qweb/logging/logging.py).
-# Each log_<target> switch enables data/logs/<target>.log.
-
+# A key that is missing uses the default of LoggerConfig, which also holds the
+# line format and what the viewer page in the browser logs.
 [log]
-enabled = true
 # Minimum level for every log file and the console, debug.log included:
 # set "DEBUG" to see the debug messages
 log_level = "INFO"
-# Relative to qweb.toml [sys] data_path (src/data/logs)
+# Relative to the data folder (src/data/logs)
 log_dir = "logs"
-# %(request_id)s: id of the request the line belongs to (X-Request-ID, the
-# same id as in the frontend and auth service logs; "-" outside a request)
-log_prefix = "%(asctime)s-%(levelname)1.1s-%(name)-9.9s [%(request_id)s]:"
-log_message = "%(message)s"
-log_details = ""
-log_date = "%H:%M:%S"
-log_encode = "utf-8"
-console_target = "console"
-debug_target = "debug"
-error_target = "error"
-
-# Web request / viewer sub-logs
-log_web_enabled = true
-log_web_resize = false
-log_web_tunnel = false
-log_web_client = true
-log_web_switcher = false
-log_web_watcher = true
-log_web_summary = true
-
-# Log targets
-log_hypercorn = false
-log_debug = true
-log_error = true
-log_auth = true
-log_any = true
-log_db = true
-log_vm = true
-log_sys = true
-log_node = true
-log_qweb = true
-log_runtime = true
-log_proc = true
-log_layers = true
-log_plugin = true
-log_proxy = true
-log_websocket = true
-log_inst = true
-log_tasks = true
-log_container = true
-log_limits = true
-log_backend = true
-log_frontend = true
-log_files_local = true
-log_files_ceph = true
-log_objects = true
-log_automation = true
-log_adapter_qmsg = true
-log_adapter_ssh = true
-log_adapter_http = true
-
-# Also print to the console (journalctl -u daas), except these targets.
-# Other targets you can add: any, task, inst, qmsg, limit, auth, websocket
+# Also print to the console (journalctl -u daas), except these logs
 log_console = true
-log_console_exclude = [
-  "db",
-]
+log_console_exclude = ["db"]
+# The logs that get a file <log_dir>/<name>.log of their own; all of them when
+# this is not set. Names: any, node, db, qweb, runtime, proc, layers, sys, plugin,
+# auth, proxy, websocket, inst, task, file, ceph, frontend, backend, container,
+# vm, auto, object, limit, qmsg, http, ssh
+# log_targets = ["auth", "db", "task"]

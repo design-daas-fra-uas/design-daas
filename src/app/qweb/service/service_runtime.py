@@ -9,10 +9,10 @@ from quart_cors import cors
 from app.qweb.logging.request_id import install_request_id
 from app.qweb.blueprints.api_docs import install_api_docs
 from app.kernel.logging import Loggable, LogTarget
-from app.qweb.logging.logging import QwebLogManager, LoggerConfig
+from app.qweb.logging.logging import QwebLogManager, logger_config_from_section
 from app.qweb.auth.auth_dummy import QwebDummyAuthenticator
 from app.qweb.blueprints.blueprint_info import BlueprintInfo
-from app.qweb.common.config import ConfigReader, QwebConfig
+from app.qweb.common.config import ConfigReader, QwebConfig, default_cors_origins
 from app.qweb.service.service_context import (
     BackendContext,
     ObjectContext,
@@ -57,7 +57,7 @@ class QwebServiceRuntime(Loggable):
         self.service_task = None
 
         data = self.get_config("logging.toml")
-        self.cfg_log = LoggerConfig(**data["log"])
+        self.cfg_log = logger_config_from_section(data.get("log", {}))
         if not self.cfg_log.log_dir.startswith("/"):
             self.cfg_log.log_dir = (
                 f"{self.cfg_qweb.sys.root_path}"
@@ -254,6 +254,9 @@ class QwebServiceRuntime(Loggable):
         if self.cfg_qweb.cors.enabled:
             corsargs = asdict(self.cfg_qweb.cors)
             corsargs.pop("enabled")
+            corsargs["allow_origin"] = corsargs["allow_origin"] or default_cors_origins(
+                self.cfg_qweb.sys.public_url
+            )
             self.app = cors(self.app, **corsargs)
 
         # Blueprint config

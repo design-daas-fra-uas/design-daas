@@ -85,6 +85,10 @@ class FakeAuthService:
             if isinstance(answer, int):
                 return web.json_response({}, status=answer)
             return web.json_response(answer)
+        if path.startswith("/admin/"):
+            if int(path.rsplit("/", 1)[1]) in ADMIN_IDS:
+                return web.json_response({"id": 1, "role": "admin"})
+            return web.json_response({}, status=404)
         if path == "/endpoints/sync":
             status = self.sync_answers.pop(0) if self.sync_answers else 200
             if status != 200:
@@ -94,6 +98,10 @@ class FakeAuthService:
 
     def of(self, path_prefix: str) -> list[dict]:
         return [r for r in self.requests if r["path"].startswith(path_prefix)]
+
+
+# ids the fake auth service knows as admins
+ADMIN_IDS = {1}
 
 
 def allow(user_id=7, name="ann"):
@@ -344,3 +352,19 @@ class EndpointSyncTest(AuthTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IsAdminTest(AuthTestCase):
+    async def test_an_admin_id_is_an_admin_and_any_other_is_not(self):
+        client = self.auth.client
+        self.assertTrue(await client.is_admin(1))
+        self.assertFalse(await client.is_admin(7))
+
+    async def test_the_question_is_asked_with_the_own_login(self):
+        await self.auth.client.is_admin(1)
+        request = self.service.of("/admin/1")[0]
+        self.assertTrue(request["auth"].startswith("Bearer OWN"))
+
+    async def test_an_error_of_the_service_means_no(self):
+        self.service.reject_own_token_times = 5
+        self.assertFalse(await self.auth.client.is_admin(1))

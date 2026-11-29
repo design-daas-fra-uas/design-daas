@@ -99,6 +99,16 @@ class HttpAuthClient(Loggable):
             data.get("added"), data.get("updated"), data.get("deleted")
         )
 
+    async def is_admin(self, user_id: int) -> bool:
+        """Is the user an admin? Asked with the own login: only admins have /admin/<id>"""
+        url = f"{self.cfg.url}/admin/{user_id}"
+        response, _ = await self._request_api("get", url)
+        if response is not None and response.status == 200:
+            return True
+        if response is None or response.status != 404:
+            self._log_http_error(url, response)
+        return False
+
     # ------------------------------------------------------------- requests
 
     async def _request_api(

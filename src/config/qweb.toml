@@ -1,48 +1,27 @@
 # Core web runtime (Quart). Read by ConfigReader -> QwebConfig
-# (app/qweb/common/config.py).
-
-[sys]
-# Runtime data folder, relative to src/
-data_path = "data"
-
-[cors]
-enabled = true
-allow_origin = "*"
-allow_headers = "*"
-allow_methods = "*"
-allow_credentials = false
-
-[handler]
-enable_debugging = true
-# Registers the TestPlugin and its /test/* routes
-enable_testing = false
-enable_timings = false
-# Echo exceptions / request args in API responses
-enable_exceptions_echo = false
-enable_args_echo = false
-recursion_limit = 10000
-
-[run]
-debug = false
-host = "127.0.0.1"
-port = 5000
-
-[quart]
-config_folder = "config"
-webroot_folder = "app/webroot"
-template_folder = "app/webroot/templates"
-static_folder = "app/webroot/static"
-
-[ssl]
-# TLS for :5000 (nginx proxies to it); files are relative to data_path and
-# created by `make install` (scripts/genkey.bash)
-enabled = true
-certfile = "keys/cert.pem"
-keyfile = "keys/key.pem"
-
-[template_args]
-# Public URL used in the viewer templates
-hostproto = "https"
-# Default only: the installer writes the host value to config/local/ (see README.md)
-hostip = "pve.cluster.local"
-hostport = 443
+# (app/qweb/common/config.py). Every key has a default, so a site only sets what
+# differs; the installer writes these to config/local/qweb.toml.
+#
+# [sys]
+# data_path = "data"                       # runtime data folder, relative to src/
+# public_url = "https://pve.cluster.local" # where the backend is reached (nginx); also the viewer URL
+#
+# [cors]
+# # Origins (frontend URLs) that may call the backend from a browser. Default: any page
+# # of the host in public_url (the frontend is on another port).
+# allow_origin = ["https://pve.cluster.local:8443"]
+#
+# [run]
+# host = "127.0.0.1"                       # nginx proxies to this address
+# port = 5000
+#
+# [handler]
+# enable_debugging = false                 # error traces in the log
+# enable_testing = false                   # registers the TestPlugin and its /test/* routes
+# enable_exceptions_echo = false           # echo exceptions in API answers (needs enable_debugging)
+# enable_args_echo = false                 # echo request args in API answers
+#
+# [ssl]
+# enabled = true                           # TLS on :5000 (made by the installer, see genkey.bash)
+# certfile = "keys/cert.pem"               # relative to data_path
+# keyfile = "keys/key.pem"
