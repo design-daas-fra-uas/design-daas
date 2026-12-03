@@ -25,7 +25,8 @@ def main() -> int:
     with open(src / "config" / "container.toml", "rb") as f:
         services = tomllib.load(f)["service_containers"]["service_containers"]
     with open(src / "config" / "qweb.toml", "rb") as f:
-        data_path = src / tomllib.load(f)["sys"]["data_path"]
+        # qweb.toml only holds what differs from the defaults: "data" is the default folder
+        data_path = src / tomllib.load(f).get("sys", {}).get("data_path", "data")
 
     for image, cname, opts, cpus, memory in services:
         if cname != name:

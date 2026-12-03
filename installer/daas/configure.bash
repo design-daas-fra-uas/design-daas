@@ -144,10 +144,12 @@ pve_login_ok() {
     [[ "$code" == 200 ]]
 }
 
-# The backend's account (apiuser in vm.toml). Created when missing; its
-# password follows PVE_API_PASSWORD, so a rotation is: change it in
-# daas.env, then make daas-configure.
+# The backend's account: daas@pve, the default of ProxmoxRestConfig.apiuser (an
+# apiuser in vm.toml overrides it). Created when missing; its password follows
+# PVE_API_PASSWORD, so a rotation is: change it in daas.env, then make
+# daas-configure.
 PVE_USER="$(sed -n 's/^apiuser = "\(.*\)".*/\1/p' "$CFG_FOLDER/vm.toml")"
+PVE_USER="${PVE_USER:-daas@pve}"
 warn_default_secret PVE_API_PASSWORD
 require_cmds pveum pvesh
 if pveum user list --output-format json | grep -q "\"userid\":\"$PVE_USER\""; then
