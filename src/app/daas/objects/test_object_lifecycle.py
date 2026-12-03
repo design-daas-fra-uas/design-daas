@@ -75,8 +75,7 @@ class ContainerStartTest(LifecycleCase):
         self.assertIsNotNone(inst)
         tag = "daas.contx11"
         start = [c for c in self.containers.calls if c[0] == "start_container"][0]
-        # KNOWN BUG: hw_memory is bytes, but start passes hw_memory * 1024 as bytes: the memory
-        # cap handed to docker is 1024 times too large (4 GiB asked, 4 TiB given)
+        # the memory handed to docker is the size of the object, in bytes (4 GiB)
         self.assertEqual(
             start,
             (
@@ -84,7 +83,7 @@ class ContainerStartTest(LifecycleCase):
                 obj.id_docker,
                 tag,
                 obj.hw_cpus,
-                obj.hw_memory * 1024,
+                obj.hw_memory,
                 False,
                 [],
                 [],

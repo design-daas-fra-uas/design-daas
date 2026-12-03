@@ -7,6 +7,7 @@ from app.daas.common.ctx import create_response_by_data_length
 from app.daas.objects.base_object import DaasBaseObject
 from app.daas.objects.object_instance import InstanceObject
 from app.kernel.results import QwebResult, bad_request, ok
+from app.daas.common.units import kib_to_bytes
 from app.daas.services import get_services
 from app.daas.common.model import DaasObject, Environment, File
 from app.daas.objects.shared import SharedObjectMixin
@@ -38,7 +39,7 @@ class ContainerObject(
             self.id_docker,
             tag,
             self.hw_cpus,
-            self.hw_memory * 1024,
+            self.hw_memory,
             False,
             [],
             [],
@@ -138,8 +139,8 @@ class ContainerObject(
         self.id_user = args["name"]
         self.id_owner = args["id_owner"]
         self.hw_cpus = int(args["cores"])
-        self.hw_memory = int(args["memsize"]) * 1024**1
-        self.hw_disksize = int(args["disksize"]) * 1024**1
+        self.hw_memory = kib_to_bytes(args["memsize"])
+        self.hw_disksize = kib_to_bytes(args["disksize"])
         self.id_docker = await self.get_container_tag()
         return True
 
@@ -351,7 +352,7 @@ class ContainerObject(
                 environment_tag,
                 environment_tag,
                 self.hw_cpus,
-                self.hw_memory * 1024**1,
+                self.hw_memory,
                 env=login,
             )
             await self._broker_started(environment_tag, code == 0)

@@ -24,14 +24,15 @@ from app.kernel.results import QwebResult
 from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 
-# Resources of objects created from an app (memory in MiB, disk in bytes)
+# Resources of objects created from an app, in the units of the API (see common/units.py):
+# a virtual machine's memory in MiB and its disk in bytes; a container's memory and disk in KiB
 DEFAULT_VM_CORES = 4
 DEFAULT_VM_MEMORY = 4 * 1024
 DEFAULT_VM_DISKSIZE_WIN = 64 * 1024**3
 DEFAULT_VM_DISKSIZE_LINUX = 32 * 1024**3
 DEFAULT_VM_KB = "de"
 DEFAULT_CNT_CORES = 2
-DEFAULT_CNT_MEMORY = 2 * 1024
+DEFAULT_CNT_MEMORY = 2 * 1024**2  # KiB: 2 GiB
 DEFAULT_CNT_DISKSIZE = 12 * 1024**2
 DEFAULT_CNT_IMAGE = "wine"
 

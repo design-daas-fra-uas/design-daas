@@ -16,7 +16,9 @@ USER_MAX_VMS = 2
 USER_MAX_IMAGES = 5
 USER_MAX_OBJECTS = 10
 USER_CPU_DIVISOR = 4  # a quarter of the CPUs (at least 2)
-USER_MEMORY_DIVISOR = 4  # a quarter of the memory
+USER_MEMORY_DIVISOR = (
+    2  # half of the memory: one 4 GiB demo desktop must fit on a small host
+)
 USER_DISK_DIVISOR = 10  # a tenth of the disk
 
 

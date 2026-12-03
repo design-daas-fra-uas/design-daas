@@ -65,8 +65,15 @@ class DerivedLimitsTest(unittest.TestCase):
         limit = default_user_limit(HOST, RessourceLimitsConfig())
         self.assertEqual((limit.vm_max, limit.container_max, limit.obj_max), (2, 5, 10))
         self.assertEqual(limit.cpu_max, 4)
-        self.assertEqual(limit.mem_max, 4 * GIB)
+        self.assertEqual(limit.mem_max, 8 * GIB)
         self.assertEqual(limit.dsk_max, 100 * GIB)
+
+    def test_a_user_on_a_small_host_still_fits_one_demo_desktop(self):
+        host = SimpleNamespace(
+            max_cpus=16, max_memory=15_525_384_192, max_disk_space_data=900 * GIB
+        )
+        limit = default_user_limit(host, RessourceLimitsConfig())
+        self.assertGreaterEqual(limit.mem_max, 4 * GIB)
 
     def test_a_small_server_still_gives_a_user_two_cpus(self):
         small = SimpleNamespace(max_cpus=4, max_memory=8 * GIB, max_disk_space_data=GIB)

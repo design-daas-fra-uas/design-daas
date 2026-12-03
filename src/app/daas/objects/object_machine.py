@@ -14,6 +14,7 @@ from app.daas.objects.config_factory import (
     get_empty_object_dict,
 )
 from app.kernel.results import QwebResult, bad_request
+from app.daas.common.units import mib_to_bytes, vm_memory_mib
 from app.daas.services import get_services
 from app.daas.common.model import DaasObject, Environment, File
 from app.daas.objects.shared import SharedObjectMixin
@@ -149,8 +150,8 @@ class MachineObject(
     async def _phase_new_consume_args(self, args: dict) -> bool:
         self.id = args["id"]
         self.hw_cpus = int(args["cores"])
-        self.hw_memory = int(args["memsize"])  # * 1024**2
-        self.hw_disksize = int(args["disksize"])  # * 1024**3
+        self.hw_memory = mib_to_bytes(args["memsize"])
+        self.hw_disksize = int(args["disksize"])  # GiB or bytes, see _phase_new_init
         self.id_proxmox = await self._suggested_vmid_by_db()
         self._log_info(f"Suggested VMID: {self.id_proxmox}")
         if not 100 <= self.id_proxmox <= 254:
@@ -223,7 +224,7 @@ class MachineObject(
             self.id_user,
             self.os_type,
             self.hw_cpus,
-            int(self.hw_memory),
+            vm_memory_mib(self.hw_memory),
             int(self.hw_disksize / 1024**3),
             self.has_ceph_filesystems(),
             self.os_installer,
