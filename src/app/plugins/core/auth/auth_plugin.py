@@ -7,6 +7,7 @@ from app.qweb.service.service_plugin import LoadOrder, PluginBase
 from app.qweb.service.service_runtime import get_qweb_runtime
 from app.plugins.core.auth.auth_backend import AuthBackend
 from app.plugins.core.auth.auth_routes import handler
+from app.plugins.core.auth.auth_tasks import AuthTask, whoami
 
 
 class AuthPlugin(PluginBase):
@@ -20,7 +21,7 @@ class AuthPlugin(PluginBase):
         self.backend = AuthBackend(self.cfg)
         self.obj_layer = []
         self.systasks = []
-        self.apitasks = []
+        self.apitasks = [(AuthTask.WHOAMI.value, whoami)]
         self.handlers = [handler]
         super().__init__(
             LoadOrder.Core,

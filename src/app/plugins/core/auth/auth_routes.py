@@ -2,11 +2,13 @@
 
 from quart import Blueprint
 from app.daas.common.enums import BackendName
+from app.plugins.core.auth.auth_tasks import AuthTask
 from app.qweb.blueprints.blueprint_handler import BlueprintHandler
 from app.qweb.blueprints.blueprint_info import (
     AuthenticationMode,
     ConcurrencyMode,
     BlueprintInfo,
+    api_route,
 )
 from app.qweb.processing.processor import (
     ApiProcessorAction,
@@ -57,6 +59,17 @@ infos = [
         processor_action=TemplateProcessorAction.STATIC_JS,
         override_target="js/login.js",
         content_type="text/javascript",
+    ),
+    api_route(
+        endpoint_id=40003,
+        name="whoami",
+        description="The logged-in user",
+        url="/whoami",
+        methods=["GET", "POST"],
+        # Any logged-in user: the login is checked, no permission is needed
+        auth_params=AuthenticationMode.USER,
+        processor_task=AuthTask.WHOAMI.value,
+        request_args_common=[],
     ),
 ]
 

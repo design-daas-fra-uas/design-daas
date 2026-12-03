@@ -62,6 +62,13 @@ js login endpoint
 - Access: public
 - Response: `text/javascript`
 
+### `GET POST /whoami`
+
+The logged-in user
+
+- Access: login
+- Response: `application/json`
+
 ## task
 
 ### `POST /tasks/get`

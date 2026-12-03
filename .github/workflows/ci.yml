@@ -1,0 +1,31 @@
+# The checks of tools/check.py on every push and pull request: format (black), lint (flake8
+# errors and unused names), the app imports, the unit tests, the layering rules and the self-tests
+# of the smoke and bench scripts. Run the same locally: python3 tools/check.py
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: src/pyproject.toml
+      # netifaces has no wheel for every Python: it is compiled
+      - name: Build tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential python3-dev
+      # tools/check.py uses the interpreter in src/.venv
+      - name: Install the app and its dev tools
+        run: |
+          python -m venv src/.venv
+          src/.venv/bin/pip install --upgrade pip
+          src/.venv/bin/pip install -e "src[dev]"
+      - name: Checks
+        run: python tools/check.py

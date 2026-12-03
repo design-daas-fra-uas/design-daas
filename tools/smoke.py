@@ -263,6 +263,12 @@ def fake_server(mode: str):
         def do_GET(self):
             if self.path.startswith("/viewer/template/") and self.headers.get("Authorization", "").startswith("Bearer "):
                 self._ok(response_url=f"http://127.0.0.1:{self.server.server_port}/viewer/page/ticket-1")
+            elif self.path == "/auth/oauth2/user/session" and self.headers.get("Authorization", "").startswith("Bearer "):
+                self._json(200, {"user_id": 1, "role": "user"})
+            elif self.path == "/whoami" and self.headers.get("Authorization", "").startswith("Bearer "):
+                self._ok(user_id=1, role="user")
+            elif self.path == "/api/docs.json":
+                self._json(200, {"routes": []})
             elif self.path == "/viewer/page/ticket-1" and "ticket-1" not in tickets_used:
                 tickets_used.add("ticket-1")
                 raw = ("<html><body>" + "guacamole viewer " * 10 + "</body></html>").encode()

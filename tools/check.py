@@ -18,8 +18,16 @@ SRC = REPO / "src"
 PY = str(SRC / ".venv" / "bin" / "python3")
 
 
+# The property tests of the protocol parser are plain pytest functions (they need `hypothesis`)
+PYTEST_FILES = ["app/daas/proxy/test_syntax.py"]
+
+
+def has_pytest_and_hypothesis() -> bool:
+    return subprocess.run([PY, "-c", "import pytest, hypothesis"], capture_output=True, check=False).returncode == 0
+
+
 def test_modules() -> list[str]:
-    skip = ("app/plugins/testing", "proxy/test_syntax")  # a demo plugin and a test that needs `hypothesis`
+    skip = ["app/plugins/testing", *(f.removesuffix(".py").removeprefix("app/") for f in PYTEST_FILES)]  # a demo plugin, pytest files
     files = sorted(p.relative_to(SRC).as_posix() for p in (SRC / "app").rglob("test_*.py"))
     return [f.removesuffix(".py").replace("/", ".") for f in files if not any(s in f for s in skip)]
 
@@ -30,8 +38,14 @@ def steps(quick: bool):
     yield "the app imports", [PY, "-c", "import main"], SRC
     if not quick:
         yield "unit tests", [PY, "-m", "unittest", *test_modules()], SRC
+    if not quick:
+        if has_pytest_and_hypothesis():
+            yield "parser property tests (pytest)", [PY, "-m", "pytest", "-q", "--import-mode=importlib", "-p", "no:cacheprovider", "-o", "pythonpath=.", *PYTEST_FILES], SRC
+        else:
+            print("note: pytest or hypothesis is not installed, the parser property tests are skipped (pip install -e 'src[dev]')")
     yield "layering rules (ratchet)", [sys.executable, "-I", str(REPO / "tools" / "layers.py")], REPO
     yield "smoke script self-test", [sys.executable, "-I", str(REPO / "tools" / "smoke.py"), "--selftest"], REPO
+    yield "bench script self-test", [sys.executable, "-I", str(REPO / "tools" / "bench.py"), "--selftest"], REPO
 
 
 def main() -> int:

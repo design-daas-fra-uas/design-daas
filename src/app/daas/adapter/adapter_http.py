@@ -1,9 +1,10 @@
 """A adapter  to fetch Http requests"""
 
+import asyncio
 import aiohttp
 import json as json_parser
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 import urllib3
 import ssl
 from app.kernel.logging import LogTarget, Loggable
@@ -32,6 +33,11 @@ class HttpAdapter(Loggable):
         self.config = cfg
         if not self.config.verify_tls:
             urllib3.disable_warnings()
+        # One pool of connections and one TLS context for all requests: building a context
+        # reads the system's CA files (milliseconds of CPU in the event loop, for every call),
+        # and a connection per call needs a new handshake. Made on first use, in the running loop.
+        self._connector: Optional[aiohttp.TCPConnector] = None
+        self._connector_loop: Optional[asyncio.AbstractEventLoop] = None
 
     # pylint: disable=too-many-arguments,unused-argument,dangerous-default-value
     async def request(
@@ -89,13 +95,12 @@ class HttpAdapter(Loggable):
     ) -> tuple[aiohttp.ClientResponse, dict]:
 
         try:
-            ssl_context = ssl.create_default_context()
-            if not self.config.verify_tls:
-                ssl_context.check_hostname = False
-                ssl_context.verify_mode = ssl.CERT_NONE
-            async with aiohttp.ClientSession() as session:
+            # The session is cheap; the connector (the pool) outlives it
+            async with aiohttp.ClientSession(
+                connector=self._pool(), connector_owner=False
+            ) as session:
                 async with session.request(
-                    **args, headers=header, cookies=cookies, ssl=ssl_context
+                    **args, headers=header, cookies=cookies
                 ) as response:
                     await self.__print_response(method, url, response)
                     result = response
@@ -107,6 +112,25 @@ class HttpAdapter(Loggable):
         except Exception as e:
             self._log_error(f"Unexpected aiohttp error: {str(e)}")
             raise
+
+    def _pool(self) -> aiohttp.TCPConnector:
+        """The connection pool of this adapter (made in the loop that first needs it)"""
+        loop = asyncio.get_running_loop()
+        if (
+            self._connector is None
+            or self._connector.closed
+            or self._connector_loop is not loop
+        ):
+            # Not verifying (a self-signed certificate) needs no context at all
+            tls = ssl.create_default_context() if self.config.verify_tls else False
+            self._connector = aiohttp.TCPConnector(ssl=tls, keepalive_timeout=15)
+            self._connector_loop = loop
+        return self._connector
+
+    async def close(self) -> None:
+        """Closes the pooled connections"""
+        if self._connector is not None and not self._connector.closed:
+            await self._connector.close()
 
     async def __check_request_method(self, method: str) -> bool:
         if method.lower() in [
