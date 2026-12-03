@@ -42,6 +42,11 @@ when it starts the container and removed when it stops
   in `messaging.toml`) that each running instance has its login and queue
   again, and removes the logins of instances that are gone.
 - The management API (15672) is published on `127.0.0.1` of the host only.
+- The same check declares the exchanges `replies` and `heartbeat`, because an instance login
+  may not declare them and a restarted broker has none until the backend does.
+- **Desktops that were running before the update** still run the old agent (guest login, queue
+  named after the address). The backend sends their requests to the new queue, which they do not
+  read, so commands to them fail until the desktop is stopped and started again.
 
 `make isolation` (in `installer/rabbit/`, as root) starts a throwaway broker
 and tries to break this: read another queue, publish to it, declare things,

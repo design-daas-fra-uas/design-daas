@@ -220,8 +220,12 @@ def run(args) -> int:
             step("instance is listed", listed)
             step("tasks finish", wait_tasks)
         finally:
-            step(f"stop {args.mode}", stop)
-        step("instance is gone", gone)
+            if args.keep:
+                print(f"Left running (--keep): instance {state.get('instance')}; stop it in the dashboard")
+            else:
+                step(f"stop {args.mode}", stop)
+        if not args.keep:
+            step("instance is gone", gone)
     return report(results)
 
 
@@ -337,7 +341,7 @@ def selftest() -> int:
         args = argparse.Namespace(
             auth_url=f"{base}/auth", daas_url=base, user="u", password=password, client_id="test-client",
             scope="user", env_id="demo", env_name="demo", cafile=None, insecure=False, timeout=10,
-            task_wait=5, discover=False, check_vm=True, check_system=True, mode="baseimage" if mode == "ok-baseimage" else "environment",
+            task_wait=5, discover=False, keep=False, check_vm=True, check_system=True, mode="baseimage" if mode == "ok-baseimage" else "environment",
         )
         print(f"--- selftest: {label}")
         code = run(args)
@@ -368,6 +372,7 @@ def main() -> int:
     ap.add_argument("--task-wait", type=int, default=120, help="seconds to wait for tasks to finish")
     ap.add_argument("--check-vm", action="store_true", help="also call /vm/list (read-only) to check the hypervisor")
     ap.add_argument("--check-system", action="store_true", help="also call /monitoring/get_system_status (read-only, admin)")
+    ap.add_argument("--keep", action="store_true", help="leave the started instance running (to look at it, stop it in the dashboard)")
     ap.add_argument("--discover", action="store_true", help="log in and list objects, then stop")
     ap.add_argument("--selftest", action="store_true", help="test this script against a fake server")
     args = ap.parse_args()

@@ -11,7 +11,9 @@ from urllib.parse import quote
 import aiohttp
 
 from app.daas.messaging.qmsg.common.qmsg_login import (
+    HEARTBEAT_EXCHANGE,
     QUEUE_UNUSED_MS,
+    REPLIES_EXCHANGE,
     USER_PREFIX,
     BrokerLogin,
 )
@@ -67,6 +69,16 @@ class BrokerAdmin:
                 "arguments": {"x-expires": QUEUE_UNUSED_MS},
             },
         )
+
+    async def declare_exchanges(self) -> None:
+        """The exchanges that instance logins publish to exist. An instance may not declare them,
+        and a restarted broker has none until the backend connects and declares them."""
+        for name, kind in ((REPLIES_EXCHANGE, "direct"), (HEARTBEAT_EXCHANGE, "topic")):
+            await self._request(
+                "PUT",
+                f"/api/exchanges/{VHOST}/{quote(name)}",
+                {"type": kind, "durable": False, "auto_delete": False},
+            )
 
     async def remove(self, login: BrokerLogin) -> None:
         """Removes the login and its queue; what is already gone is fine"""

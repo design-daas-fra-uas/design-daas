@@ -98,6 +98,7 @@ class InstanceBroker(Loggable):
         """Brings the broker in line with the running instances (name, address): logins that
         the broker forgot (it keeps no data) are made again, logins of gone instances go.
         """
+        await self._admin.declare_exchanges()
         wanted = {}
         for name, address in running:
             login = self.login_for(name)

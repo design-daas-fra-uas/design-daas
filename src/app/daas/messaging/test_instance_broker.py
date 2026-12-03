@@ -87,6 +87,7 @@ class FakeManagement:
         self.users: dict[str, dict] = {"guest": {}}
         self.permissions: dict[str, dict] = {}
         self.queues: dict[str, dict] = {}
+        self.exchanges: dict[str, dict] = {}
         self.calls: list[tuple] = []
         self.fail = False
 
@@ -103,6 +104,7 @@ class FakeManagement:
             "users": self.users,
             "permissions": self.permissions,
             "queues": self.queues,
+            "exchanges": self.exchanges,
         }[kind]
         if request.method == "PUT":
             created = name not in table
@@ -233,6 +235,11 @@ class InstanceBrokerTest(ManagementCase):
         self.fake.fail = True
         with self.assertRaises(BrokerAdminError):
             await self.broker.prepare("daas.app1")
+
+    async def test_reconcile_declares_the_exchanges_the_instances_publish_to(self):
+        await self.broker.reconcile([])
+        self.assertEqual(self.fake.exchanges["replies"]["type"], "direct")
+        self.assertEqual(self.fake.exchanges["heartbeat"]["type"], "topic")
 
     async def test_reconcile_makes_the_logins_the_broker_forgot(self):
         await self.broker.reconcile([("daas.app1", "172.17.0.9")])
