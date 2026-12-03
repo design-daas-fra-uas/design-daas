@@ -596,6 +596,14 @@ Get viewer template
 - Access: login
 - Optional: `id_env`
 - Query: `id`
+- Response: `application/json`
+
+### `GET /viewer/page/<ticket>`
+
+The viewer page of a one-time ticket
+
+- Access: public
+- Query: `ticket`
 - Response: `text/html`
 
 ### `POST /viewer/check/<id_instance>`

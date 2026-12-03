@@ -177,6 +177,17 @@ async def __get_empty_connection_dict(
     return arguments
 
 
+async def generate_viewer_page_url(ticket: str) -> str:
+    """Address of the viewer page that the one-time ticket opens"""
+
+    proxy = get_services().proxy
+    return (
+        f"{proxy.config.viewer_protocol}://"
+        + f"{proxy.config.viewer_host}:{proxy.config.viewer_port}"
+        + f"/viewer/page/{ticket}"
+    )
+
+
 async def generate_connection_url(id_instance: str):
     """Generates Endpoint URL for viewer clients"""
 

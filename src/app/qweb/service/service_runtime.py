@@ -12,7 +12,7 @@ from app.kernel.logging import Loggable, LogTarget
 from app.qweb.logging.logging import QwebLogManager, logger_config_from_section
 from app.qweb.auth.auth_dummy import QwebDummyAuthenticator
 from app.qweb.blueprints.blueprint_info import BlueprintInfo
-from app.qweb.common.config import ConfigReader, QwebConfig, default_cors_origins
+from app.qweb.common.config import ConfigReader, QwebConfig, cors_origins
 from app.qweb.service.service_context import (
     BackendContext,
     ObjectContext,
@@ -254,8 +254,8 @@ class QwebServiceRuntime(Loggable):
         if self.cfg_qweb.cors.enabled:
             corsargs = asdict(self.cfg_qweb.cors)
             corsargs.pop("enabled")
-            corsargs["allow_origin"] = corsargs["allow_origin"] or default_cors_origins(
-                self.cfg_qweb.sys.public_url
+            corsargs["allow_origin"] = cors_origins(
+                corsargs["allow_origin"], self.cfg_qweb.sys.public_url
             )
             self.app = cors(self.app, **corsargs)
 

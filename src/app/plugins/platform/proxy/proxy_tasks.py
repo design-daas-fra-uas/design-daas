@@ -10,6 +10,7 @@ from app.daas.common.ctx import (
     get_request_object,
     get_request_object_optional,
 )
+from app.daas.objects.config_factory import generate_viewer_page_url
 from app.daas.objects.object_instance import InstanceObject
 from app.daas.objects.object_container import ContainerObject
 from app.daas.objects.object_machine import MachineObject
@@ -17,6 +18,8 @@ from app.daas.proxy.guacamole_proxy import (
     ResizeHandler,
     proxy_guacamole_ws,
 )
+from app.daas.proxy.viewer_tickets import ViewerTickets
+from app.qweb.processing.processor import ObjectNotFoundError
 from app.daas.proxy.jinja_params import (
     get_jinja_params_instance,
     get_jinja_params_viewer,
@@ -32,6 +35,7 @@ class ProxyTask(Enum):
     """Proxy processor tasktype"""
 
     VIEWER_TEMPLATE = "VIEWER_TEMPLATE"
+    VIEWER_PAGE = "VIEWER_PAGE"
     VIEWER_SET_SCREEN = "VIEWER_SET_SCREEN"
     VIEWER_CHECK = "VIEWER_CHECK"
     VIEWER_INFO = "VIEWER_INFO"
@@ -53,14 +57,38 @@ class ViewerCheckInfo:
         return asdict(self)
 
 
-async def viewer_template(args: TaskArgs) -> str:
-    """Get viewer template"""
+# One per process: a ticket lives for a minute, so it does not need to survive a restart
+VIEWER_TICKETS = ViewerTickets()
+
+
+async def viewer_template(args: TaskArgs) -> QwebResult:
+    """Gives the address of the viewer page of an instance, for one use. The page itself is
+    served by `viewer_page`; the caller's login token only gets the ticket, the page (and the
+    connection token in it) never goes through the app that asked."""
+
+    entity = get_request_object(args.ctx, "entity", InstanceObject)
+    if entity is None or entity.id_con is None:
+        return not_found("No connection for the instance")
+    ticket = VIEWER_TICKETS.issue(entity.id)
+    return ok(
+        response_url=await generate_viewer_page_url(ticket), id_instance=entity.id
+    )
+
+
+async def viewer_page(args: TaskArgs) -> str:
+    """The viewer page for a ticket from `viewer_template`"""
 
     dbase = await get_services().database()
     req = args.req.request_context.request_quart
     assert req is not None
-    entity = get_request_object(args.ctx, "entity", InstanceObject)
-    assert entity is not None and entity.id_con is not None
+    id_instance = VIEWER_TICKETS.redeem(
+        args.req.request_context.request_args.get("ticket", "")
+    )
+    if id_instance is None:
+        raise ObjectNotFoundError("The viewer link is not valid any more")
+    entity = await dbase.get_instance_by_id(id_instance)
+    if entity is None or entity.id_con is None:
+        raise ObjectNotFoundError("The instance is gone")
     con = await dbase.get_guacamole_connection(entity.id_con)
     assert con is not None
     params_viewer = await get_jinja_params_viewer()

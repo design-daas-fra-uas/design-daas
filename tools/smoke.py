@@ -101,11 +101,13 @@ class Client:
             raise StepFailed(f"{path} answered {status}, response_code={data.get('response_code')}, {data.get('sys_log') or data.get('error_message') or ''}")
         return data
 
-    def get_page(self, url):
+    def get_page(self, url, with_token=True):
         if url.startswith("/"):
             url = self.daas_url + url
-        req = urllib.request.Request(url, headers={"Authorization": self.token, "Accept": "text/html"})
-        return self._send(req)
+        headers = {"Accept": "text/html"}
+        if with_token:
+            headers["Authorization"] = self.token
+        return self._send(urllib.request.Request(url, headers=headers))
 
 
 def run(args) -> int:
@@ -159,10 +161,19 @@ def run(args) -> int:
         return f"instance {state['instance']}"
 
     def viewer():
-        status, ctype, text = client.get_page(state["viewer_url"])
+        # The viewer address answers a login token with the address of the page for one ticket;
+        # the browser loads that page in an iframe, which cannot send the token
+        status, _, text = client.get_page(state["viewer_url"])
+        page_url = json.loads(text).get("response_url", "") if status == 200 else ""
+        if not page_url:
+            raise StepFailed(f"viewer address answered {status} without a page address")
+        status, ctype, text = client.get_page(page_url, with_token=False)
         if status != 200 or "html" not in ctype.lower() or len(text) < 100:
             raise StepFailed(f"viewer page answered {status} ({ctype}, {len(text)} bytes)")
-        return f"{len(text)} bytes"
+        again, _, _ = client.get_page(page_url, with_token=False)
+        if again == 200:
+            raise StepFailed("the one-time ticket opened the viewer page a second time")
+        return f"{len(text)} bytes, ticket used once"
 
     def listed():
         data = client.daas("/inst/list")
@@ -228,6 +239,7 @@ def report(results) -> int:
 def fake_server(mode: str):
     """In-process fake of the auth service and the DaaS backend (same response shapes)."""
     instances: set[str] = set()
+    tickets_used: set[str] = set()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -246,6 +258,9 @@ def fake_server(mode: str):
 
         def do_GET(self):
             if self.path.startswith("/viewer/template/") and self.headers.get("Authorization", "").startswith("Bearer "):
+                self._ok(response_url=f"http://127.0.0.1:{self.server.server_port}/viewer/page/ticket-1")
+            elif self.path == "/viewer/page/ticket-1" and "ticket-1" not in tickets_used:
+                tickets_used.add("ticket-1")
                 raw = ("<html><body>" + "guacamole viewer " * 10 + "</body></html>").encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html")

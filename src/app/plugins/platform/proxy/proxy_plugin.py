@@ -12,6 +12,7 @@ from app.plugins.platform.proxy.proxy_tasks import (
     viewer_disconnect,
     viewer_info,
     viewer_set_screen,
+    viewer_page,
     viewer_template,
 )
 from app.qweb.common.config import split_public_url
@@ -40,6 +41,7 @@ class ProxyPlugin(PluginBase):
         self.systasks = []
         self.apitasks = [
             (ProxyTask.VIEWER_TEMPLATE.value, viewer_template),
+            (ProxyTask.VIEWER_PAGE.value, viewer_page),
             (ProxyTask.VIEWER_SET_SCREEN.value, viewer_set_screen),
             (ProxyTask.VIEWER_CHECK.value, viewer_check),
             (ProxyTask.VIEWER_INFO.value, viewer_info),

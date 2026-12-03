@@ -24,6 +24,18 @@ def default_cors_origins(public_url: str) -> list:
     return [re.compile(rf"^{proto}://{re.escape(host)}(:\d+)?$")]
 
 
+# The viewer page runs in a sandboxed iframe without its own origin; its requests come from "null".
+# Every route that page calls needs the viewer token, which the page itself gets with its one-time
+# ticket, so allowing this origin gives nothing to a page that does not have the token.
+SANDBOX_ORIGIN = "null"
+
+
+def cors_origins(allow_origin: Optional[list], public_url: str) -> list:
+    """The origins that may call the backend from a browser: the configured ones (default: any
+    page of the host of the public URL) and the sandboxed viewer page"""
+    return [*(allow_origin or default_cors_origins(public_url)), SANDBOX_ORIGIN]
+
+
 @dataclass
 class BlueprintHandlerConfig:
     """Quart service config parameters"""

@@ -97,6 +97,9 @@ class ApiProcessor(ProcessorBase):
                 ret = await self.run_apitask(ctx, proc_request, info, user)
                 if isinstance(ret, str):
                     return ret, 200
+            except ObjectNotFoundError as exe:
+                self._log_warn(f"{info.name}: {exe}")
+                return self.create_error_response(str(exe)), 404
             except Exception as exe:
                 resp = self.create_error_response("Exception in ApiProcessor (HTML)")
                 self._log_error("Exception in ApiProcessor (HTML): ", 2, exe)

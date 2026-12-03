@@ -22,24 +22,38 @@ default_args = ["id", "id_env"]
 perf_args = ["counter", "timestamp"]
 backends = [BackendName.PROXY.value, BackendName.DB.value]
 infos = [
-    BlueprintInfo(
+    api_route(
         endpoint_id=90000,
         name="viewer_template",
         description="Get viewer template",
         url="/viewer/template/<id>",
         methods=["GET"],
-        auth_params=AuthenticationMode.ALL,
         conc_params=ConcurrencyMode.AUTH_AND_PROC,
-        processor=ProcessorType.API,
-        processor_action=ApiProcessorAction.HTML,
         processor_task=ProxyTask.VIEWER_TEMPLATE.value,
-        content_type="text/html",
-        request_args_mandatory=[],
         request_args_optional=["id_env"],
         request_args_query=["id"],
         request_args_common=perf_args,
         backends=backends,
         objects=[LayerObject("entity", DBObject.INSTBYQUERY.value, LayerName.DB.value)],
+    ),
+    BlueprintInfo(
+        endpoint_id=90010,
+        name="viewer_page",
+        description="The viewer page of a one-time ticket",
+        url="/viewer/page/<ticket>",
+        methods=["GET"],
+        # The ticket is the proof: the browser loads this in an iframe and cannot send a login token
+        auth_params=AuthenticationMode.NONE,
+        conc_params=ConcurrencyMode.AUTH_AND_PROC,
+        processor=ProcessorType.API,
+        processor_action=ApiProcessorAction.HTML,
+        processor_task=ProxyTask.VIEWER_PAGE.value,
+        content_type="text/html",
+        request_args_mandatory=[],
+        request_args_optional=[],
+        request_args_query=["ticket"],
+        request_args_common=[],
+        backends=backends,
     ),
     api_route(
         endpoint_id=90001,

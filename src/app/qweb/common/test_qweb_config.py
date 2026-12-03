@@ -7,6 +7,8 @@ from pathlib import Path
 from app.qweb.common.config import (
     ConfigReader,
     QwebConfig,
+    SANDBOX_ORIGIN,
+    cors_origins,
     default_cors_origins,
     split_public_url,
 )
@@ -81,3 +83,16 @@ class CorsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CorsOriginsTest(unittest.TestCase):
+    def test_the_sandboxed_viewer_page_may_call_with_the_default_origins(self):
+        origins = cors_origins(None, "https://h.example")
+        self.assertTrue(origins[0].match("https://h.example:8443"))
+        self.assertEqual(origins[-1], SANDBOX_ORIGIN)
+
+    def test_configured_origins_keep_the_viewer_page_too(self):
+        self.assertEqual(
+            cors_origins(["https://front.example"], "https://h.example"),
+            ["https://front.example", "null"],
+        )

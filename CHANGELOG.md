@@ -5,6 +5,7 @@ Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The viewer page is no longer handed to the frontend as HTML. `GET /viewer/template/<id>` (same permission and owner check as before) now answers with `response_url`: the address of `GET /viewer/page/<ticket>`, a page that is served once for a random ticket valid for 60 seconds. The browser loads that address in an iframe of its own, so the page that holds the connection token no longer passes through the app and does not need to share its origin. CORS also accepts the origin `null` (the sandboxed page). `tools/smoke.py` follows the ticket and checks that it works once. The test page `/debug` (`enable_testing` only) still sets the old address and does not show the viewer any more.
 - Stopping a VM or container now ends the running tasks of the object first (before, they were cancelled after the stop, so a clone or install could still touch a stopped VM). A task never cancels itself when it runs the stop. Tests: `test_stop_tasks.py`.
 - `vm.toml` is down to `node` and `host_number`: the host address and the four bridge addresses derive from the number, every other Proxmox and HTTP key has a default, and explicit addresses of older files still win. The installer writes `public_url` to `local/qweb.toml` and no longer writes `local/proxy.toml`.
 - Removed three routes that only answered `501 not implemented` and had no callers: `POST /inst/vminvoke_filesystem`,
