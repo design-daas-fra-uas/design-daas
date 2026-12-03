@@ -18,12 +18,21 @@ from app.daas.services import (
     get_services,
     set_services,
 )
-from app.daas.vm.proxmox.ProxmoxApi import ApiProxmox
+from app.daas.vm import create_hypervisor
 
 
 class FakeHypervisor:
     node = "pve"
     host_ip = "10.0.0.1"
+    iso_folder = "/home/iso"
+    image_folder = "/home/img"
+    connected = True
+
+    async def start(self):
+        return True
+
+    async def stop(self):
+        return True
 
     def vm_address(self, vmid):
         return f"10.0.0.{vmid}"
@@ -184,7 +193,11 @@ class RealAdaptersTest(unittest.TestCase):
 
     def test_the_adapter_classes_provide_every_member_of_their_port(self):
         for port, adapter, members in [
-            (Hypervisor, ApiProxmox, ("node", "host_ip", "vm_address", "list_vms")),
+            (
+                Hypervisor,
+                type(create_hypervisor("proxmox", {})),
+                ("node", "host_ip", "iso_folder", "start", "vm_address", "list_vms"),
+            ),
             (
                 ContainerRuntime,
                 DockerRequest,

@@ -3,6 +3,7 @@
 import asyncio
 from dataclasses import dataclass
 from app.daas.adapter.adapter_http import HttpAdapterConfig
+from app.daas.common.network import MAC_PREFIX
 from app.daas.ports.hypervisor import Reply
 from app.daas.vm.proxmox.ProxmoxRestRequest import ProxmoxRestRequest, ProxmoxRestConfig
 from app.daas.vm.proxmox.ProxmoxConfigStore import (
@@ -10,9 +11,6 @@ from app.daas.vm.proxmox.ProxmoxConfigStore import (
     ProxmoxConfigStoreConfig,
 )
 from app.kernel.logging import LogTarget, Loggable
-
-# One MAC prefix for Proxmox and dnsmasq: both must match
-MAC_PREFIX = "de:ad:be:ef:00"
 
 
 @dataclass(kw_only=True)
@@ -71,6 +69,7 @@ class ApiProxmox(Loggable):
     ):
         Loggable.__init__(self, LogTarget.VM)
         self.config_prox = cfg_api
+        self.connected = False
         self.config_prox_http = cfg_http
         self.rest = ProxmoxRestRequest(cfg_rest, cfg_http)
         cfg_store = ProxmoxConfigStoreConfig(
@@ -91,6 +90,30 @@ class ApiProxmox(Loggable):
     def host_ip(self) -> str:
         """The address of the Proxmox host"""
         return self.config_prox.hostIp
+
+    @property
+    def iso_folder(self) -> str:
+        """The folder of the installation images (ISO) on the host"""
+        return f"{self.config_prox.main_folder}/{self.config_prox.storage_iso}"
+
+    @property
+    def image_folder(self) -> str:
+        """The folder of the disk images of the machines on the host"""
+        return f"{self.config_prox.main_folder}/{self.config_prox.storage_img}"
+
+    async def start(self) -> bool:
+        """Connects, makes the storages and bridges when they are missing, tests the connection"""
+        # pylint: disable=import-outside-toplevel,cyclic-import
+        from app.daas.vm.proxmox.ProxmoxHostSetup import ProxmoxHostSetup
+
+        connected = await self.connect()
+        await ProxmoxHostSetup(self.rest, self.config_prox).configure_services()
+        await self.connection_test()
+        return connected
+
+    async def stop(self) -> bool:
+        """Disconnects"""
+        return await self.disconnect()
 
     def vm_address(self, vmid: int) -> str:
         """The address a machine gets on the instance network"""

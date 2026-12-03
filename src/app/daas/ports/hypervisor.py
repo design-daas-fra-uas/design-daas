@@ -36,6 +36,25 @@ class Hypervisor(Protocol):
     def host_ip(self) -> str:
         """The address of the host that runs the hypervisor"""
 
+    @property
+    def iso_folder(self) -> str:
+        """The folder of the installation images (ISO) on the host"""
+
+    @property
+    def image_folder(self) -> str:
+        """The folder of the disk images of the machines on the host"""
+
+    @property
+    def connected(self) -> bool:
+        """The hypervisor answered at the last start"""
+
+    async def start(self) -> bool:
+        """Connect, prepare the host (storages, networks) and test the connection; True when
+        the hypervisor can be used"""
+
+    async def stop(self) -> bool:
+        """Disconnect"""
+
     def vm_address(self, vmid: int) -> str:
         """The address a machine gets on the instance network"""
 

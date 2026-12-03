@@ -10,7 +10,7 @@ from app.plugins.platform.node.node_tasks import (
     configure_dhcp,
     configure_iptables,
 )
-from app.daas.vm.proxmox.ProxmoxApi import MAC_PREFIX
+from app.daas.common.network import MAC_PREFIX
 from app.qweb.service.service_plugin import LoadOrder, PluginBase
 
 

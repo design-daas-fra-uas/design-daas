@@ -36,7 +36,6 @@ def build_services(backends: Any, runtime: Any = None) -> Services:
     """The composition root: the adapters of the registered backends as services"""
     messaging = backends.get(BackendName.MESSAGING.value)
     proxy = backends.get(BackendName.PROXY.value)
-    vm = backends.get(BackendName.VM.value)
     task_manager = None
     settings = None
     if runtime is not None:
@@ -48,7 +47,6 @@ def build_services(backends: Any, runtime: Any = None) -> Services:
             config_folder=cfg_qweb.quart.config_folder,
             read_config=runtime.get_config,
             viewer=getattr(proxy, "cfg_proxy", None),
-            vm_config=getattr(getattr(vm, "component", None), "config_prox", None),
         )
     return Services(
         hypervisor=_component(backends, BackendName.VM, Hypervisor),

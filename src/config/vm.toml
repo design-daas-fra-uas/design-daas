@@ -1,6 +1,7 @@
 # Proxmox. Read by VmPlugin. Every key has a default (app/daas/vm/proxmox/); the installer
 # writes the host values to config/local/vm.toml (not in git, see README.md).
 #
+# [vm]       type: the hypervisor (default "proxmox"; app/daas/vm/<type>/ is its adapter)
 # [vm_rest]  Proxmox API account of the backend (apiuser, apipass, apiurl, session_lifetime)
 #            apipass: set by the installer
 # [vm_http]  verify_tls (false: Proxmox uses a self-signed certificate), logging,

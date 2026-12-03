@@ -43,7 +43,6 @@ class Settings:
     config_folder: str
     read_config: Callable[[str], dict]  # content of a config file by name
     viewer: Any = None  # ViewerConfig of the proxy
-    vm_config: Any = None  # ProxmoxApiConfig
 
 
 class ServiceUnavailable(LookupError):

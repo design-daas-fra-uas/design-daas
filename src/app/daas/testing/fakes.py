@@ -199,6 +199,15 @@ class FakeHypervisor:
 
     node = "pve"
     host_ip = "10.0.0.1"
+    iso_folder = "/home/daas-iso"
+    image_folder = "/home/daas-img"
+    connected = True
+
+    async def start(self):
+        return True
+
+    async def stop(self):
+        return True
 
     def __init__(self):
         self.calls: list[tuple] = []

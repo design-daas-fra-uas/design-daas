@@ -1,9 +1,7 @@
 """VM plugin"""
 
-from app.daas.adapter.adapter_http import HttpAdapterConfig
-from app.daas.common.enums import ConfigFile, ConfigSections
-from app.daas.vm.proxmox.ProxmoxApi import ProxmoxApiConfig
-from app.daas.vm.proxmox.ProxmoxRestRequest import ProxmoxRestConfig
+from app.daas.common.enums import ConfigFile
+from app.daas.vm import DEFAULT_TYPE, create_hypervisor
 from app.plugins.platform.vm.vm_backend import VmBackend
 from app.plugins.platform.vm.vm_tasks import (
     VMTask,
@@ -33,17 +31,10 @@ class VmPlugin(PluginBase):
         self,
     ):
         cfgfile_db = self.read_toml_file(ConfigFile.VM)
-        self.cfg_api = ProxmoxApiConfig(
-            **cfgfile_db.get(ConfigSections.VM_API.value, {})
+        hypervisor = create_hypervisor(
+            cfgfile_db.get("vm", {}).get("type", DEFAULT_TYPE), cfgfile_db
         )
-        self.cfg_rest = ProxmoxRestConfig(
-            **cfgfile_db.get(ConfigSections.VM_REST.value, {})
-        )
-        # Proxmox uses a self-signed certificate unless the file says otherwise
-        self.cfg_http = HttpAdapterConfig(
-            **{"verify_tls": False, **cfgfile_db.get(ConfigSections.VM_HTTP.value, {})}
-        )
-        self.backend = VmBackend(self.cfg_api, self.cfg_rest, self.cfg_http)
+        self.backend = VmBackend(hypervisor)
         self.systasks = []
         self.apitasks = [
             (VMTask.VM_LIST.value, vmlist),

@@ -11,7 +11,7 @@ import psutil
 
 from app.daas.storage.cephstore import Cephstore
 from app.daas.storage.filestore import Filestore
-from app.daas.services import get_services
+from app.daas.services import ServiceUnavailable, get_services
 
 
 # pylint:disable=too-many-instance-attributes
@@ -111,17 +111,21 @@ class Hostinfo:
     async def _get_backend_files(self) -> Filestore:
         return get_services().files
 
-    async def _get_backend_vmconfig(self):
-        return get_services().settings.vm_config
+    @staticmethod
+    def _hypervisor_folder(which: str) -> Optional[str]:
+        """A folder of the hypervisor on the host ("iso_folder" or "image_folder"); None when
+        there is no hypervisor (a lean install without virtual machines)"""
+        try:
+            return getattr(get_services().hypervisor, which)
+        except ServiceUnavailable:
+            return None
 
     # pylint:disable=import-outside-toplevel
     async def __read_host_disksize_iso(self) -> Optional[PathSize]:
         """Returns current sizeinfo for local iso images"""
 
-        config = await self._get_backend_vmconfig()
-        size_iso = await self.__get_diskinfo(
-            f"{config.main_folder}/{config.storage_iso}"
-        )
+        folder = self._hypervisor_folder("iso_folder")
+        size_iso = await self.__get_diskinfo(folder) if folder else None
         if size_iso is not None:
             return PathSize(
                 size_iso.path,
@@ -137,10 +141,8 @@ class Hostinfo:
     # pylint:disable=import-outside-toplevel
     async def __read_host_disksize_images(self) -> Optional[PathSize]:
         """Returns current sizeinfo for local vm images"""
-        config = await self._get_backend_vmconfig()
-        size_img = await self.__get_diskinfo(
-            f"{config.main_folder}/{config.storage_img}"
-        )
+        folder = self._hypervisor_folder("image_folder")
+        size_img = await self.__get_diskinfo(folder) if folder else None
         if size_img is not None:
             return PathSize(
                 size_img.path,
