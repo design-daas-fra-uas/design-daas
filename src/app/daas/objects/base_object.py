@@ -2,6 +2,7 @@
 
 from abc import abstractmethod
 import secrets
+import asyncio
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
@@ -150,7 +151,8 @@ class DaasBaseObject(DaasObject):
         return await run_system_task(tasktype, inst.id_owner, self.id, inst.id)
 
     async def stop_prepare(self, instance: InstanceObject, force: bool) -> bool:
-        """Prepare instance stop"""
+        """Prepare instance stop: no task of the object keeps working on what is stopped"""
+        await self._kill_object_tasks()
         await instance.disconnect(force)
         return True
 
@@ -368,8 +370,10 @@ class DaasBaseObject(DaasObject):
     async def _kill_object_tasks(self):
         mancomp: QwebTaskManager = get_services().tasks
         insttasks = await mancomp.get_tasks_by_object(self.id)
+        current = asyncio.current_task()
         for task in insttasks:
-            if task.running:
+            # The task that runs this stop must not cancel itself
+            if task.running and task.task is not current:
                 if (
                     task.tasktype == PhasesSystemTask.PHASES_CLONE_FROM_APP.value
                     or task.tasktype == PhasesSystemTask.PHASES_CREATE_FROM_APP.value

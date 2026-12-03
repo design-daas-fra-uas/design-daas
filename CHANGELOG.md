@@ -5,6 +5,7 @@ Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Stopping a VM or container now ends the running tasks of the object first (before, they were cancelled after the stop, so a clone or install could still touch a stopped VM). A task never cancels itself when it runs the stop. Tests: `test_stop_tasks.py`.
 - `vm.toml` is down to `node` and `host_number`: the host address and the four bridge addresses derive from the number, every other Proxmox and HTTP key has a default, and explicit addresses of older files still win. The installer writes `public_url` to `local/qweb.toml` and no longer writes `local/proxy.toml`.
 - Removed three routes that only answered `501 not implemented` and had no callers: `POST /inst/vminvoke_filesystem`,
   `POST /inst/vminvoke_rtt` and `POST /node/vminvoke_upload`. `docs/api.md` now lists 126 routes.

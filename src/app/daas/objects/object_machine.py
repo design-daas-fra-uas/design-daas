@@ -53,7 +53,6 @@ class MachineObject(
         return response is not None and response.status == 200
 
     async def _stop_workload(self, instance: InstanceObject, force: bool) -> None:
-        # TODO: Handle pending tasks -> await taskman.stop_object_tasks(self.id)
         api = get_services().hypervisor
         await api.stop_vm(api.node, instance.app.id_proxmox)
 
