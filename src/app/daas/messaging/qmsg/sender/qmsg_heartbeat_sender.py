@@ -12,7 +12,7 @@ import logging
 import pika
 from typing import Optional
 
-from common.qmsg_login import current_login, wait_for_login
+from common.qmsg_login import LoginSource
 from common.qmsg_model import HeartbeatMessage
 from common.qmsg_tools import QMessageTools
 
@@ -32,6 +32,13 @@ class HeartbeatSenderConfig:
     force_name: str = ""
     force_ip: str = ""
     log_topic: str = "HeartbeatServer"
+
+
+# The broker did not accept the login
+REFUSED = (
+    pika.exceptions.ProbableAuthenticationError,
+    pika.exceptions.ProbableAccessDeniedError,
+)
 
 
 class HeartbeatSender:
@@ -57,6 +64,7 @@ class HeartbeatSender:
             self.ip_address = self.tools.get_own_ip()
         self.login = None
         self._login_known = False
+        self._source = LoginSource()
         self.logger = logging.getLogger(self.config.log_topic)
         self.connection: Optional[pika.BlockingConnection] = None
         self.channel: Optional[pika.channel.Channel] = None
@@ -84,8 +92,11 @@ class HeartbeatSender:
                         self.__log_info(
                             f"Connected to RabbitMQ at {self.config.rabbitmq_host}",
                         )
+                        self._source.accepted()
                         break
             except pika.exceptions.AMQPError as exe:
+                if isinstance(exe, REFUSED):
+                    self._source.refused(self.login)
                 self.__log_error(
                     f"Connection failed, retrying in {self.config.reconnect_time} seconds... Error: {exe}",
                 )
@@ -95,10 +106,10 @@ class HeartbeatSender:
         """The first time the agent waits a moment for its login (a virtual machine gets it from
         the backend a little after it boots); later it takes what there is"""
         if not self._login_known:
-            self.login = wait_for_login()
+            self.login = self._source.wait()
             self._login_known = True
         else:
-            self.login = current_login()
+            self.login = self._source.get()
 
     def __parameters(self) -> pika.ConnectionParameters:
         if self.login is None:
@@ -130,7 +141,7 @@ class HeartbeatSender:
             if self.channel is None:
                 self.connect()
             try:
-                if self.channel is not None and current_login() != self.login:
+                if self.channel is not None and self._source.get() != self.login:
                     # The backend delivered a login after the agent had connected without one
                     self.__log_info("Login changed, reconnecting")
                     self.close()

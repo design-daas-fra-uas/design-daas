@@ -33,12 +33,10 @@ class Agent:
     def __init__(self, login):
         self.login = login
         self.patches = [
-            mock.patch.object(module, name, new)
-            for module in (rpc_module, heartbeat_module)
-            for name, new in (
-                ("wait_for_login", lambda *a, **k: self.login),
-                ("current_login", lambda: self.login),
-            )
+            mock.patch.object(qmsg_login, "current_login", lambda: self.login),
+            mock.patch.object(
+                qmsg_login, "wait_for_login", lambda *a, **k: k["find"]()
+            ),
         ]
 
     def __enter__(self):
@@ -206,3 +204,54 @@ class WaitForLoginTest(unittest.TestCase):
         slept = []
         self.assertEqual(wait_for_login(10, lambda: LOGIN, slept.append), LOGIN)
         self.assertEqual(slept, [])
+
+
+class RefusedLoginTest(unittest.TestCase):
+    """A login that the broker keeps refusing is given up until the login changes."""
+
+    def test_after_three_refusals_the_default_login_is_used(self):
+        with Agent(LOGIN):
+            source = qmsg_login.LoginSource()
+            for _ in range(2):
+                source.refused(LOGIN)
+            self.assertEqual(source.get(), LOGIN)
+            source.refused(LOGIN)
+            self.assertIsNone(source.get())
+
+    def test_a_new_login_is_tried_again(self):
+        with Agent(LOGIN) as agent:
+            source = qmsg_login.LoginSource()
+            for _ in range(3):
+                source.refused(LOGIN)
+            agent.login = OTHER
+            self.assertEqual(source.get(), OTHER)
+
+    def test_a_success_starts_the_count_again(self):
+        with Agent(LOGIN):
+            source = qmsg_login.LoginSource()
+            source.refused(LOGIN)
+            source.refused(LOGIN)
+            source.accepted()
+            source.refused(LOGIN)
+            self.assertEqual(source.get(), LOGIN)
+
+    def test_the_receiver_gives_up_a_refused_login_and_connects_with_the_default_one(
+        self,
+    ):
+        import pika.exceptions
+
+        with Agent(LOGIN):
+            component = receiver()
+            component._stop_event = mock.Mock()
+            component._stop_event.is_set.return_value = False
+            attempts = []
+
+            def blocking_connection(params):
+                attempts.append(params.credentials.username)
+                if params.credentials.username != "guest":
+                    raise pika.exceptions.ProbableAuthenticationError()
+                return mock.MagicMock()
+
+            with mock.patch("pika.BlockingConnection", blocking_connection):
+                component.connect()
+        self.assertEqual(attempts, [LOGIN.user] * 3 + ["guest"])

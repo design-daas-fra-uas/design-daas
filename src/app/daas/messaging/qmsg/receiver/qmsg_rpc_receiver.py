@@ -14,9 +14,15 @@ import threading
 import logging
 import pika
 from typing import Optional
-from common.qmsg_login import REPLIES_EXCHANGE, current_login, wait_for_login
+from common.qmsg_login import REPLIES_EXCHANGE, LoginSource
 from common.qmsg_model import RpcRequest, RpcResponse
 from common.qmsg_tools import QMessageTools
+
+# The broker did not accept the login
+REFUSED = (
+    pika.exceptions.ProbableAuthenticationError,
+    pika.exceptions.ProbableAccessDeniedError,
+)
 
 
 @dataclass
@@ -66,6 +72,7 @@ class RpcReceiver:
         self.login = None
         self.queue_name = self.ip_address
         self._login_known = False
+        self._source = LoginSource()
 
         self.logger = logging.getLogger(self.config.log_topic)
         # pika is not thread-safe: connection and channel belong to
@@ -91,12 +98,15 @@ class RpcReceiver:
                 # One request at a time: the next one is delivered after the
                 # reply to the current one has been acked
                 self.channel.basic_qos(prefetch_count=1)
+                self._source.accepted()
                 self.logger.info(
                     "RpcReceiver Connected to RabbitMQ at %s",
                     self.config.rabbitmq_host,
                 )
                 return
             except pika.exceptions.AMQPError as exe:
+                if isinstance(exe, REFUSED):
+                    self._source.refused(self.login)
                 self.logger.error(
                     "Connection failed, retrying in %s seconds... Error: %s",
                     self.config.reconnect_time,
@@ -108,10 +118,10 @@ class RpcReceiver:
         """The first time the agent waits a moment for its login (a virtual machine gets it from
         the backend a little after it boots); later it takes what there is"""
         if not self._login_known:
-            self.login = wait_for_login()
+            self.login = self._source.wait()
             self._login_known = True
         else:
-            self.login = current_login()
+            self.login = self._source.get()
         self.queue_name = self.login.queue if self.login else self.ip_address
 
     def __parameters(self) -> pika.ConnectionParameters:
@@ -222,7 +232,7 @@ class RpcReceiver:
             and self.connection.is_open
         ):
             self.connection.process_data_events(time_limit=1)
-            if current_login() != self.login:
+            if self._source.get() != self.login:
                 self.logger.info("Login changed, reconnecting")
                 return
 

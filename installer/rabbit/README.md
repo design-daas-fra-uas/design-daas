@@ -54,6 +54,9 @@ use the management API. It prints one line per attempt.
 
 ### Virtual machines and removing `guest`
 
+Step by step, with the checks and the rollback: [vm-logins-checklist.md](vm-logins-checklist.md).
+`broker_state.py` (as root) prints the broker's users, connections and queues.
+
 A virtual machine cannot be given environment variables, so the backend writes its login into a
 file next to the agent's code (`/root/daas/broker.env` on Linux, `C:/Users/root/daas/broker.env` on
 Windows) over ssh, in the post-boot task, as soon as the machine answers

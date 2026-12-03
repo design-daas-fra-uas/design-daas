@@ -124,6 +124,42 @@ def wait_for_login(
     return login
 
 
+# After this many refused sign-ins in a row the agent stops using that login (it was removed, or
+# its password is not the backend's any more, e.g. after the switches were turned off again)
+MAX_REFUSALS = 3
+
+
+class LoginSource:
+    """The login an agent uses now: what `current_login` finds, except a login that the broker
+    keeps refusing. A refused login is not tried again until the login changes; the agent then
+    uses the broker's default login, as agents without a login do."""
+
+    def __init__(self) -> None:
+        self._refused: Optional[BrokerLogin] = None
+        self._count = 0
+
+    def get(self) -> Optional[BrokerLogin]:
+        """The login to use now"""
+        login = current_login()
+        return None if login is not None and login == self._refused else login
+
+    def wait(self) -> Optional[BrokerLogin]:
+        """Same, the first time: waits a moment for the backend to deliver a login"""
+        return wait_for_login(find=self.get)
+
+    def refused(self, login: Optional[BrokerLogin]) -> None:
+        """The broker refused to sign `login` in"""
+        if login is None:
+            return
+        self._count += 1
+        if self._count >= MAX_REFUSALS:
+            self._refused, self._count = login, 0
+
+    def accepted(self) -> None:
+        """The sign-in worked"""
+        self._count = 0
+
+
 def derive_backend_login(key: bytes) -> BrokerLogin:
     """The account of the backend itself (not an instance; it has no queue). It lets the
     backend work after the broker's default login `guest` is removed."""
