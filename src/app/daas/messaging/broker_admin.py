@@ -28,6 +28,13 @@ class BrokerConfig:
     # One login per container instance, limited to its own queue. Off: every agent uses
     # the default login of the broker, as the images before this change do.
     per_instance_logins: bool = True
+    # Virtual machines get a login too: the backend writes it into the machine over ssh after
+    # it boots, and the agent in the machine reads it. Switch it on when every VM image has the
+    # agent of this version (an older agent would not read the queue of its login).
+    vm_logins: bool = False
+    # Take the broker's default login `guest` away: the backend then signs in with an account of
+    # its own. Switch it on when no agent uses `guest` any more (every VM image has the new agent).
+    remove_guest: bool = False
     # The management API of the broker container (published on the host only)
     api_url: str = "http://127.0.0.1:15672"
     # The default account of the broker; it also serves the backend's own connection
@@ -48,6 +55,40 @@ class BrokerAdmin:
 
     def __init__(self, cfg: BrokerConfig):
         self.cfg = cfg
+        # (user, password) pairs to try, in order; the first that works is used again
+        self._accounts = [(cfg.api_user, cfg.api_password)]
+        self._active = 0
+
+    def use_backend_account(self, login: BrokerLogin) -> None:
+        """Sign in as the backend's own account; the default account stays as the way in that
+        makes the account when a restarted broker has forgotten it"""
+        self._accounts = [
+            (login.user, login.password),
+            (self.cfg.api_user, self.cfg.api_password),
+        ]
+        self._active = 0
+
+    async def ensure_backend_account(self, login: BrokerLogin) -> None:
+        """The account of the backend exists: administrator, may do everything"""
+        await self._request(
+            "PUT",
+            f"/api/users/{quote(login.user)}",
+            {"password": login.password, "tags": "administrator"},
+        )
+        await self._request(
+            "PUT",
+            f"/api/permissions/{VHOST}/{quote(login.user)}",
+            {"configure": ".*", "write": ".*", "read": ".*"},
+        )
+
+    async def remove_guest(self) -> None:
+        """Removes the broker's default login. Only done signed in as the backend's account, so
+        the backend does not cut off the branch it sits on."""
+        if len(self._accounts) < 2 or self._accounts[0][0] == self.cfg.api_user:
+            return
+        await self._request(
+            "DELETE", f"/api/users/{quote(self.cfg.api_user)}", ok=(204, 404), only=0
+        )
 
     async def ensure(self, login: BrokerLogin) -> None:
         """The login exists with its permissions, and so does its queue (safe to repeat)"""
@@ -102,12 +143,34 @@ class BrokerAdmin:
         path: str,
         body: Optional[dict] = None,
         ok: tuple = (201, 204),
+        only: Optional[int] = None,
     ) -> Any:
-        headers = {
-            "Authorization": aiohttp.encode_basic_auth(
-                self.cfg.api_user, self.cfg.api_password
-            )
-        }
+        """One call; with several accounts a refused sign-in (401) tries the next one"""
+        order = [only] if only is not None else range(len(self._accounts))
+        last = None
+        for index in sorted(order, key=lambda i: i != self._active):
+            user, password = self._accounts[index]
+            try:
+                result = await self._call(method, path, body, ok, user, password)
+            except BrokerAdminError as exe:
+                last = exe
+                if "answered 401" in str(exe):
+                    continue
+                raise
+            self._active = index
+            return result
+        raise last or BrokerAdminError(f"{method} {path}: no account")
+
+    async def _call(
+        self,
+        method: str,
+        path: str,
+        body: Optional[dict],
+        ok: tuple,
+        user: str,
+        password: str,
+    ) -> Any:
+        headers = {"Authorization": aiohttp.encode_basic_auth(user, password)}
         timeout = aiohttp.ClientTimeout(total=self.cfg.timeout_seconds)
         try:
             async with aiohttp.ClientSession(

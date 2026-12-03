@@ -245,3 +245,24 @@ class QueueRoutingTest(unittest.TestCase):
             calls,
             [("172.17.0.9", "q.secret"), ("192.168.223.50", ""), ("172.17.0.9", "")],
         )
+
+
+class BackendCredentialsTest(unittest.TestCase):
+    """The backend signs in with its own account once it has one."""
+
+    def test_the_hub_hands_the_account_to_every_connection_it_makes(self):
+        from app.daas.messaging.qmsg.hub_backend import QHubBackend, QHubConfigBackend
+        from app.daas.messaging.qmsg.sender.qmsg_rpc_sender import _parameters
+
+        hub = QHubBackend(QHubConfigBackend())
+        self.assertEqual(_parameters(hub.cfg_sender).credentials.username, "guest")
+        self.assertEqual(
+            hub.heartbeat_receiver._parameters().credentials.username, "guest"
+        )
+        hub.set_credentials("daas-backend", "secret")
+        for params in (
+            _parameters(hub.cfg_sender),
+            hub.heartbeat_receiver._parameters(),
+        ):
+            self.assertEqual(params.credentials.username, "daas-backend")
+            self.assertEqual(params.credentials.password, "secret")

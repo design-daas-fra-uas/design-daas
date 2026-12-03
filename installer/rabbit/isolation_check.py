@@ -29,6 +29,7 @@ from app.daas.messaging.broker_admin import BrokerAdmin, BrokerConfig  # noqa: E
 from app.daas.messaging.qmsg.common.qmsg_login import (  # noqa: E402
     HEARTBEAT_EXCHANGE,
     REPLIES_EXCHANGE,
+    derive_backend_login,
     derive_login,
 )
 
@@ -227,6 +228,37 @@ async def checks() -> int:
     )
 
     backend.close()
+
+    print("Without the default login (guest):")
+    account = derive_backend_login(KEY)
+    admin.use_backend_account(account)
+    await admin.ensure_backend_account(account)
+    await admin.remove_guest()
+    gone_guest = False
+    try:
+        connect("guest", "guest")
+    except pika.exceptions.AMQPError:
+        gone_guest = True
+    check(gone_guest, "guest can no longer sign in")
+    check(
+        api_status("guest", "guest") == 401,
+        "guest can no longer use the management API",
+    )
+    check(api_status(account.user, account.password) == 200, "the backend account does")
+    own = connect(account.user, account.password)
+    check(
+        own.channel().queue_declare("", exclusive=True) is not None,
+        "the backend account uses the queues",
+    )
+    own.close()
+    await admin.ensure(two)
+    check(
+        two.user in await admin.instance_users(),
+        "the backend still makes instance logins",
+    )
+    two_again = connect(two.user, two.password)
+    check(not two_again.is_closed, "and an instance still signs in with its own login")
+    two_again.close()
     failed = [what for ok, what in RESULTS if not ok]
     print(
         f"RESULT: {'all checks passed' if not failed else 'FAILED: ' + json.dumps(failed)}"

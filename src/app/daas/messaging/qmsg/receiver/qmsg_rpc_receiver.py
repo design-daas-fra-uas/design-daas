@@ -14,7 +14,7 @@ import threading
 import logging
 import pika
 from typing import Optional
-from common.qmsg_login import REPLIES_EXCHANGE, login_from_env
+from common.qmsg_login import REPLIES_EXCHANGE, current_login, wait_for_login
 from common.qmsg_model import RpcRequest, RpcResponse
 from common.qmsg_tools import QMessageTools
 
@@ -63,8 +63,9 @@ class RpcReceiver:
         # With a login of its own the agent reads one queue that the backend made, and answers
         # through the replies exchange; without one (older images) it uses the queue named after
         # its address and the default exchange
-        self.login = login_from_env()
-        self.queue_name = self.login.queue if self.login else self.ip_address
+        self.login = None
+        self.queue_name = self.ip_address
+        self._login_known = False
 
         self.logger = logging.getLogger(self.config.log_topic)
         # pika is not thread-safe: connection and channel belong to
@@ -82,6 +83,7 @@ class RpcReceiver:
         """
         while not self._stop_event.is_set():
             try:
+                self.__choose_login()
                 self.connection = pika.BlockingConnection(self.__parameters())
                 self.channel = self.connection.channel()
                 if self.login is None:
@@ -101,6 +103,16 @@ class RpcReceiver:
                     exe,
                 )
                 self._stop_event.wait(self.config.reconnect_time)
+
+    def __choose_login(self) -> None:
+        """The first time the agent waits a moment for its login (a virtual machine gets it from
+        the backend a little after it boots); later it takes what there is"""
+        if not self._login_known:
+            self.login = wait_for_login()
+            self._login_known = True
+        else:
+            self.login = current_login()
+        self.queue_name = self.login.queue if self.login else self.ip_address
 
     def __parameters(self) -> pika.ConnectionParameters:
         if self.login is None:
@@ -192,13 +204,27 @@ class RpcReceiver:
                         auto_ack=False,
                     )
                     self.logger.info("Consuming now")
-                    self.channel.start_consuming()
+                    self.__consume()
             except Exception as exe:
                 self.logger.error("Connection error while consuming. Error: %s", exe)
             self.close()
             if not self._stop_event.is_set():
                 self._stop_event.wait(self.config.reconnect_time)
         self.logger.info("RpcServer thread stopped.")
+
+    def __consume(self) -> None:
+        """Handles requests until stopped, or until the login changes: a login that the backend
+        delivers after the agent connected without one makes it reconnect with that login.
+        """
+        while (
+            not self._stop_event.is_set()
+            and self.connection is not None
+            and self.connection.is_open
+        ):
+            self.connection.process_data_events(time_limit=1)
+            if current_login() != self.login:
+                self.logger.info("Login changed, reconnecting")
+                return
 
     def close(self) -> None:
         """

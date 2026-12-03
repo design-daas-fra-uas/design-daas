@@ -15,8 +15,10 @@ import hashlib
 import hmac
 import os
 import re
+import time
 from dataclasses import dataclass
-from typing import Mapping, Optional
+from pathlib import Path
+from typing import Callable, Mapping, Optional
 
 ENV_USER = "DAAS_BROKER_USER"
 ENV_PASSWORD = "DAAS_BROKER_PASSWORD"
@@ -27,6 +29,16 @@ HEARTBEAT_EXCHANGE = "heartbeat"
 # exchange reaches every queue by name, so write access to it would allow commands to any desktop.
 REPLIES_EXCHANGE = "replies"
 
+# A virtual machine cannot be given environment variables: the backend writes the login into this
+# file next to the agent's code once the machine is up (`<agent folder>/broker.env`, i.e.
+# /root/daas/broker.env on Linux and C:/Users/root/daas/broker.env on Windows).
+LOGIN_FILE_NAME = "broker.env"
+AGENT_FOLDER = Path(__file__).resolve().parents[2]
+# An agent that finds no login waits this long for the file before it uses the broker's default
+# login (backends and machines of earlier versions work without a login)
+LOGIN_WAIT_SECONDS = 15
+
+BACKEND_USER = "daas-backend"
 USER_PREFIX = "inst-"
 # A queue nobody uses for this long is deleted by the broker (a stopped instance leaves nothing)
 QUEUE_UNUSED_MS = 24 * 60 * 60 * 1000
@@ -71,6 +83,52 @@ def login_from_env(
     if not (user and password and queue):
         return None
     return BrokerLogin(user, password, queue)
+
+
+def login_file_text(login: BrokerLogin) -> str:
+    """The content of the login file: one NAME=value line per variable"""
+    return "".join(f"{name}={value}\n" for name, value in login.env().items())
+
+
+def login_from_file(path: Optional[Path] = None) -> Optional[BrokerLogin]:
+    """The login in the login file next to the agent, or None when there is none (yet)"""
+    try:
+        text = (path or AGENT_FOLDER / LOGIN_FILE_NAME).read_text(encoding="ascii")
+    except (OSError, UnicodeDecodeError):
+        return None
+    values = dict(
+        line.split("=", 1)
+        for line in text.splitlines()
+        if "=" in line and line[0] != "#"
+    )
+    return login_from_env(values)
+
+
+def current_login() -> Optional[BrokerLogin]:
+    """The login of this agent: its environment first, else the login file"""
+    return login_from_env() or login_from_file()
+
+
+def wait_for_login(
+    seconds: float = LOGIN_WAIT_SECONDS,
+    find: Callable[[], Optional[BrokerLogin]] = current_login,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Optional[BrokerLogin]:
+    """The login of this agent; waits up to `seconds` for the backend to deliver one"""
+    waited = 0.0
+    login = find()
+    while login is None and waited < seconds:
+        sleep(1.0)
+        waited += 1.0
+        login = find()
+    return login
+
+
+def derive_backend_login(key: bytes) -> BrokerLogin:
+    """The account of the backend itself (not an instance; it has no queue). It lets the
+    backend work after the broker's default login `guest` is removed."""
+    digest = hmac.new(key, b"password:backend", hashlib.sha256)
+    return BrokerLogin(BACKEND_USER, digest.hexdigest()[:48], "")
 
 
 def derive_login(key: bytes, name: str) -> BrokerLogin:

@@ -32,6 +32,8 @@ class HeartbeatReceiverConfig:
     host_timeout: int = 5
     reconnect_time: int = 5
     log_topic: str = "HeartbeatServer"
+    rabbitmq_user: str = ""
+    rabbitmq_password: str = ""
 
 
 class HeartbeatReceiver(Loggable):
@@ -56,15 +58,24 @@ class HeartbeatReceiver(Loggable):
         self.channel: Optional[BlockingChannel] = None
         self.hosts: dict[str, float] = {}
 
+    def _parameters(self) -> pika.ConnectionParameters:
+        """Signs in with the backend's own account when it has one, else as the default login"""
+        if not self.config.rabbitmq_user:
+            return pika.ConnectionParameters(host=self.config.rabbitmq_host)
+        return pika.ConnectionParameters(
+            host=self.config.rabbitmq_host,
+            credentials=pika.PlainCredentials(
+                self.config.rabbitmq_user, self.config.rabbitmq_password
+            ),
+        )
+
     async def connect(self) -> None:
         """
         Establish a connection to RabbitMQ. If the connection fails, retry after a delay.
         """
         while self.reconnecting is True:
             try:
-                self.connection = pika.BlockingConnection(
-                    pika.ConnectionParameters(host=self.config.rabbitmq_host)
-                )
+                self.connection = pika.BlockingConnection(self._parameters())
                 if self.connection is not None:
                     self.channel = self.connection.channel()
                     if self.channel is not None:

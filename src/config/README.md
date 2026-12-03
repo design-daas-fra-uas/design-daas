@@ -59,6 +59,8 @@ Never put a password into a tracked file: this repository is public.
 | `per_instance_logins` | `true` | each container instance gets its own broker login, limited to its own queue. `false`: every agent uses the broker's default login (needed only until the container images are rebuilt) |
 | `api_url` | `http://127.0.0.1:15672` | the broker's management API |
 | `api_user`, `api_password` | `guest` | its account |
+| `vm_logins` | `false` | virtual machines get logins too (the backend writes the login into the machine over ssh). Switch on when every VM image has the agent of this version |
+| `remove_guest` | `false` | removes the broker's default login; the backend signs in with an account of its own. Switch on when no agent uses `guest` any more |
 | `reconcile_seconds` | `30` | how often the backend checks that every instance still has its login |
 
 ## Values to change for production

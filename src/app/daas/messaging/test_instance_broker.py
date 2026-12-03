@@ -1,6 +1,7 @@
 """Broker logins of the container instances: the login, the admin calls, the lifecycle."""
 
 import asyncio
+import base64
 import os
 import re
 import stat
@@ -18,6 +19,7 @@ from app.daas.messaging.qmsg.common.qmsg_login import (
     HEARTBEAT_EXCHANGE,
     REPLIES_EXCHANGE,
     USER_PREFIX,
+    derive_backend_login,
     derive_login,
     login_from_env,
 )
@@ -84,15 +86,33 @@ class FakeManagement:
     """The part of the management API of RabbitMQ that the backend uses"""
 
     def __init__(self):
-        self.users: dict[str, dict] = {"guest": {}}
+        self.users: dict[str, dict] = self.default_users()
         self.permissions: dict[str, dict] = {}
         self.queues: dict[str, dict] = {}
         self.exchanges: dict[str, dict] = {}
         self.calls: list[tuple] = []
         self.fail = False
 
+    @staticmethod
+    def default_users() -> dict[str, dict]:
+        return {"guest": {"password": "guest", "tags": "administrator"}}
+
+    def restart(self) -> None:
+        """The broker keeps no data: a restart gives back the default login only"""
+        self.users, self.permissions, self.queues = self.default_users(), {}, {}
+
+    def signed_in(self, request: web.Request) -> bool:
+        header = request.headers.get("Authorization", "")
+        try:
+            user, password = base64.b64decode(header.split()[-1]).decode().split(":", 1)
+        except (ValueError, IndexError):
+            return False
+        return self.users.get(user, {}).get("password") == password
+
     async def handle(self, request: web.Request) -> web.Response:
         self.calls.append((request.method, request.raw_path))
+        if not self.signed_in(request):
+            return web.Response(status=401, text="not authorised")
         if self.fail:
             return web.Response(status=500, text="boom")
         parts = request.path.split("/")
@@ -274,3 +294,95 @@ class InstanceBrokerTest(ManagementCase):
         await asyncio.sleep(0.05)
         task.cancel()
         self.assertGreaterEqual(len(rounds), 2)
+
+
+class BackendAccountTest(ManagementCase):
+    def setUp(self):
+        self.bound: dict[str, str] = {}
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.key_file = os.path.join(self.folder.name, "broker.key")
+
+    def broker(self, remove_guest=True):
+        return InstanceBroker(
+            self.admin,
+            lambda: self.key_file,
+            self.bound.__setitem__,
+            lambda adr: self.bound.pop(adr, None),
+            remove_guest=remove_guest,
+        )
+
+    async def test_the_backend_account_is_an_administrator_that_may_do_everything(self):
+        login = derive_backend_login(KEY)
+        await self.admin.ensure_backend_account(login)
+        self.assertEqual(self.fake.users[login.user]["tags"], "administrator")
+        self.assertEqual(
+            self.fake.permissions[login.user],
+            {"configure": ".*", "write": ".*", "read": ".*"},
+        )
+
+    async def test_the_backend_account_does_not_depend_on_the_instance_logins(self):
+        self.assertNotEqual(
+            derive_backend_login(KEY).password, derive_login(KEY, "daas.app1").password
+        )
+        self.assertNotEqual(
+            derive_backend_login(KEY).password, derive_backend_login(bytes(32)).password
+        )
+
+    async def test_a_broker_without_the_account_is_reached_with_the_default_login(self):
+        login = derive_backend_login(KEY)
+        self.admin.use_backend_account(
+            login
+        )  # not made yet: the first sign-in is refused
+        await self.admin.ensure_backend_account(login)
+        self.assertIn(login.user, self.fake.users)
+
+    async def test_guest_is_removed_only_once_the_backend_account_works(self):
+        login = derive_backend_login(KEY)
+        await self.admin.remove_guest()  # still the default account: nothing happens
+        self.assertIn("guest", self.fake.users)
+        self.admin.use_backend_account(login)
+        await self.admin.ensure_backend_account(login)
+        await self.admin.remove_guest()
+        self.assertNotIn("guest", self.fake.users)
+        # and the backend still works
+        await self.admin.instance_users()
+
+    async def test_guest_is_not_removed_when_the_backend_account_does_not_work(self):
+        self.admin.use_backend_account(derive_backend_login(KEY))
+        with self.assertRaises(BrokerAdminError):
+            await self.admin.remove_guest()
+        self.assertIn("guest", self.fake.users)
+
+    async def test_reconcile_with_remove_guest_makes_the_account_and_removes_guest(
+        self,
+    ):
+        broker = self.broker()
+        await broker.reconcile([("daas.app1", "172.17.0.9")])
+        self.assertEqual(
+            set(self.fake.users) - {"daas-backend"},
+            {broker.login_for("daas.app1").user},
+        )
+        self.assertNotIn("guest", self.fake.users)
+
+    async def test_reconcile_after_a_broker_restart_makes_everything_again(self):
+        broker = self.broker()
+        await broker.reconcile([("daas.app1", "172.17.0.9")])
+        self.fake.restart()  # guest is back, the account and the logins are gone
+        await broker.reconcile([("daas.app1", "172.17.0.9")])
+        self.assertNotIn("guest", self.fake.users)
+        self.assertIn("daas-backend", self.fake.users)
+        self.assertIn(broker.login_for("daas.app1").user, self.fake.users)
+
+    async def test_guest_stays_without_remove_guest(self):
+        await self.broker(remove_guest=False).reconcile([])
+        self.assertIn("guest", self.fake.users)
+        self.assertNotIn("daas-backend", self.fake.users)
+
+    async def test_the_backend_signs_in_with_its_account_only_with_remove_guest(self):
+        self.assertEqual(self.broker(False).use_backend_account(), ("", ""))
+        user, password = self.broker().use_backend_account()
+        self.assertEqual(user, "daas-backend")
+        self.assertEqual(
+            password, derive_backend_login(load_broker_key(self.key_file)).password
+        )

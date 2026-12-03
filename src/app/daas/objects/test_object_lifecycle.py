@@ -504,3 +504,44 @@ class ContainerWithoutBrokerLoginTest(LifecycleCase):
     async def test_without_a_broker_the_container_gets_no_login(self):
         await self.container().start(5)
         self.assertIsNone(self.containers.last_env)
+
+
+class MachineBrokerLoginTest(LifecycleCase):
+    """A virtual machine gets its own login on the message broker when VM logins are on."""
+
+    def broker_factory(self):
+        broker = FakeBroker()
+        broker.machines = True
+        return broker
+
+    async def test_start_prepares_the_login_and_binds_the_address(self):
+        obj = self.machine()
+        await obj.start(5)
+        name = f"vm.{obj.id_proxmox}"
+        self.assertEqual(self.broker.calls[0], ("prepare", name))
+        self.assertEqual(
+            self.broker.calls[1],
+            ("bind", self.hypervisor.vm_address(obj.id_proxmox), name),
+        )
+
+    async def test_the_machine_is_not_started_when_the_broker_cannot_give_a_login(self):
+        self.broker.fail = True
+        obj = self.machine()
+        self.assertIsNone(await obj.start(5))
+        self.assertNotIn("start_vm", [c[0] for c in self.hypervisor.calls])
+
+    async def test_stop_removes_the_login(self):
+        obj = self.machine()
+        inst = await self.running_instance(obj, host="192.168.223.110")
+        await obj.stop(inst, True)
+        self.assertIn(
+            ("release", f"vm.{obj.id_proxmox}", "192.168.223.110"), self.broker.calls
+        )
+
+
+class MachineWithoutBrokerLoginTest(LifecycleCase):
+    broker_factory = FakeBroker  # logins for containers, not for machines
+
+    async def test_a_machine_gets_no_login_while_vm_logins_are_off(self):
+        await self.machine().start(5)
+        self.assertEqual(self.broker.calls, [])

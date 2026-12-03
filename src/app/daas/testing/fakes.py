@@ -237,6 +237,10 @@ class FakeBroker:
     def __init__(self):
         self.calls: list[tuple] = []
         self.fail = False
+        self.machines = False
+
+    def login_file(self, name):
+        return f"DAAS_BROKER_USER=user-of-{name}\n"
 
     async def prepare(self, name):
         self.calls.append(("prepare", name))

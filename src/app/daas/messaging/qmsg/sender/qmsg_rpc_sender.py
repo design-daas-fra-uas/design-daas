@@ -28,6 +28,8 @@ class RpcSenderConfig:
     wait_time_ms: int = 100
     wait_time_total_ms: int = 30000
     log_topic: str = "daas.adapter.qmsg"
+    rabbitmq_user: str = ""
+    rabbitmq_password: str = ""
 
 
 class RpcSender:
@@ -57,9 +59,7 @@ class RpcSender:
         """
         while True:
             try:
-                self.connection = pika.BlockingConnection(
-                    pika.ConnectionParameters(host=self.config.rabbitmq_host)
-                )
+                self.connection = pika.BlockingConnection(_parameters(self.config))
                 self.channel = self.connection.channel()
                 self.callback_queue = self.channel.queue_declare(
                     queue="", exclusive=True
@@ -218,6 +218,18 @@ class RpcSender:
     def __log_error(self, msg: str, code: int = 1):
         msg = f"  QMSG: {code:3} -> {msg}"
         self.logger.error(msg)
+
+
+def _parameters(config: RpcSenderConfig) -> pika.ConnectionParameters:
+    """Signs in with the backend's own account when it has one, else as the default login"""
+    if not config.rabbitmq_user:
+        return pika.ConnectionParameters(host=config.rabbitmq_host)
+    return pika.ConnectionParameters(
+        host=config.rabbitmq_host,
+        credentials=pika.PlainCredentials(
+            config.rabbitmq_user, config.rabbitmq_password
+        ),
+    )
 
 
 def _describe(msg: RpcRequest) -> str:

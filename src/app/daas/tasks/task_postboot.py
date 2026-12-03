@@ -12,6 +12,7 @@ from app.kernel.results import bad_request, ok
 from app.daas.services import get_services
 from app.daas.objects.object_container import ContainerObject
 from app.daas.objects.object_machine import MachineObject
+from app.daas.tasks.broker_login import BrokerLoginDelivery
 
 
 @dataclass
@@ -46,6 +47,10 @@ class PostbootTask(Loggable):
         configured = False
         if self.cfg.configure_connection:
             configured = await self.configure_connection(obj, inst)
+
+        if isinstance(obj, MachineObject):
+            # Failing is logged; the machine then keeps the broker's default login
+            await BrokerLoginDelivery().deliver(obj, inst)
 
         booted = False
         if self.cfg.wait_for_reboot:

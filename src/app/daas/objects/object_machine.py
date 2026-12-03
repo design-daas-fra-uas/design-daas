@@ -47,14 +47,37 @@ class MachineObject(
 ):
     """Object for a virtualized app (one class: start/stop, phases, environments, configuration)."""
 
+    @property
+    def broker_name(self) -> str:
+        """The name of the machine's login on the message broker"""
+        return f"vm.{self.id_proxmox}"
+
     async def _start_workload(self) -> bool:
         api = get_services().hypervisor
+        broker = get_services().broker
+        use_broker = broker is not None and broker.machines
+        if use_broker:
+            try:
+                # The login is delivered into the machine after it boots (post-boot task)
+                await broker.prepare(self.broker_name)
+            except Exception as exe:  # pylint: disable=broad-exception-caught
+                self._log_error(f"No broker login for {self.broker_name}: {exe}")
+                return False
         response, _ = await api.start_vm(api.node, self.id_proxmox)
-        return response is not None and response.status == 200
+        started = response is not None and response.status == 200
+        if use_broker:
+            if started:
+                broker.bind(api.vm_address(self.id_proxmox), self.broker_name)
+            else:
+                await broker.release(self.broker_name)
+        return started
 
     async def _stop_workload(self, instance: InstanceObject, force: bool) -> None:
         api = get_services().hypervisor
         await api.stop_vm(api.node, instance.app.id_proxmox)
+        broker = get_services().broker
+        if broker is not None and broker.machines:
+            await broker.release(self.broker_name, instance.host)
 
     async def vmtemplate_convert(self, disk: str) -> QwebResult:
         api = get_services().hypervisor

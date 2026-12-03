@@ -12,7 +12,12 @@ import secrets
 from typing import Callable, Iterable, Optional
 
 from app.daas.messaging.broker_admin import BrokerAdmin
-from app.daas.messaging.qmsg.common.qmsg_login import BrokerLogin, derive_login
+from app.daas.messaging.qmsg.common.qmsg_login import (
+    BrokerLogin,
+    derive_backend_login,
+    derive_login,
+    login_file_text,
+)
 from app.kernel.logging import LogTarget, Loggable
 
 
@@ -44,17 +49,42 @@ class InstanceBroker(Loggable):
         key_file: Callable[[], str],
         bind_queue: Callable[[str, str], None],
         unbind_queue: Callable[[str], None],
+        machines: bool = False,
+        remove_guest: bool = False,
     ):
         Loggable.__init__(self, LogTarget.QMSG)
         self._admin = admin
         self._key_file = key_file
         self._bind_queue = bind_queue
         self._unbind_queue = unbind_queue
+        self._machines = machines
+        self._remove_guest = remove_guest
         self._key: Optional[bytes] = None
         # name of the container -> its address, for the instances this process knows of
         self._addresses: dict[str, str] = {}
         # containers that are starting: their login exists before their database row does
         self._starting: set[str] = set()
+
+    @property
+    def machines(self) -> bool:
+        """Virtual machines get a login too"""
+        return self._machines
+
+    def use_backend_account(self) -> tuple[str, str]:
+        """With `remove_guest` the backend signs in with an account of its own: returns its
+        user and password (None before: the broker's default login). The management calls
+        switch to it too."""
+        if not self._remove_guest:
+            return "", ""
+        if self._key is None:
+            self._key = load_broker_key(self._key_file())
+        login = derive_backend_login(self._key)
+        self._admin.use_backend_account(login)
+        return login.user, login.password
+
+    def login_file(self, name: str) -> str:
+        """The login file for an agent that cannot be given environment variables"""
+        return login_file_text(self.login_for(name))
 
     def login_for(self, name: str) -> BrokerLogin:
         """The login of the container `name`"""
@@ -98,6 +128,12 @@ class InstanceBroker(Loggable):
         """Brings the broker in line with the running instances (name, address): logins that
         the broker forgot (it keeps no data) are made again, logins of gone instances go.
         """
+        if self._remove_guest:
+            # A restarted broker has forgotten the account (it has `guest` again): make it
+            # again, then take `guest` away
+            self.use_backend_account()
+            await self._admin.ensure_backend_account(derive_backend_login(self._key))
+            await self._admin.remove_guest()
         await self._admin.declare_exchanges()
         wanted = {}
         for name, address in running:
@@ -120,6 +156,9 @@ class InstanceBroker(Loggable):
                 await self.reconcile(await running())
             except asyncio.CancelledError:
                 raise
+                failed = False
             except Exception as exe:  # pylint: disable=broad-exception-caught
                 self._log_error(f"Checking the broker logins failed: {exe}")
-            await asyncio.sleep(seconds)
+                failed = True
+            # The broker is not up yet right after a start: look again soon
+            await asyncio.sleep(min(seconds, 5) if failed else seconds)

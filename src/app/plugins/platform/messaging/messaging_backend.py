@@ -39,6 +39,8 @@ class MessagingBackend(QwebBackend):
                 lambda: f"{get_services().settings.data_root}/secrets/broker.key",
                 self.component.bind_queue,
                 self.component.unbind_queue,
+                self.cfg_broker.vm_logins,
+                self.cfg_broker.remove_guest,
             )
         self._reconcile_task: Optional[asyncio.Task] = None
         QwebBackend.__init__(
@@ -48,24 +50,37 @@ class MessagingBackend(QwebBackend):
     async def connect(self) -> bool:
         """Connects adapter"""
         if self.component is not None:
-            await self.component.start()
-            if self.broker is not None and self._reconcile_task is None:
-                self._reconcile_task = asyncio.create_task(
-                    self.broker.run(
-                        self._running_instances, self.cfg_broker.reconcile_seconds
+            if self.broker is not None:
+                # With `remove_guest` the backend signs in with an account of its own; the
+                # check below makes it (the hub connects as soon as the account exists)
+                user, password = self.broker.use_backend_account()
+                if user:
+                    self.component.set_credentials(user, password)
+                if self._reconcile_task is None:
+                    self._reconcile_task = asyncio.create_task(
+                        self.broker.run(
+                            self._running_instances, self.cfg_broker.reconcile_seconds
+                        )
                     )
-                )
+            await self.component.start()
             return True
         return False
 
     async def _running_instances(self) -> list[tuple[str, str]]:
-        """(container, address) of every container instance in the database"""
+        """(name of the login, address) of every instance in the database: containers, and
+        virtual machines when they have logins too"""
         dbase = await get_services().database()
-        return [
-            (inst.container, inst.host)
-            for inst in await dbase.all_instances()
-            if inst.container and inst.host
-        ]
+        running = []
+        for inst in await dbase.all_instances():
+            if not inst.host:
+                continue
+            if inst.container:
+                running.append((inst.container, inst.host))
+            elif self.cfg_broker.vm_logins:
+                obj = await dbase.get_daas_object(inst.id_app)
+                if obj is not None and obj.is_machine():
+                    running.append((f"vm.{obj.id_proxmox}", inst.host))
+        return running
 
     async def disconnect(self) -> bool:
         """Disconnects adapter"""

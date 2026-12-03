@@ -12,7 +12,7 @@ import logging
 import pika
 from typing import Optional
 
-from common.qmsg_login import login_from_env
+from common.qmsg_login import current_login, wait_for_login
 from common.qmsg_model import HeartbeatMessage
 from common.qmsg_tools import QMessageTools
 
@@ -55,7 +55,8 @@ class HeartbeatSender:
         self.ip_address = self.config.force_ip
         if self.ip_address == "":
             self.ip_address = self.tools.get_own_ip()
-        self.login = login_from_env()
+        self.login = None
+        self._login_known = False
         self.logger = logging.getLogger(self.config.log_topic)
         self.connection: Optional[pika.BlockingConnection] = None
         self.channel: Optional[pika.channel.Channel] = None
@@ -68,6 +69,7 @@ class HeartbeatSender:
         """
         while not self._stop_event.is_set():
             try:
+                self.__choose_login()
                 self.connection = pika.BlockingConnection(self.__parameters())
                 if self.connection is not None:
                     self.channel = self.connection.channel()
@@ -88,6 +90,15 @@ class HeartbeatSender:
                     f"Connection failed, retrying in {self.config.reconnect_time} seconds... Error: {exe}",
                 )
                 self._stop_event.wait(self.config.reconnect_time)
+
+    def __choose_login(self) -> None:
+        """The first time the agent waits a moment for its login (a virtual machine gets it from
+        the backend a little after it boots); later it takes what there is"""
+        if not self._login_known:
+            self.login = wait_for_login()
+            self._login_known = True
+        else:
+            self.login = current_login()
 
     def __parameters(self) -> pika.ConnectionParameters:
         if self.login is None:
@@ -119,6 +130,10 @@ class HeartbeatSender:
             if self.channel is None:
                 self.connect()
             try:
+                if self.channel is not None and current_login() != self.login:
+                    # The backend delivered a login after the agent had connected without one
+                    self.__log_info("Login changed, reconnecting")
+                    self.close()
                 if self.channel is not None:
                     # Re-read: dhcp may hand out the reserved address after start
                     if self.config.force_ip == "":

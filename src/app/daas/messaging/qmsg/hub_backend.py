@@ -43,6 +43,9 @@ class QHubConfigBackend:
     # One line per instance per second when true
     log_heartbeats: bool = False
     log_topic: str = "qmsg"
+    # The account of the backend on the broker; empty: the broker's default login
+    rabbitmq_user: str = ""
+    rabbitmq_password: str = ""
 
 
 class QHubBackend(Loggable):
@@ -65,6 +68,8 @@ class QHubBackend(Loggable):
             wait_time_ms=self.config_hub.wait_time_ms,
             wait_time_total_ms=self.config_hub.wait_time_total_ms,
             log_topic=self.config_hub.log_topic,
+            rabbitmq_user=self.config_hub.rabbitmq_user,
+            rabbitmq_password=self.config_hub.rabbitmq_password,
         )
         self.cfg_receiver = HeartbeatReceiverConfig(
             rabbitmq_host=self.config_hub.rabbitmq_host,
@@ -72,6 +77,8 @@ class QHubBackend(Loggable):
             cleanup_sleep_time=self.config_hub.cleanup_time,
             host_timeout=self.config_hub.host_timeout,
             log_topic=self.config_hub.log_topic,
+            rabbitmq_user=self.config_hub.rabbitmq_user,
+            rabbitmq_password=self.config_hub.rabbitmq_password,
         )
 
         self.tools = QMessageTools()
@@ -92,6 +99,11 @@ class QHubBackend(Loggable):
         # address of an instance -> the queue its agent reads; an address that is not here
         # has a queue named after it (instances of older images, virtual machines)
         self._queues: dict[str, str] = {}
+
+    def set_credentials(self, user: str, password: str) -> None:
+        """The account the backend signs in with from now on (also for later reconnects)"""
+        for cfg in (self.cfg_sender, self.cfg_receiver):
+            cfg.rabbitmq_user, cfg.rabbitmq_password = user, password
 
     def bind_queue(self, address: str, queue: str) -> None:
         """The agent at `address` reads `queue`"""

@@ -52,9 +52,31 @@ when it starts the container and removed when it stops
 and tries to break this: read another queue, publish to it, declare things,
 use the management API. It prints one line per attempt.
 
-**Not yet covered:** virtual machines still use `guest` and a queue named
-after their IP, so a compromised VM can still reach other queues. That needs
-new VM images (the agent is baked into them); then `guest` can be removed.
+### Virtual machines and removing `guest`
+
+A virtual machine cannot be given environment variables, so the backend writes its login into a
+file next to the agent's code (`/root/daas/broker.env` on Linux, `C:/Users/root/daas/broker.env` on
+Windows) over ssh, in the post-boot task, as soon as the machine answers
+(`app/daas/tasks/broker_login.py`). The agent connects with the default login `guest` if it has
+none after 15 seconds, and switches to its own login as soon as the file appears. The file holds
+the password and is written readable for its owner only.
+
+This needs **VM images with the agent of this version** (the agent code is copied into the image
+when it is built): rebuild them with `make iso-reinstall` in `installer/`, or copy
+`src/app/daas/messaging` into `/root/daas/` of an existing base machine. An older agent ignores
+the file and the queue of its login, so a machine with an old agent would not answer requests.
+That is why both switches below are **off by default**. In `config/local/messaging.toml`:
+
+```toml
+[broker]
+vm_logins = true      # step 1: machines get logins (every VM image has the new agent)
+remove_guest = true   # step 2: take `guest` away (no agent uses it any more)
+```
+
+With `remove_guest` the backend signs in with an account of its own (`daas-backend`, derived from
+the secret key like the instance logins) and removes `guest` at every check, because a restarted
+broker has `guest` again. Do not switch it on while a container desktop of an old image or a VM
+with an old agent is still running: it would lose its connection.
 
 ## How it is used
 
