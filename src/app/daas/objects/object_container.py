@@ -29,9 +29,22 @@ class ContainerObject(
     async def _start_workload(self) -> bool:
         api = get_services().containers
         tag = await self.get_container_tag()
+        try:
+            login = await self._broker_login(tag)
+        except Exception as exe:  # pylint: disable=broad-exception-caught
+            self._log_error(f"No broker login for {tag}, container not started: {exe}")
+            return False
         code, _, _ = await api.start_container(
-            self.id_docker, tag, self.hw_cpus, self.hw_memory * 1024, False, [], []
+            self.id_docker,
+            tag,
+            self.hw_cpus,
+            self.hw_memory * 1024,
+            False,
+            [],
+            [],
+            login,
         )
+        await self._broker_started(tag, code == 0)
         return code == 0
 
     async def _stop_workload(self, instance: InstanceObject, force: bool) -> None:
@@ -43,6 +56,30 @@ class ContainerObject(
             if env is not None:
                 tag = await self.get_environment_tag(env.name)
         await api.stop_container(tag, force)
+        await self._broker_release(tag, instance.host)
+
+    async def _broker_login(self, tag: str) -> Optional[dict]:
+        """The login of the container on the message broker, as environment variables for
+        the agent; None when instances use the broker's default login. Raises when the
+        broker cannot be reached: an instance without its login would not get requests.
+        """
+        broker = get_services().broker
+        return None if broker is None else await broker.prepare(tag)
+
+    async def _broker_started(self, tag: str, started: bool) -> None:
+        """After the start: requests for the container's address go to its own queue"""
+        broker = get_services().broker
+        if broker is None:
+            return
+        if started:
+            broker.bind(await get_services().containers.container_ip(tag), tag)
+        else:
+            await broker.release(tag)
+
+    async def _broker_release(self, tag: str, address: str = "") -> None:
+        broker = get_services().broker
+        if broker is not None:
+            await broker.release(tag, address)
 
     async def status_container(self) -> QwebResult:
         """Returns status information"""
@@ -304,12 +341,20 @@ class ContainerObject(
                 if keep_connections is True:
                     oldtag = await self.get_container_tag()
                     await api.stop_container(oldtag, True)
+                    await self._broker_release(oldtag, instance_env.host)
+            try:
+                login = await self._broker_login(environment_tag)
+            except Exception as exe:  # pylint: disable=broad-exception-caught
+                self._log_error(f"No broker login for {environment_tag}: {exe}")
+                return None
             code, container_id, _ = await api.start_container(
                 environment_tag,
                 environment_tag,
                 self.hw_cpus,
                 self.hw_memory * 1024**1,
+                env=login,
             )
+            await self._broker_started(environment_tag, code == 0)
             if code == 0 and container_id != "":
                 if await self.env_start_finalize(
                     instance_env, env, userid, object_mode, keep_connections

@@ -89,6 +89,17 @@ class QHubBackend(Loggable):
         self._thread_senders = threading.local()
         self._senders: list[RpcSender] = []
         self._senders_lock = threading.Lock()
+        # address of an instance -> the queue its agent reads; an address that is not here
+        # has a queue named after it (instances of older images, virtual machines)
+        self._queues: dict[str, str] = {}
+
+    def bind_queue(self, address: str, queue: str) -> None:
+        """The agent at `address` reads `queue`"""
+        self._queues[address] = queue
+
+    def unbind_queue(self, address: str) -> None:
+        """Forget the queue of the agent at `address`"""
+        self._queues.pop(address, None)
 
     def call_rpc(self, topic_name: str, msg: RpcRequest) -> Optional[RpcResponse]:
         """get RpcRequest for online client"""
@@ -101,7 +112,7 @@ class QHubBackend(Loggable):
             self._thread_senders.sender = sender
             with self._senders_lock:
                 self._senders.append(sender)
-        return sender.call(topic_name, msg)
+        return sender.call(topic_name, msg, self._queues.get(topic_name, ""))
 
     def handle_heartbeat(self, msg: HeartbeatMessage):
         """called on client heartbeat"""

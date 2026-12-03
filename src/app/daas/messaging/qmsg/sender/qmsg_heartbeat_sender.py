@@ -12,6 +12,7 @@ import logging
 import pika
 from typing import Optional
 
+from common.qmsg_login import login_from_env
 from common.qmsg_model import HeartbeatMessage
 from common.qmsg_tools import QMessageTools
 
@@ -54,6 +55,7 @@ class HeartbeatSender:
         self.ip_address = self.config.force_ip
         if self.ip_address == "":
             self.ip_address = self.tools.get_own_ip()
+        self.login = login_from_env()
         self.logger = logging.getLogger(self.config.log_topic)
         self.connection: Optional[pika.BlockingConnection] = None
         self.channel: Optional[pika.channel.Channel] = None
@@ -66,16 +68,17 @@ class HeartbeatSender:
         """
         while not self._stop_event.is_set():
             try:
-                self.connection = pika.BlockingConnection(
-                    pika.ConnectionParameters(host=self.config.rabbitmq_host)
-                )
+                self.connection = pika.BlockingConnection(self.__parameters())
                 if self.connection is not None:
                     self.channel = self.connection.channel()
                     if self.channel is not None:
-                        self.channel.exchange_declare(
-                            exchange=self.config.exchange_name,
-                            exchange_type="topic",
-                        )
+                        # An instance login may not declare anything: the backend declares
+                        # the exchange, this only publishes to it
+                        if self.login is None:
+                            self.channel.exchange_declare(
+                                exchange=self.config.exchange_name,
+                                exchange_type="topic",
+                            )
                         self.__log_info(
                             f"Connected to RabbitMQ at {self.config.rabbitmq_host}",
                         )
@@ -85,6 +88,14 @@ class HeartbeatSender:
                     f"Connection failed, retrying in {self.config.reconnect_time} seconds... Error: {exe}",
                 )
                 self._stop_event.wait(self.config.reconnect_time)
+
+    def __parameters(self) -> pika.ConnectionParameters:
+        if self.login is None:
+            return pika.ConnectionParameters(host=self.config.rabbitmq_host)
+        return pika.ConnectionParameters(
+            host=self.config.rabbitmq_host,
+            credentials=pika.PlainCredentials(self.login.user, self.login.password),
+        )
 
     def close(self) -> None:
         """

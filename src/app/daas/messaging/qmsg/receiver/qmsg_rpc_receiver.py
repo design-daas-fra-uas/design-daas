@@ -14,6 +14,7 @@ import threading
 import logging
 import pika
 from typing import Optional
+from common.qmsg_login import REPLIES_EXCHANGE, login_from_env
 from common.qmsg_model import RpcRequest, RpcResponse
 from common.qmsg_tools import QMessageTools
 
@@ -59,6 +60,11 @@ class RpcReceiver:
         self.ip_address = self.config.force_ip
         if self.ip_address == "":
             self.ip_address = self.tools.get_own_ip()
+        # With a login of its own the agent reads one queue that the backend made, and answers
+        # through the replies exchange; without one (older images) it uses the queue named after
+        # its address and the default exchange
+        self.login = login_from_env()
+        self.queue_name = self.login.queue if self.login else self.ip_address
 
         self.logger = logging.getLogger(self.config.log_topic)
         # pika is not thread-safe: connection and channel belong to
@@ -76,11 +82,10 @@ class RpcReceiver:
         """
         while not self._stop_event.is_set():
             try:
-                self.connection = pika.BlockingConnection(
-                    pika.ConnectionParameters(host=self.config.rabbitmq_host)
-                )
+                self.connection = pika.BlockingConnection(self.__parameters())
                 self.channel = self.connection.channel()
-                self.channel.queue_declare(queue=self.ip_address)
+                if self.login is None:
+                    self.channel.queue_declare(queue=self.queue_name)
                 # One request at a time: the next one is delivered after the
                 # reply to the current one has been acked
                 self.channel.basic_qos(prefetch_count=1)
@@ -96,6 +101,14 @@ class RpcReceiver:
                     exe,
                 )
                 self._stop_event.wait(self.config.reconnect_time)
+
+    def __parameters(self) -> pika.ConnectionParameters:
+        if self.login is None:
+            return pika.ConnectionParameters(host=self.config.rabbitmq_host)
+        return pika.ConnectionParameters(
+            host=self.config.rabbitmq_host,
+            credentials=pika.PlainCredentials(self.login.user, self.login.password),
+        )
 
     def on_request(self, channel, method, properties, body) -> None:
         """
@@ -142,7 +155,7 @@ class RpcReceiver:
         """
         if properties.reply_to:
             channel.basic_publish(
-                exchange="",
+                exchange=REPLIES_EXCHANGE if self.login else "",
                 routing_key=properties.reply_to,
                 properties=pika.BasicProperties(
                     correlation_id=properties.correlation_id,
@@ -174,7 +187,7 @@ class RpcReceiver:
                 self.connect()
                 if self.channel is not None and not self._stop_event.is_set():
                     self.channel.basic_consume(
-                        queue=self.ip_address,
+                        queue=self.queue_name,
                         on_message_callback=self.on_request,
                         auto_ack=False,
                     )

@@ -46,6 +46,7 @@ class ConfigSections(Enum):
     MESSAGING = "instances"
     MESSAGING_QUEUE = "inst_queue"
     MESSAGING_SSH = "inst_ssh"
+    MESSAGING_BROKER = "broker"
     LIMITS = "limits"
     DB = "db"
     LOG = "log"

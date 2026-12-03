@@ -67,8 +67,10 @@ class ContainerRuntime(Protocol):
         privileged: bool = False,
         ports=None,
         volumes=None,
+        env=None,
     ) -> CommandResult:
-        """Start a container; one with the same name is replaced"""
+        """Start a container; one with the same name is replaced. `env` are environment
+        variables of the container (name -> value)."""
 
     async def stop_container(self, name: str, force: bool) -> CommandResult:
         """Stop (force: kill) a running container and wait until it is gone"""

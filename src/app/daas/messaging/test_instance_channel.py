@@ -219,3 +219,29 @@ class PortTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class QueueRoutingTest(unittest.TestCase):
+    """A request for an address goes to the queue the broker login of that instance reads."""
+
+    def test_a_bound_address_is_routed_to_its_queue_and_others_to_their_own_name(self):
+        from app.daas.messaging.qmsg.hub_backend import QHubBackend, QHubConfigBackend
+
+        hub = QHubBackend(QHubConfigBackend())
+        calls = []
+
+        class Sender:
+            def call(self, target, msg, queue_name=""):
+                calls.append((target, queue_name))
+
+        hub.heartbeat_receiver.is_online = lambda adr: True
+        hub._thread_senders.sender = Sender()
+        hub.bind_queue("172.17.0.9", "q.secret")
+        hub.call_rpc("172.17.0.9", None)
+        hub.call_rpc("192.168.223.50", None)
+        hub.unbind_queue("172.17.0.9")
+        hub.call_rpc("172.17.0.9", None)
+        self.assertEqual(
+            calls,
+            [("172.17.0.9", "q.secret"), ("192.168.223.50", ""), ("172.17.0.9", "")],
+        )

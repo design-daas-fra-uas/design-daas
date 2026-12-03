@@ -49,6 +49,18 @@ Manual edits in `config/local/` are overwritten on the next
 
 Never put a password into a tracked file: this repository is public.
 
+## Instance logins on the message broker
+
+`messaging.toml` does not exist in git; a site can create `config/local/messaging.toml` with a
+`[broker]` table (`BrokerConfig`, `app/daas/messaging/broker_admin.py`):
+
+| Key | Default | Meaning |
+|---|---|---|
+| `per_instance_logins` | `true` | each container instance gets its own broker login, limited to its own queue. `false`: every agent uses the broker's default login (needed only until the container images are rebuilt) |
+| `api_url` | `http://127.0.0.1:15672` | the broker's management API |
+| `api_user`, `api_password` | `guest` | its account |
+| `reconcile_seconds` | `30` | how often the backend checks that every instance still has its login |
+
 ## Values to change for production
 
 `enable_testing` and `debug` are `false`: the test routes (`/testing`, `/baseline0`..`6`,

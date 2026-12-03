@@ -28,12 +28,14 @@ service_containers = [
     2,
     2147483648,  # 2 GiB
   ],
-  # RabbitMQ for the instance agents, bound to the docker0 address
+  # RabbitMQ for the instance agents: AMQP on the docker0 address (agents and backend), the
+  # management API on the host's loopback (only the backend makes the logins of the instances)
   [
     "daas-0-rabbit",
     "daas-0-rabbit",
     [
       "-p 172.17.0.1:5672:5672",
+      "-p 127.0.0.1:15672:15672",
     ],
     2,
     2147483648,  # 2 GiB

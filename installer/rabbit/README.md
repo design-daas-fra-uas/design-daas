@@ -8,15 +8,48 @@ so the backend knows which instances are alive.
 
 ## What is in the image
 
-The official `rabbitmq:3.13` image (the last 3.x release) plus
-`rabbitmq.conf` with one setting:
+The official `rabbitmq:3.13-management` image (the last 3.x release, with the management API)
+plus `rabbitmq.conf` with one setting:
 
 - `heartbeat = 3`: broker and clients check each other every 3 seconds
   (RabbitMQ default: 60), so a dead instance agent is noticed after ~6s.
 
 Everything else is the image default: user `guest` / password `guest`,
-which the official image allows from any address (needed: the agents
-connect from their container IPs, not from localhost).
+which the official image allows from any address. Virtual machines (and
+container images from before the instance logins) still use it; the
+backend uses it for its own connection and for the management API.
+
+## Instance logins (container instances)
+
+Every **container instance** has a login of its own, made by the backend
+when it starts the container and removed when it stops
+(`app/daas/messaging/instance_broker.py`):
+
+- user `inst-<hash>`, a password and a queue `q.<hash>`, all derived from a
+  secret key (`src/data/secrets/broker.key`, made at the first start, root
+  only) and the container name, so nothing is stored in the database.
+- The login may **read only its own queue**, **publish only to the
+  `replies` and `heartbeat` exchanges**, and declare nothing. It has no
+  management tag. So a compromised desktop cannot read the requests of
+  another desktop, and cannot send requests to one (the default exchange,
+  which reaches every queue by name, is not allowed to it).
+- The agent gets the login as the environment variables `DAAS_BROKER_USER`,
+  `DAAS_BROKER_PASSWORD` and `DAAS_BROKER_QUEUE` of the container. An agent
+  without them (older images, virtual machines) uses `guest` and the queue
+  named after its address, as before.
+- The broker keeps no data, so a restart of the broker container forgets the
+  logins. The backend checks every 30 seconds (`[broker] reconcile_seconds`
+  in `messaging.toml`) that each running instance has its login and queue
+  again, and removes the logins of instances that are gone.
+- The management API (15672) is published on `127.0.0.1` of the host only.
+
+`make isolation` (in `installer/rabbit/`, as root) starts a throwaway broker
+and tries to break this: read another queue, publish to it, declare things,
+use the management API. It prints one line per attempt.
+
+**Not yet covered:** virtual machines still use `guest` and a queue named
+after their IP, so a compromised VM can still reach other queues. That needs
+new VM images (the agent is baked into them); then `guest` can be removed.
 
 ## How it is used
 
@@ -31,8 +64,9 @@ connect from their container IPs, not from localhost).
 - The agents connect to `172.17.0.1:5672` (`rabbit_ip` in
   `src/app/daas/messaging/runner_instance.py`), the backend too
   (`rabbitmq_host` in `src/config/messaging.toml`).
-- Each agent consumes a queue named after its IP (e.g. `172.17.0.6`), the
-  backend sends RPC requests there.
+- Each VM agent consumes a queue named after its IP (e.g. `192.168.223.50`),
+  the backend sends RPC requests there. A container agent consumes the queue
+  of its login.
 - No volume: queues and messages are not kept when the container stops.
   That is fine, all of them are short-lived.
 

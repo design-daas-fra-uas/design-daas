@@ -139,8 +139,17 @@ class FakeContainers:
         self.ip = "172.17.0.9"
 
     async def start_container(
-        self, image, name, cpus, memory_b, privileged=False, ports=None, volumes=None
+        self,
+        image,
+        name,
+        cpus,
+        memory_b,
+        privileged=False,
+        ports=None,
+        volumes=None,
+        env=None,
     ):
+        self.last_env = env
         self.calls.append(
             ("start_container", image, name, cpus, memory_b, privileged, ports, volumes)
         )
@@ -222,6 +231,26 @@ class FakeHypervisor:
         return HypervisorResponse(200), {"data": self.vms}
 
 
+class FakeBroker:
+    """An InstanceBroker that records what it was asked to do."""
+
+    def __init__(self):
+        self.calls: list[tuple] = []
+        self.fail = False
+
+    async def prepare(self, name):
+        self.calls.append(("prepare", name))
+        if self.fail:
+            raise RuntimeError("broker down")
+        return {"DAAS_BROKER_USER": f"user-of-{name}"}
+
+    def bind(self, address, name):
+        self.calls.append(("bind", address, name))
+
+    async def release(self, name, address=""):
+        self.calls.append(("release", name, address))
+
+
 class FakeLimits:
     def __init__(self):
         self.allow = True
@@ -240,6 +269,8 @@ class ObjectWorldTestCase(unittest.IsolatedAsyncioTestCase):
         self.containers = FakeContainers()
         self.hypervisor = FakeHypervisor()
         self.limits = FakeLimits()
+        # a test class that wants broker logins sets `broker_factory = FakeBroker`
+        self.broker = getattr(self, "broker_factory", lambda: None)()
         self.info = SimpleNamespace(
             config=SimpleNamespace(excluded_object_properties=["os_password"])
         )
@@ -254,6 +285,7 @@ class ObjectWorldTestCase(unittest.IsolatedAsyncioTestCase):
                 hypervisor=self.hypervisor,
                 limits=self.limits,
                 info=self.info,
+                broker=self.broker,
             )
         )
         self.system_tasks: list[tuple] = []

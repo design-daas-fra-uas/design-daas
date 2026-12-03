@@ -93,9 +93,11 @@ def create_run_config(
     privileged: bool = False,
     ports: Optional[list[str]] = None,
     volumes: Optional[list[str]] = None,
+    env: Optional[dict[str, str]] = None,
 ) -> dict:
     """The keyword arguments of containers.run"""
     return {
+        "environment": dict(env) if env else {},
         "name": name,
         "image": image,
         "detach": True,

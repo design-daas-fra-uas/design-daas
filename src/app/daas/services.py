@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Awaitable, Callable, Optional, TypeVar
 
 from app.daas.ports.auth_client import AuthClient
+from app.daas.ports.instance_broker import InstanceBroker
 from app.daas.ports.container_runtime import ContainerRuntime
 from app.daas.ports.host_network import HostNetwork
 from app.daas.ports.hypervisor import Hypervisor
@@ -72,6 +73,7 @@ class Services:
         db_manager: Optional["DatabaseManager"] = None,
         settings: Optional[Settings] = None,
         auth: Optional[AuthClient] = None,
+        broker: Optional[InstanceBroker] = None,
     ):
         self._hypervisor = hypervisor
         self._containers = containers
@@ -88,6 +90,7 @@ class Services:
         self._db_manager = db_manager
         self._settings = settings
         self._auth = auth
+        self._broker = broker
 
     @property
     def hypervisor(self) -> Hypervisor:
@@ -153,6 +156,12 @@ class Services:
     def auth(self) -> AuthClient:
         """Asks the auth service about users (is this user an admin?)"""
         return self._need("auth", self._auth)
+
+    @property
+    def broker(self) -> Optional[InstanceBroker]:
+        """The broker logins of the container instances; None when they are switched off
+        (every agent then uses the default login of the broker)"""
+        return self._broker
 
     @property
     def settings(self) -> Settings:

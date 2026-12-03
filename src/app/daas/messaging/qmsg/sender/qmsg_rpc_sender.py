@@ -12,6 +12,7 @@ import logging
 import uuid
 import pika
 
+from app.daas.messaging.qmsg.common.qmsg_login import REPLIES_EXCHANGE
 from app.daas.messaging.qmsg.common.qmsg_model import RpcRequest, RpcResponse
 
 
@@ -63,6 +64,15 @@ class RpcSender:
                 self.callback_queue = self.channel.queue_declare(
                     queue="", exclusive=True
                 ).method.queue
+                # Agents with a login of their own answer through this exchange
+                self.channel.exchange_declare(
+                    exchange=REPLIES_EXCHANGE, exchange_type="direct"
+                )
+                self.channel.queue_bind(
+                    queue=self.callback_queue,
+                    exchange=REPLIES_EXCHANGE,
+                    routing_key=self.callback_queue,
+                )
                 self.channel.basic_consume(
                     queue=self.callback_queue,
                     on_message_callback=self.on_response,
@@ -117,37 +127,39 @@ class RpcSender:
         finally:
             self.close()
 
-    def call(self, queue_name: str, msg: RpcRequest) -> Optional[RpcResponse]:
+    def call(
+        self, target: str, msg: RpcRequest, queue_name: str = ""
+    ) -> Optional[RpcResponse]:
         """
-        Send an RPC request to the specified queue and wait for the answer.
-        Reuses this sender's connection (one sender per thread: pika
-        connections are not thread-safe).
+        Send an RPC request to the agent `target` and wait for the answer. The agent reads the
+        queue `queue_name` (default: named after the target). Reuses this sender's
+        connection (one sender per thread: pika connections are not thread-safe).
         """
         self.corr_id = str(uuid.uuid4())
         self.response = None
         try:
             self.waiting = True
-            if not self.__publish(queue_name, msg):
+            if not self.__publish(queue_name or target, msg):
                 return None
             what = _describe(msg)
             total_s = self.config.wait_time_total_ms // 1000
-            self.__log_info(f"Sent to {queue_name}: {what}")
+            self.__log_info(f"Sent to {target}: {what}")
             started = time.monotonic()
             next_report = 30
             while time.monotonic() - started < total_s:
                 self.connection.process_data_events()
                 if self.waiting is False:
-                    self.__log_answer(queue_name, what, int(time.monotonic() - started))
+                    self.__log_answer(target, what, int(time.monotonic() - started))
                     return self.response
                 time.sleep(self.config.wait_time_ms / 1000)
                 waited = int(time.monotonic() - started)
                 if waited >= next_report:
                     self.__log_info(
-                        f"Waiting for {queue_name}: {what} ({waited} s of {total_s} s)"
+                        f"Waiting for {target}: {what} ({waited} s of {total_s} s)"
                     )
                     next_report += 30
             self.__log_error(
-                f"No answer from {queue_name} after {total_s} s: {what} "
+                f"No answer from {target} after {total_s} s: {what} "
                 "(raise inst_queue.wait_time_total_ms in config/messaging.toml "
                 "if the command needs longer)"
             )

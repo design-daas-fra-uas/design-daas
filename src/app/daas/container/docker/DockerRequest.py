@@ -227,12 +227,21 @@ class DockerRequest(Loggable):
         privileged: bool = False,
         ports=None,
         volumes=None,
+        env=None,
     ) -> CommandResult:
         """Starts a new container; a container of the same name is replaced"""
         if self.docker is None:
             return NO_DOCKER
         run_config = docker_config.create_run_config(
-            image, name, cpus, memory_b, self._data_root, privileged, ports, volumes
+            image,
+            name,
+            cpus,
+            memory_b,
+            self._data_root,
+            privileged,
+            ports,
+            volumes,
+            env,
         )
         async with self._locks[f"container:{name}"]:
             return await self._blocking(self._start_container_sync, run_config)

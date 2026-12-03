@@ -65,6 +65,7 @@ def build_services(backends: Any, runtime: Any = None) -> Services:
         instances=InstanceAccess(messaging) if messaging is not None else None,
         settings=settings,
         auth=getattr(_component(backends, BackendName.AUTH, object), "client", None),
+        broker=getattr(messaging, "broker", None),
     )
 
 

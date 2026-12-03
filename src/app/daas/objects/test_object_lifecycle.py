@@ -9,7 +9,7 @@ from unittest import mock
 
 from app.daas.common.model import RessourceInfo
 from app.daas.objects.object_instance import InstanceObject
-from app.daas.testing.fakes import ObjectWorldTestCase
+from app.daas.testing.fakes import FakeBroker, ObjectWorldTestCase
 from app.plugins.platform.phases.enums import PhasesSystemTask
 
 POSTBOOT = PhasesSystemTask.PHASES_POSTBOOT_ACTIONS.value
@@ -455,3 +455,52 @@ class CloneArgumentCheckTest(LifecycleCase):
         args = {"id": "", "newid": "b", "name": "n"}
         self.assertTrue(await self.container()._phase_clone_check_args(args))
         self.assertFalse(await self.machine()._phase_clone_check_args(args))
+
+
+class ContainerBrokerLoginTest(LifecycleCase):
+    """A container instance gets its own login on the message broker."""
+
+    broker_factory = FakeBroker
+
+    async def test_start_prepares_the_login_gives_it_to_the_container_and_binds_the_address(
+        self,
+    ):
+        obj = self.container()
+        await obj.start(5)
+        tag = "daas.contx11"
+        self.assertEqual(
+            self.containers.last_env, {"DAAS_BROKER_USER": f"user-of-{tag}"}
+        )
+        self.assertEqual(
+            [c for c in self.broker.calls if c[0] != "release"],
+            [("prepare", tag), ("bind", "172.17.0.9", tag)],
+        )
+
+    async def test_the_container_is_not_started_when_the_broker_cannot_give_a_login(
+        self,
+    ):
+        self.broker.fail = True
+        obj = self.container()
+        self.assertIsNone(await obj.start(5))
+        self.assertEqual(
+            [c for c in self.containers.calls if c[0] == "start_container"], []
+        )
+
+    async def test_a_container_that_does_not_start_gives_its_login_back(self):
+        self.containers.start_code = 1
+        await self.container().start(5)
+        self.assertIn(("release", "daas.contx11", ""), self.broker.calls)
+
+    async def test_stop_removes_the_login(self):
+        obj = self.container()
+        inst = await self.running_instance(
+            obj, host="172.17.0.9", container="daas.contx11"
+        )
+        await obj.stop(inst, True)
+        self.assertIn(("release", "daas.contx11", "172.17.0.9"), self.broker.calls)
+
+
+class ContainerWithoutBrokerLoginTest(LifecycleCase):
+    async def test_without_a_broker_the_container_gets_no_login(self):
+        await self.container().start(5)
+        self.assertIsNone(self.containers.last_env)

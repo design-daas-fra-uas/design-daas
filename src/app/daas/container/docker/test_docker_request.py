@@ -177,6 +177,7 @@ class BehaviourTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             config,
             {
+                "environment": {},
                 "name": "c1",
                 "image": "app:latest",
                 "detach": True,
@@ -191,6 +192,14 @@ class BehaviourTest(unittest.IsolatedAsyncioTestCase):
                 "mem_limit": "512.0m",
             },
         )
+
+    async def test_start_gives_the_container_its_environment(self):
+        fake = FakeDocker()
+        await make_request(fake).start_container(
+            "app:latest", "c1", 1, 1024**3, env={"DAAS_BROKER_USER": "inst-1"}
+        )
+        config = [e[1] for e in fake.events if e[0] == "run"][0]
+        self.assertEqual(config["environment"], {"DAAS_BROKER_USER": "inst-1"})
 
     async def test_start_replaces_a_running_container_of_the_same_name(self):
         fake = FakeDocker()
