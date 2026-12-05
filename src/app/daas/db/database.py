@@ -55,12 +55,6 @@ class Database(
         logger = logging.getLogger(LogTarget.DB.value)
         registry = SampleRegistry(cfg=cfg)
 
-        limitlist = registry.create_demo_limits()
-        for testlimit in limitlist:
-            if not await self.get_limit(testlimit.id_owner):
-                logger.info("Import limit      : (%s)", testlimit.id_owner)
-                await self.create_limit(testlimit)
-
         filelist = registry.create_demo_files()
         for testfile in filelist:
             if not await self.get_file(testfile.id):

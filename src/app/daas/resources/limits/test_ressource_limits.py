@@ -61,33 +61,22 @@ class DerivedLimitsTest(unittest.TestCase):
             (limit.vm_max, limit.container_max, limit.obj_max), (-1, -1, -1)
         )
 
-    def test_a_user_gets_a_share_of_the_server(self):
-        limit = default_user_limit(HOST, RessourceLimitsConfig())
-        self.assertEqual((limit.vm_max, limit.container_max, limit.obj_max), (2, 5, 10))
-        self.assertEqual(limit.cpu_max, 4)
-        self.assertEqual(limit.mem_max, 8 * GIB)
-        self.assertEqual(limit.dsk_max, 100 * GIB)
-
-    def test_a_user_on_a_small_host_still_fits_one_demo_desktop(self):
-        host = SimpleNamespace(
-            max_cpus=16, max_memory=15_525_384_192, max_disk_space_data=900 * GIB
+    def test_a_user_gets_the_fixed_defaults(self):
+        limit = default_user_limit(RessourceLimitsConfig())
+        self.assertEqual((limit.vm_max, limit.container_max, limit.obj_max), (1, 1, 2))
+        self.assertEqual(
+            (limit.cpu_max, limit.mem_max, limit.dsk_max), (2, 2 * GIB, 10 * GIB)
         )
-        limit = default_user_limit(host, RessourceLimitsConfig())
-        self.assertGreaterEqual(limit.mem_max, 4 * GIB)
-
-    def test_a_small_server_still_gives_a_user_two_cpus(self):
-        small = SimpleNamespace(max_cpus=4, max_memory=8 * GIB, max_disk_space_data=GIB)
-        self.assertEqual(default_user_limit(small, RessourceLimitsConfig()).cpu_max, 2)
 
     def test_a_value_in_the_config_wins(self):
-        cfg = RessourceLimitsConfig(sys_cpu_max=8, flb_max_vms=1, flb_mem_max=-1)
+        cfg = RessourceLimitsConfig(sys_cpu_max=8, flb_max_vms=3, flb_mem_max=-1)
         self.assertEqual(system_limit(HOST, cfg).cpu_max, 8)
-        user = default_user_limit(HOST, cfg)
-        self.assertEqual((user.vm_max, user.mem_max), (1, -1))
+        user = default_user_limit(cfg)
+        self.assertEqual((user.vm_max, user.mem_max), (3, -1))
 
-    def test_without_host_numbers_nothing_is_limited(self):
+    def test_without_host_numbers_the_user_defaults_still_apply(self):
         self.assertEqual(system_limit(None, RessourceLimitsConfig()).cpu_max, -1)
-        self.assertEqual(default_user_limit(None, RessourceLimitsConfig()).mem_max, -1)
+        self.assertEqual(default_user_limit(RessourceLimitsConfig()).mem_max, 2 * GIB)
 
 
 class UserLimitTest(unittest.IsolatedAsyncioTestCase):
@@ -101,10 +90,16 @@ class UserLimitTest(unittest.IsolatedAsyncioTestCase):
         await limits.initialize()
         return limits
 
-    async def test_an_own_entry_is_used_first_even_for_an_admin(self):
+    async def test_an_own_entry_beats_the_default(self):
+        mine = RessourceInfo(7, 1, 1, 1, 1, 1, 1)
+        limits = await self.make(own={7: mine})
+        self.assertEqual(await limits.get_user_limit_with_source(7), (mine, "user"))
+
+    async def test_an_admin_has_no_limit_even_with_an_own_entry(self):
         mine = RessourceInfo(7, 1, 1, 1, 1, 1, 1)
         limits = await self.make(own={7: mine}, admins={7})
-        self.assertEqual(await limits.get_user_limit_with_source(7), (mine, "user"))
+        limit, source = await limits.get_user_limit_with_source(7)
+        self.assertEqual((source, limit.obj_max, limit.mem_max), ("admin", -1, -1))
 
     async def test_an_admin_without_an_entry_has_no_limit(self):
         limits = await self.make(admins={1})
@@ -119,7 +114,7 @@ class UserLimitTest(unittest.IsolatedAsyncioTestCase):
         limits = await self.make(admins={1})
         limit, source = await limits.get_user_limit_with_source(7)
         self.assertEqual(source, "fallback")
-        self.assertEqual(limit.cpu_max, 4)
+        self.assertEqual(limit.cpu_max, 2)
 
     async def test_an_unreachable_auth_service_means_a_normal_user(self):
         limits = await self.make()

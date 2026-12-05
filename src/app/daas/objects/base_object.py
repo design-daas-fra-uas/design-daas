@@ -48,25 +48,24 @@ class DaasBaseObject(DaasObject):
     async def baseimage_status(self) -> QwebResult:
         return ok(await self.status())
 
-    async def verify_demand(self, userid: int) -> bool:
-        """True when the user's limits allow starting this object"""
+    async def verify_demand(self, userid: int, new_object: bool = False) -> bool:
+        """True when the user's limits allow starting (or creating) this object"""
 
-        # A running object is already part of the user's usage: restarting it
+        # An object the user already runs is part of their usage: restarting it
         # or switching it to an environment needs nothing on top
-        if await self._get_db_instance() is not None:
+        running = await self._get_db_instance()
+        if running is not None and running.id_owner == userid:
             return True
         limits = get_services().limits
-        demand_vm = 0
-        demand_cnt = 0
-        if self.is_machine():
-            demand_vm = 1
-        else:
-            demand_cnt = 1
+        # Only a new object adds to the counts: an existing one is counted already
+        added = 1 if new_object else 0
+        demand_vm = added if self.is_machine() else 0
+        demand_cnt = 0 if self.is_machine() else added
         info = RessourceInfo(
             userid,
             demand_vm,
             demand_cnt,
-            1,
+            added,
             self.hw_cpus,
             self.hw_memory,
             self.hw_disksize,

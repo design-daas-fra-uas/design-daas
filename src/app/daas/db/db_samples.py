@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from app.daas.common.model import File, RessourceInfo
+from app.daas.common.model import File
 from app.daas.objects.object_application import ApplicationObject
 from app.daas.objects.object_machine import MachineObject
 from app.daas.objects.object_container import ContainerObject
@@ -27,20 +27,6 @@ class SampleRegistry:
 
     def __init__(self, cfg: SampleRegistryConfig):
         self.config = cfg
-
-    def create_demo_limits(self):
-        owner = self.config.default_owner
-        return [
-            RessourceInfo(
-                id_owner=owner,
-                vm_max=-1,
-                container_max=-1,
-                obj_max=-1,
-                cpu_max=12,
-                mem_max=12 * 1024**3,
-                dsk_max=256 * 1024**3,
-            )
-        ]
 
     def create_demo_objects(self) -> list:
         """Create demo objects"""

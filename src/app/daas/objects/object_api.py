@@ -19,7 +19,7 @@ class ObjectApiMixin:
 
     async def baseimage_create(self, args: dict) -> QwebResult:
         """Creates the base image when the owner's limits allow it"""
-        if not await self.verify_demand(args["id_owner"]):
+        if not await self.verify_demand(args["id_owner"], new_object=True):
             return bad_request(LIMIT_REACHED)
         code, str_out, str_err = await self.create(args)
         status = 200 if code == 0 else 400
@@ -27,7 +27,7 @@ class ObjectApiMixin:
 
     async def baseimage_clone(self, oldid: str, args: dict) -> QwebResult:
         """Clones oldid into this object when the owner's limits allow it"""
-        if not await self.verify_demand(args["id_owner"]):
+        if not await self.verify_demand(args["id_owner"], new_object=True):
             return bad_request(LIMIT_REACHED)
         code, str_out, str_err = await self.clone(oldid, args)
         status = 200 if code == 0 else 400

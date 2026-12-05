@@ -47,9 +47,9 @@ class VerifyDemandTest(LifecycleCase):
         self.assertTrue(await obj.verify_demand(5))
         self.assertEqual(self.limits.asked, [])
 
-    async def test_a_container_asks_for_one_container_with_its_hardware(self):
+    async def test_a_new_container_asks_for_one_container_with_its_hardware(self):
         obj = self.container()
-        self.assertTrue(await obj.verify_demand(5))
+        self.assertTrue(await obj.verify_demand(5, new_object=True))
         user, info = self.limits.asked[0]
         self.assertEqual(user, 5)
         # (owner, vms, containers, objects, cpus, memory, disk)
@@ -57,9 +57,23 @@ class VerifyDemandTest(LifecycleCase):
             info, RessourceInfo(5, 0, 1, 1, obj.hw_cpus, obj.hw_memory, obj.hw_disksize)
         )
 
-    async def test_a_machine_asks_for_one_vm(self):
-        obj = self.machine()
+    async def test_starting_an_existing_object_adds_only_its_hardware(self):
+        obj = self.container()
         await obj.verify_demand(5)
+        _, info = self.limits.asked[0]
+        self.assertEqual(
+            info, RessourceInfo(5, 0, 0, 0, obj.hw_cpus, obj.hw_memory, obj.hw_disksize)
+        )
+
+    async def test_an_instance_of_another_user_does_not_skip_the_check(self):
+        obj = self.container()
+        await self.running_instance(obj)
+        self.limits.allow = False
+        self.assertFalse(await obj.verify_demand(6))
+
+    async def test_a_new_machine_asks_for_one_vm(self):
+        obj = self.machine()
+        await obj.verify_demand(5, new_object=True)
         _, info = self.limits.asked[0]
         self.assertEqual((info.vm_max, info.container_max, info.obj_max), (1, 0, 1))
 

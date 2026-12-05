@@ -5,6 +5,7 @@ Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **User limits are fixed and enforced.** A user without an own limit may have 1 VM, 1 container, 2 objects, 2 CPUs, 2 GiB memory and 10 GiB disk (`[limits] flb_*` still overrides). Admins are always unlimited, even with an own entry. Starting an existing object no longer counts it a second time, and an instance run by someone else no longer skips the check. The sample limit of owner 0 is no longer inserted at start (it showed up as "Deleted account #0"); delete an existing row once on the Limitation page.
 - **Memory units fixed.** All sizes the app stores and compares are bytes (`app/daas/common/units.py` names the conversions at the edges: the container API takes KiB, the VM API takes MiB, Docker takes bytes, Proxmox takes MiB).
   - Containers were started with a memory cap 1024 times too large (4 GiB asked, 4 TiB given, so no desktop had a real limit). They now get the size of their object: the demo desktops `contx11` and `contwine` are capped at 4 GiB.
   - A container made from an app has 2 GiB of memory (the default was 2 MiB in KiB, hidden by the same factor).

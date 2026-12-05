@@ -3,6 +3,7 @@
 from dataclasses import dataclass, fields
 from typing import Optional
 from app.daas.common.model import RessourceInfo
+from app.daas.common.units import GIB
 from app.daas.db.database import Database
 from app.daas.resources.info.hostinfo import Hostinfo
 from app.daas.resources.info.objectinfo import Objectinfo
@@ -11,23 +12,20 @@ from app.kernel.logging import LogTarget, Loggable
 
 UNLIMITED = -1
 
-# What a user may use when nobody set a limit for them: a share of the server
-USER_MAX_VMS = 2
-USER_MAX_IMAGES = 5
-USER_MAX_OBJECTS = 10
-USER_CPU_DIVISOR = 4  # a quarter of the CPUs (at least 2)
-USER_MEMORY_DIVISOR = (
-    2  # half of the memory: one 4 GiB demo desktop must fit on a small host
-)
-USER_DISK_DIVISOR = 10  # a tenth of the disk
+# What a user may use when nobody set a limit for them
+USER_MAX_VMS = 1
+USER_MAX_IMAGES = 1
+USER_MAX_OBJECTS = 2
+USER_MAX_CPUS = 2
+USER_MAX_MEMORY = 2 * GIB
+USER_MAX_DISK = 10 * GIB
 
 
 @dataclass
 class RessourceLimitsConfig:
-    """Overrides of the limits. A value that is not set comes from the server:
-    the system limit is what the server has, a user without an own limit gets a
-    share of it, an admin has no limit of their own. -1 means no limit.
-    Memory and disk are in bytes."""
+    """Overrides of the limits. A system value that is not set is what the server
+    has; a user without an own limit gets the fixed defaults above; an admin has
+    no limit of their own. -1 means no limit. Memory and disk are in bytes."""
 
     sys_max_vms: Optional[int] = None
     sys_max_img: Optional[int] = None
@@ -66,21 +64,16 @@ def system_limit(host, cfg: RessourceLimitsConfig) -> RessourceInfo:
     )
 
 
-def default_user_limit(host, cfg: RessourceLimitsConfig) -> RessourceInfo:
-    """What a user without an own limit may use: a share of the server"""
-    cpus, memory, disk = _host_values(host)
-    share = lambda total, divisor: total if total == UNLIMITED else total // divisor
+def default_user_limit(cfg: RessourceLimitsConfig) -> RessourceInfo:
+    """What a user without an own limit may use"""
     return RessourceInfo(
         -1,
         _pick(cfg.flb_max_vms, USER_MAX_VMS),
         _pick(cfg.flb_max_img, USER_MAX_IMAGES),
         _pick(cfg.flb_max_obj, USER_MAX_OBJECTS),
-        _pick(
-            cfg.flb_cpu_max,
-            cpus if cpus == UNLIMITED else max(2, cpus // USER_CPU_DIVISOR),
-        ),
-        _pick(cfg.flb_mem_max, share(memory, USER_MEMORY_DIVISOR)),
-        _pick(cfg.flb_dsk_max, share(disk, USER_DISK_DIVISOR)),
+        _pick(cfg.flb_cpu_max, USER_MAX_CPUS),
+        _pick(cfg.flb_mem_max, USER_MAX_MEMORY),
+        _pick(cfg.flb_dsk_max, USER_MAX_DISK),
     )
 
 
@@ -113,7 +106,7 @@ class RessourceLimits(Loggable):
         host = await self.hosttool.read_host_ressources()
         if host is None:
             self._log_warn("Server resources not available: no system limit")
-        self.limit_fallback = default_user_limit(host, self.config)
+        self.limit_fallback = default_user_limit(self.config)
         self.limit_system = system_limit(host, self.config)
         self.overcommitted = await self.__exceeds_host(host)
         self.initialized = True
@@ -138,7 +131,7 @@ class RessourceLimits(Loggable):
         return not await self.__verify_limits(self.limit_system, server)
 
     async def get_user_limit(self, userid: int) -> Optional[RessourceInfo]:
-        """The limit of a user: their own entry, else none for an admin, else the default"""
+        """The limit of a user: none for an admin, else their own entry, else the default"""
         limit, _ = await self.get_user_limit_with_source(userid)
         return limit
 
@@ -146,12 +139,12 @@ class RessourceLimits(Loggable):
         self, userid: int
     ) -> tuple[Optional[RessourceInfo], str]:
         """The limit of a user and where it comes from: "user", "admin" or "fallback" (the default)"""
+        if await self.__is_admin(userid):
+            return RessourceInfo(userid, *([UNLIMITED] * 6)), "admin"
         limit = await self.dbase.get_limit(userid)
         if limit is not None:
             self._log_info(f"Userlimit found for {userid}")
             return limit, "user"
-        if await self.__is_admin(userid):
-            return RessourceInfo(userid, *([UNLIMITED] * 6)), "admin"
         self._log_info(f"No own limit for {userid}: using the default")
         return self.limit_fallback, "fallback"
 
