@@ -26,6 +26,8 @@ from app.daas.ports.container_runtime import (
     ContainerInfo,
     ContainerState,
     ImageInfo,
+    PruneResult,
+    UnusedImage,
 )
 from app.kernel.logging import LogTarget, Loggable
 from app.daas.services import get_services
@@ -187,6 +189,32 @@ class DockerRequest(Loggable):
         for image in self.docker.images.list():
             result.extend(docker_mapping.image_infos(image))
         return result
+
+    async def unused_images(self) -> list[UnusedImage]:
+        """The images a cleanup would remove: without a tag and not used by a container"""
+        if self.docker is None:
+            return []
+        return await self._blocking(self._unused_images_sync)
+
+    def _unused_images_sync(self) -> list[UnusedImage]:
+        used = {c.attrs.get("Image") for c in self.docker.containers.list(all=True)}
+        return [
+            UnusedImage(i.id, i.attrs.get("Size", 0), i.attrs.get("Created", ""))
+            for i in self.docker.images.list(filters={"dangling": True})
+            if i.id not in used
+        ]
+
+    async def prune_unused_images(self) -> PruneResult:
+        """Removes the images without a tag that no container uses; tagged ones stay"""
+        if self.docker is None:
+            return PruneResult(0, 0)
+        async with self._locks["image-prune"]:
+            return await self._blocking(self._prune_sync)
+
+    def _prune_sync(self) -> PruneResult:
+        answer = self.docker.images.prune(filters={"dangling": True})
+        deleted = [e for e in answer.get("ImagesDeleted") or [] if "Deleted" in e]
+        return PruneResult(len(deleted), answer.get("SpaceReclaimed", 0))
 
     async def delete_image(self, tag: str = "") -> CommandResult:
         """Deletes an image"""

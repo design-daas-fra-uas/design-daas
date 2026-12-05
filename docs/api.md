@@ -323,6 +323,20 @@ Returns container logs
 - Required: `id`
 - Response: `application/json`
 
+### `POST /container/image_unused`
+
+Lists the images a cleanup would remove (admins only)
+
+- Access: admin
+- Response: `application/json`
+
+### `POST /container/image_prune`
+
+Removes untagged images that no container uses (admins only)
+
+- Access: admin
+- Response: `application/json`
+
 ## inst
 
 ### `POST /inst/vminvoke_app`

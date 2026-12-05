@@ -16,6 +16,23 @@ class ImageInfo:
 
 
 @dataclass
+class UnusedImage:
+    """An image without a tag that no container uses"""
+
+    id: str
+    size: int
+    created: str
+
+
+@dataclass
+class PruneResult:
+    """What a cleanup of unused images removed"""
+
+    removed: int
+    freed: int
+
+
+@dataclass
 class ContainerInfo:
     """A running container, optionally with its resource statistics"""
 
@@ -51,6 +68,14 @@ class ContainerRuntime(Protocol):
 
     async def list_images(self, detailed: bool = False) -> list[ImageInfo]:
         """All images"""
+
+    async def unused_images(self) -> list[UnusedImage]:
+        """The images a cleanup would remove: without a tag and not used by a container"""
+        ...
+
+    async def prune_unused_images(self) -> PruneResult:
+        """Removes the images without a tag that no container uses; tagged ones stay"""
+        ...
 
     async def delete_image(self, tag: str = "") -> CommandResult:
         """Delete an image"""

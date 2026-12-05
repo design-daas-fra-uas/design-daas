@@ -35,6 +35,8 @@ class ContainerTask(Enum):
     CONT_IMAGE_CREATE = "CONT_IMAGE_CREATE"
     CONT_IMAGE_CREATE_ROOT = "CONT_IMAGE_CREATE_ROOT"
     CONT_IMAGE_CLONE = "CONT_IMAGE_CLONE"
+    CONT_IMAGE_UNUSED = "CONT_IMAGE_UNUSED"
+    CONT_IMAGE_PRUNE = "CONT_IMAGE_PRUNE"
 
 
 @logged_task
@@ -175,3 +177,16 @@ async def daemon_info(args: TaskArgs) -> QwebResult:
     api = get_services().containers
     data = await api.daemon_info()
     return ok(data)
+
+
+@logged_task
+async def image_unused(args: TaskArgs) -> QwebResult:
+    """The images a cleanup would remove"""
+    images = await get_services().containers.unused_images()
+    return ok([asdict(x) for x in images])
+
+
+@logged_task
+async def image_prune(args: TaskArgs) -> QwebResult:
+    """Removes the unused images"""
+    return ok(asdict(await get_services().containers.prune_unused_images()))

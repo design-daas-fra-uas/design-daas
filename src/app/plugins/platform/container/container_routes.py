@@ -168,6 +168,24 @@ infos = [
         backends=backends,
         objects=[LayerObject("entity", DBObject.OBJ.value, LayerName.DB.value)],
     ),
+    api_route(
+        endpoint_id=70012,
+        name="docker_image_unused",
+        description="Lists the images a cleanup would remove (admins only)",
+        url="/container/image_unused",
+        admin_only=True,
+        processor_task=ContainerTask.CONT_IMAGE_UNUSED.value,
+        backends=backends,
+    ),
+    api_route(
+        endpoint_id=70013,
+        name="docker_image_prune",
+        description="Removes untagged images that no container uses (admins only)",
+        url="/container/image_prune",
+        admin_only=True,
+        processor_task=ContainerTask.CONT_IMAGE_PRUNE.value,
+        backends=backends,
+    ),
 ]
 
 

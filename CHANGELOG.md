@@ -5,6 +5,7 @@ Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Cleanup of unused images (admins).** `/container/image_unused` lists images without a tag that no container uses, `/container/image_prune` removes them; the Images tab of the Docker page shows the list and asks first. Tagged images are never touched.
 - **Docker page: row actions and confirmations.** `/container/container_list` names the instance of each desktop container; the running list has Stop and Logs buttons, and deleting an image or stopping a container asks first.
 - **Standard permission groups.** `tools/permission_groups.py` creates endpoint groups such as "Manage containers" and "Manage VMs" in the auth service. It creates no rules.
 - **Creating an object checks its real size.** The limit check of `baseimage_create` saw a container's KiB and a virtual machine's MiB and GiB as bytes, so any memory or disk passed. A start refused by a limit now answers "Resource limit reached" instead of "No instance".

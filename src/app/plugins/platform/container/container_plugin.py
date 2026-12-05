@@ -21,6 +21,8 @@ from app.plugins.platform.container.container_tasks import (
     image_delete,
     image_inspect,
     image_list,
+    image_prune,
+    image_unused,
 )
 from app.qweb.common.config import config_from_section
 from app.qweb.service.service_plugin import LoadOrder, PluginBase
@@ -56,6 +58,8 @@ class ContainerPlugin(PluginBase):
             (ContainerTask.CONT_IMAGE_CREATE.value, image_create),
             (ContainerTask.CONT_IMAGE_CREATE_ROOT.value, image_create_root),
             (ContainerTask.CONT_IMAGE_CLONE.value, image_clone),
+            (ContainerTask.CONT_IMAGE_UNUSED.value, image_unused),
+            (ContainerTask.CONT_IMAGE_PRUNE.value, image_prune),
         ]
         self.handlers = [handler]
         super().__init__(
