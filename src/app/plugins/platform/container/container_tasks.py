@@ -129,13 +129,23 @@ async def container_stop(args: TaskArgs) -> QwebResult:
 
 @logged_task
 async def container_list(args: TaskArgs) -> QwebResult:
-    """Lists containers"""
+    """Lists containers; one that runs a desktop also names its instance"""
     # TODO: Add detailed sorting for users and daas objects
     api = get_services().containers
     reqargs = args.req.request_context.request_args.copy()
     detailed = reqargs.get("detailed", "") != ""
     infolist = await api.list_containers(detailed)
+    dbase = await get_services().database()
+    desktops = {i.container: i for i in await dbase.all_instances() if i.container}
     dictlist = [asdict(x) for x in infolist]
+    for entry in dictlist:
+        inst = desktops.get(entry["name"])
+        if inst is not None:
+            entry["instance"] = {
+                "id": inst.id,
+                "id_object": inst.app.id,
+                "environment": inst.env.name if inst.env is not None else "",
+            }
     return ok(dictlist)
 
 
