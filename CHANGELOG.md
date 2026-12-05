@@ -5,6 +5,7 @@ Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Cleanup estimate corrected.** The preview counts only space no other image shares (it added up full sizes: 19.1 GiB shown, 1.2 GiB freed), and the result counts images, not the hidden layers.
 - **Cleanup of unused images (admins).** `/container/image_unused` lists images without a tag that no container uses, `/container/image_prune` removes them; the Images tab of the Docker page shows the list and asks first. Tagged images are never touched.
 - **Docker page: row actions and confirmations.** `/container/container_list` names the instance of each desktop container; the running list has Stop and Logs buttons, and deleting an image or stopping a container asks first.
 - **Standard permission groups.** `tools/permission_groups.py` creates endpoint groups such as "Manage containers" and "Manage VMs" in the auth service. It creates no rules.

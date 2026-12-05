@@ -20,7 +20,7 @@ class UnusedImage:
     """An image without a tag that no container uses"""
 
     id: str
-    size: int
+    size: int  # bytes no other image shares
     created: str
 
 

@@ -35,6 +35,13 @@ from app.daas.services import get_services
 NO_DOCKER = CommandResult(1, "", "No docker env")
 
 
+def _own_size(usage: Optional[dict]) -> int:
+    """The bytes of an image that no other image shares (`docker system df`), 0 when unknown"""
+    if usage is None or usage.get("SharedSize", -1) < 0:
+        return 0
+    return max(0, usage.get("Size", 0) - usage["SharedSize"])
+
+
 @dataclass
 class DockerServicesConfig:
     """The service containers of container.toml"""
@@ -197,12 +204,17 @@ class DockerRequest(Loggable):
         return await self._blocking(self._unused_images_sync)
 
     def _unused_images_sync(self) -> list[UnusedImage]:
-        used = {c.attrs.get("Image") for c in self.docker.containers.list(all=True)}
+        usage = {e["Id"]: e for e in self.docker.df().get("Images") or []}
         return [
-            UnusedImage(i.id, i.attrs.get("Size", 0), i.attrs.get("Created", ""))
-            for i in self.docker.images.list(filters={"dangling": True})
-            if i.id not in used
+            UnusedImage(i.id, _own_size(usage.get(i.id)), i.attrs.get("Created", ""))
+            for i in self._dangling()
         ]
+
+    def _dangling(self) -> list:
+        """The images without a tag that no container uses"""
+        used = {c.attrs.get("Image") for c in self.docker.containers.list(all=True)}
+        images = self.docker.images.list(filters={"dangling": True})
+        return [i for i in images if i.id not in used]
 
     async def prune_unused_images(self) -> PruneResult:
         """Removes the images without a tag that no container uses; tagged ones stay"""
@@ -212,9 +224,11 @@ class DockerRequest(Loggable):
             return await self._blocking(self._prune_sync)
 
     def _prune_sync(self) -> PruneResult:
+        before = {i.id for i in self._dangling()}
         answer = self.docker.images.prune(filters={"dangling": True})
-        deleted = [e for e in answer.get("ImagesDeleted") or [] if "Deleted" in e]
-        return PruneResult(len(deleted), answer.get("SpaceReclaimed", 0))
+        deleted = {e.get("Deleted") for e in answer.get("ImagesDeleted") or []}
+        # Docker also lists the hidden layers it removed: count the images only
+        return PruneResult(len(before & deleted), answer.get("SpaceReclaimed", 0))
 
     async def delete_image(self, tag: str = "") -> CommandResult:
         """Deletes an image"""
