@@ -22,14 +22,30 @@ class Database:
     async def all_instances(self):
         app = SimpleNamespace(id="contx11")
         return [
-            SimpleNamespace(id="i1", container="daas.contx11", app=app, env=None),
+            SimpleNamespace(
+                id="i1",
+                container="daas.contx11",
+                app=app,
+                env=None,
+                id_owner=1,
+                created_at="2026-12-05 10:00:00",
+            ),
             SimpleNamespace(
                 id="i2",
                 container="daas.contx11.demo",
                 app=app,
                 env=SimpleNamespace(name="demo"),
+                id_owner=7,
+                created_at="2026-12-05 11:00:00",
             ),
-            SimpleNamespace(id="vm", container="", app=app, env=None),
+            SimpleNamespace(
+                id="vm",
+                container="",
+                app=app,
+                env=None,
+                id_owner=1,
+                created_at="2026-12-05 10:00:00",
+            ),
         ]
 
 
@@ -48,7 +64,13 @@ class ContainerListTest(unittest.IsolatedAsyncioTestCase):
         found = {e["name"]: e.get("instance") for e in result.response_data}
         self.assertEqual(
             found["daas.contx11"],
-            {"id": "i1", "id_object": "contx11", "environment": ""},
+            {
+                "id": "i1",
+                "id_object": "contx11",
+                "environment": "",
+                "id_owner": 1,
+                "started": "2026-12-05 10:00:00",
+            },
         )
         self.assertEqual(found["daas.contx11.demo"]["environment"], "demo")
         self.assertIsNone(found["daas-auth"])

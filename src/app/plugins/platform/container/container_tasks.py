@@ -17,6 +17,7 @@ from app.daas.common.ctx import (
     logged_task,
 )
 from app.kernel.results import bad_request, ok
+from app.daas.objects.base_object import LIMIT_REACHED
 from app.daas.services import get_services
 
 
@@ -109,22 +110,37 @@ async def image_list(args: TaskArgs) -> QwebResult:
 
 @logged_task
 async def container_start(args: TaskArgs) -> QwebResult:
-    """Starts specified image as container"""
+    """Starts a container object: its base image, or the environment named in id_env"""
     entity = get_request_object(args.ctx, "entity", ContainerObject)
-    reqargs = args.req.request_context.request_args
+    reqargs = args.req.request_context.request_args.copy()
+    userid = args.user.id_user
+    reqargs["id_owner"] = userid
     connect = reqargs.get("connect", "") != ""
-    inst = await entity.start(args.user.id_user, connect, "run-debug")
+    name = str(reqargs.get("id_env", "")).strip()
+    if name:
+        dbase = await get_services().database()
+        env = await dbase.get_environment_by_name(entity.id, name)
+        if env is None:
+            return bad_request(f"{entity.id} has no environment '{name}'")
+        inst = await entity.environment_start(
+            env, userid, connect, "run-debug", reqargs
+        )
+    else:
+        inst = await entity.start(userid, connect, "run-debug")
     if inst is not None:
         return await create_response_url_start(connect, inst.id)
+    if not await entity.verify_demand(userid):
+        return bad_request(LIMIT_REACHED)
     return bad_request("No instance")
 
 
 @logged_task
 async def container_stop(args: TaskArgs) -> QwebResult:
-    """Stops specified image as container"""
+    """Stops the desktop of an instance; with `kill` its process is killed at once"""
     entity = get_request_object(args.ctx, "entity", InstanceObject)
     if isinstance(entity.app, ContainerObject):
-        stopped = await entity.app.stop(entity, True)
+        kill = args.req.request_context.request_args.get("kill", "") != ""
+        stopped = await entity.app.stop(entity, kill)
         return await create_response_url_stop(stopped)
     return bad_request("Invalid instance type")
 
@@ -147,6 +163,8 @@ async def container_list(args: TaskArgs) -> QwebResult:
                 "id": inst.id,
                 "id_object": inst.app.id,
                 "environment": inst.env.name if inst.env is not None else "",
+                "id_owner": inst.id_owner,
+                "started": str(inst.created_at),
             }
     return ok(dictlist)
 

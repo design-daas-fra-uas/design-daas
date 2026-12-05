@@ -269,7 +269,7 @@ Starts container
 
 - Access: login
 - Required: `id`
-- Optional: `connect`
+- Optional: `connect`, `id_env`
 - Response: `application/json`
 
 ### `POST /container/container_stop`
@@ -278,6 +278,7 @@ Stops container
 
 - Access: login
 - Required: `id_instance`
+- Optional: `kill`
 - Response: `application/json`
 
 ### `POST /container/image_create`
