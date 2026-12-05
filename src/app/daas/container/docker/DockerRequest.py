@@ -180,9 +180,13 @@ class DockerRequest(Loggable):
             if image is None:
                 return CommandResult(2, "", "Image was not created")
             str_out = docker_mapping.read_build_log(build_log)
+        except docker.errors.BuildError as exe:
+            self._log_error("Exception on image build:", 3, exe)
+            log = docker_mapping.read_build_log(iter(exe.build_log))
+            return CommandResult(3, log, f"\nBuild failed: {exe.msg}")
         except Exception as exe:  # pylint: disable=broad-exception-caught
             self._log_error("Exception on image build:", 3, exe)
-            return CommandResult(3, "", "Error on build")
+            return CommandResult(3, "", f"Error on build: {exe}")
         return CommandResult(0, str_out, "")
 
     async def list_images(self, detailed: bool = False) -> list[ImageInfo]:

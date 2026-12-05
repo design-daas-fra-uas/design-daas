@@ -20,6 +20,8 @@ def read_build_log(build_log: Iterator) -> str:
 
         if "stream" in log_entry:
             lines.append(log_entry["stream"])
+        if "error" in log_entry:
+            lines.append(log_entry["error"])
     return "\n".join(lines)
 
 

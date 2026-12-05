@@ -110,9 +110,10 @@ class ContainerObject(
             if await self._phase_new_consume_args(args):
                 if await self._check_resource_limit():
                     if await self._phase_new_create_files(args):
-                        if await self._init_object_after_creation():
+                        error = await self._init_object_after_creation()
+                        if not error:
                             return 0, "", ""
-                        return 1, "", "Error during object preparation"
+                        return 1, "", error
                     return 2, "", "Local container files not created"
                 return 3, "", "Insufficient ressource limits"
             return 4, "", "Error on argument consumption"
@@ -125,9 +126,10 @@ class ContainerObject(
                 if await self._phase_clone_consume_args(old, args):
                     if await self._check_resource_limit():
                         if await self._phase_clone_create_files(old):
-                            if await self._init_object_after_creation():
+                            error = await self._init_object_after_creation()
+                            if not error:
                                 return 0, "", ""
-                            return 1, "", "Error during object preparation"
+                            return 1, "", error
                         return 2, "", "Local container files not created"
                     return 3, "", "Insufficient ressource limits"
                 return 4, "", "Error on argument consumption"
@@ -161,17 +163,20 @@ class ContainerObject(
         self.id_docker = await self.get_container_tag()
         return True
 
-    async def _init_object_after_creation(self, keep_connections: bool = False) -> bool:
+    async def _init_object_after_creation(self, keep_connections: bool = False) -> str:
+        """Builds the image and stores the object; the reason when that failed, else """ ""
 
         dbase = await get_services().database()
         if await self.start_prepare(keep_connections) is False:
             self._log_error("start_prepare was not successful")
         api = get_services().containers
-        code, _, _ = await api.build_image(self.os_installer, self.id_docker)
-        if code == 0:
-            return await dbase.create_daas_object(self)
-        self._log_error("create container object was not successful")
-        return True
+        code, _, error = await api.build_image(self.os_installer, self.id_docker)
+        if code != 0:
+            self._log_error(f"Image of {self.id} not built: {error}")
+            return f"The object was not created, its image failed: {error.strip()}"
+        if not await dbase.create_daas_object(self):
+            return "The object was not saved"
+        return ""
 
     async def _phase_clone_create_files(self, old: DaasObject) -> bool:
         api = get_services().files

@@ -5,6 +5,7 @@ Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Image forms fixed.** A create or clone whose image cannot be built now fails with the reason (it reported success and saved nothing); a failed build returns its log. On the Docker page the log of a failed build is shown, Image delete says that the object stays, Image inspect shows a summary before the full data, and object lists show the name first.
 - **Container logs take the instance.** `/container/container_logs` expects `id_instance` instead of the object `id`, so the log of an environment can be read too. The form picks one of the running desktops.
 - **Manage containers forms fixed.** The Environment field of Container start is used (it was ignored), "Kill process" decides how a desktop is stopped (it was always killed), Container stop offers the running desktops instead of asking for a typed instance ID, and `/container/container_list` says who started a desktop and when.
 - **Cleanup estimate corrected.** The preview counts only space no other image shares (it added up full sizes: 19.1 GiB shown, 1.2 GiB freed), and the result counts images, not the hidden layers.
