@@ -14,7 +14,7 @@ from app.daas.objects.config_factory import (
     get_empty_object_dict,
 )
 from app.kernel.results import QwebResult, bad_request
-from app.daas.common.units import mib_to_bytes, vm_memory_mib
+from app.daas.common.units import mib_to_bytes, vm_memory_mib, vm_disk_bytes
 from app.daas.services import get_services
 from app.daas.common.model import DaasObject, Environment, File
 from app.daas.objects.shared import SharedObjectMixin
@@ -146,6 +146,14 @@ class MachineObject(
                 return 3, "", "Error on argument consumption"
             return 4, "", "No object to cllone from"
         return 5, "", "Required arguments missing"
+
+    def requested_size(self, args: dict) -> tuple[int, int, int]:
+        """CPUs, memory and disk (bytes) asked for a new virtual machine"""
+        return (
+            int(args["cores"]),
+            mib_to_bytes(args["memsize"]),
+            vm_disk_bytes(args["disksize"]),
+        )
 
     async def _phase_new_consume_args(self, args: dict) -> bool:
         self.id = args["id"]

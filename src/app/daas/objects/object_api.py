@@ -19,6 +19,8 @@ class ObjectApiMixin:
 
     async def baseimage_create(self, args: dict) -> QwebResult:
         """Creates the base image when the owner's limits allow it"""
+        # The new object still holds the numbers in the units of the API
+        self.hw_cpus, self.hw_memory, self.hw_disksize = self.requested_size(args)
         if not await self.verify_demand(args["id_owner"], new_object=True):
             return bad_request(LIMIT_REACHED)
         code, str_out, str_err = await self.create(args)

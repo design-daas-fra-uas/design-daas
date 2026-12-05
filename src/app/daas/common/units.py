@@ -24,6 +24,13 @@ def mib_to_bytes(mib: int) -> int:
     return int(mib) * MIB
 
 
+def vm_disk_bytes(size: int | str) -> int:
+    """The disk of a new virtual machine as the API gives it: GiB, or already bytes
+    (automated tasks). Below one GiB a number cannot be a size in bytes."""
+    value = int(size)
+    return value * GIB if 0 < value < GIB else value
+
+
 def vm_memory_mib(stored: int) -> int:
     """The memory of a virtual machine for Proxmox, from the stored size (bytes). A virtual
     machine made before the sizes were all bytes has its megabytes stored; below one MiB a

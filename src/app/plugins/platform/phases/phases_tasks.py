@@ -22,6 +22,7 @@ from app.qweb.common.common import TaskArgs
 from app.qweb.common.qweb_tools import run_system_task
 from app.kernel.results import QwebResult
 from app.kernel.results import bad_request, ok
+from app.daas.objects.base_object import LIMIT_REACHED
 from app.daas.services import get_services
 
 # Resources of objects created from an app, in the units of the API (see common/units.py):
@@ -118,6 +119,8 @@ async def baseimage_start(args: TaskArgs) -> QwebResult:
         inst = await entity.baseimage_start(args.user.id_user, connect, "run-debug")
         if inst is not None:
             return await create_response_url_start(connect, inst.id)
+    if not await entity.verify_demand(args.user.id_user):
+        return bad_request(LIMIT_REACHED)
     return bad_request("No instance")
 
 

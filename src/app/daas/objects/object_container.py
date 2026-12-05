@@ -134,13 +134,19 @@ class ContainerObject(
             return 5, "", "No object to cllone from"
         return 6, "", "Required arguments missing"
 
+    def requested_size(self, args: dict) -> tuple[int, int, int]:
+        """CPUs, memory and disk (bytes) asked for a new container"""
+        return (
+            int(args["cores"]),
+            kib_to_bytes(args["memsize"]),
+            kib_to_bytes(args["disksize"]),
+        )
+
     async def _phase_new_consume_args(self, args: dict) -> bool:
         self.os_type = "l26"
         self.id_user = args["name"]
         self.id_owner = args["id_owner"]
-        self.hw_cpus = int(args["cores"])
-        self.hw_memory = kib_to_bytes(args["memsize"])
-        self.hw_disksize = kib_to_bytes(args["disksize"])
+        self.hw_cpus, self.hw_memory, self.hw_disksize = self.requested_size(args)
         self.id_docker = await self.get_container_tag()
         return True
 
