@@ -5,6 +5,7 @@ Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Standard permission groups.** `tools/permission_groups.py` creates endpoint groups such as "Manage containers" and "Manage VMs" in the auth service. It creates no rules.
 - **Creating an object checks its real size.** The limit check of `baseimage_create` saw a container's KiB and a virtual machine's MiB and GiB as bytes, so any memory or disk passed. A start refused by a limit now answers "Resource limit reached" instead of "No instance".
 - **Deleting your own admin account no longer wipes your data.** `/admin/delete_user_data` refuses the caller's own id, and the frontend hides the Delete button on your own admin page. Before, the data was deleted first and the auth service then refused to delete the account.
 - **User limits are fixed and enforced.** A user without an own limit may have 1 VM, 1 container, 2 objects, 2 CPUs, 2 GiB memory and 10 GiB disk (`[limits] flb_*` still overrides). Admins are always unlimited, even with an own entry. Starting an existing object no longer counts it a second time, and an instance run by someone else no longer skips the check. The sample limit of owner 0 is no longer inserted at start (it showed up as "Deleted account #0"); delete an existing row once on the Limitation page.
