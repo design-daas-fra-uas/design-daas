@@ -165,9 +165,9 @@ infos = [
         description="Returns container logs",
         url="/container/container_logs",
         processor_task=ContainerTask.CONT_LOG.value,
-        request_args_mandatory=["id"],
+        request_args_mandatory=["id_instance"],
         backends=backends,
-        objects=[LayerObject("entity", DBObject.OBJ.value, LayerName.DB.value)],
+        objects=[LayerObject("entity", DBObject.INST.value, LayerName.DB.value)],
     ),
     api_route(
         endpoint_id=70012,

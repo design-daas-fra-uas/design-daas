@@ -5,6 +5,7 @@ Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Container logs take the instance.** `/container/container_logs` expects `id_instance` instead of the object `id`, so the log of an environment can be read too. The form picks one of the running desktops.
 - **Manage containers forms fixed.** The Environment field of Container start is used (it was ignored), "Kill process" decides how a desktop is stopped (it was always killed), Container stop offers the running desktops instead of asking for a typed instance ID, and `/container/container_list` says who started a desktop and when.
 - **Cleanup estimate corrected.** The preview counts only space no other image shares (it added up full sizes: 19.1 GiB shown, 1.2 GiB freed), and the result counts images, not the hidden layers.
 - **Cleanup of unused images (admins).** `/container/image_unused` lists images without a tag that no container uses, `/container/image_prune` removes them; the Images tab of the Docker page shows the list and asks first. Tagged images are never touched.

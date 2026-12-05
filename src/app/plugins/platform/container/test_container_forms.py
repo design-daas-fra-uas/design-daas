@@ -78,3 +78,18 @@ class ContainerFormsTest(unittest.IsolatedAsyncioTestCase):
                 request(instance, **fields)
             )
             app.stop.assert_awaited_once_with(instance, kill)
+
+    async def test_the_log_is_the_one_of_the_instance(self):
+        asked = []
+
+        async def logs(name):
+            asked.append(name)
+            return 0, "hello", ""
+
+        set_services(Services(containers=SimpleNamespace(container_logs=logs)))
+        app = mock.MagicMock(spec=ContainerObject)
+        instance = SimpleNamespace(app=app, container="daas.contx11.demo")
+
+        result = await container_tasks.container_logs.__wrapped__(request(instance))
+
+        self.assertEqual((asked, result.sys_log), (["daas.contx11.demo"], "hello"))

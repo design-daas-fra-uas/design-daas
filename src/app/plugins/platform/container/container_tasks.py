@@ -171,12 +171,12 @@ async def container_list(args: TaskArgs) -> QwebResult:
 
 @logged_task
 async def container_logs(args: TaskArgs) -> QwebResult:
-    """Returns container logs"""
-    # TODO: Add detailed sorting for users and daas objects
+    """The log of the container of an instance (a base desktop or an environment)"""
+    entity = get_request_object(args.ctx, "entity", InstanceObject)
+    if not isinstance(entity.app, ContainerObject):
+        return bad_request("Invalid instance type")
     api = get_services().containers
-    entity = get_request_object(args.ctx, "entity", ContainerObject)
-    tag = await entity.get_container_tag()
-    code, info, err = await api.container_logs(tag)
+    code, info, err = await api.container_logs(entity.container)
     if code == 0:
         return QwebResult(200, {}, 0, info)
     return QwebResult(400, {}, code, f"{info}{err}")

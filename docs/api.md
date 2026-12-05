@@ -321,7 +321,7 @@ Lists container
 Returns container logs
 
 - Access: login
-- Required: `id`
+- Required: `id_instance`
 - Response: `application/json`
 
 ### `POST /container/image_unused`
