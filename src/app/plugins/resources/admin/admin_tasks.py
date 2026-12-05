@@ -197,6 +197,10 @@ async def admin_delete_user_data(args: TaskArgs) -> QwebResult:
     objects (VMs and containers, with their environments), files, apps and
     resource limit. Shared things (owner 0) are never touched.
 
+    Refuses the caller's own data: the auth backend would not delete that
+    account afterwards. This also covers the last admin, who can only be the
+    caller.
+
     Keeps going when one item fails, so a single broken VM does not leave the
     rest behind, and answers 400 with every failure; the frontend then keeps
     the account so the admin can retry.
@@ -205,6 +209,8 @@ async def admin_delete_user_data(args: TaskArgs) -> QwebResult:
     userid = _requested_owner(reqargs, 0)
     if userid <= 0:
         return bad_request("id_owner must be a user id above 0")
+    if userid == args.user.id_user:
+        return bad_request("You cannot delete your own account")
 
     dbase = await get_services().database()
     failed: list[str] = []
